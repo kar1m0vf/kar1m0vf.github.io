@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "The Whole Loop — Kamil Kerimov's frontend and software development portfolio.",
+  "description": "Kamil Kerimov’s interactive portfolio of React interfaces and Python automation.",
   "engines": {
     "node": ">=20.0.0"
   },

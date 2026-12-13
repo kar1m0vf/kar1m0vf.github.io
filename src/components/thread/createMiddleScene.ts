@@ -4,6 +4,7 @@ import {
   AdditiveBlending, CanvasTexture, CatmullRomCurve3, Color, Fog, Group, Mesh, MeshBasicMaterial, PerspectiveCamera,
   PointLight, Scene, SphereGeometry, Sprite, SpriteMaterial, Vector2, Vector3,
 } from 'three';
+import { createCollection } from './collection';
 import { createThreadLight } from './threadLight';
 import { createThreadComposer, createThreadRenderer } from './threadRenderer';
 import { createThreadCore, createThreadGlass } from './threadMaterial';
@@ -66,6 +67,10 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
   const environment = createThreadLight(renderer);
   scene.environment = environment.texture;
 
+  const collection = createCollection();
+  scene.add(collection.root);
+  let galleryProgress = 0;
+  let galleryVisible = false;
   const paths = createMiddleCurves();
   const segments = host.clientWidth < 768 ? 420 : 640;
   const cable = new RoundThread(paths.map(path => ({
@@ -202,9 +207,13 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
       return { shape, x: (rect.left + rect.width / 2) / width, y: (rect.top + rect.height / 2) / height,
         scale: rect.width / width * viewHeight * camera.aspect / span * size, angle: 0, camera: 9.3, visibility: 1 };
     };
-    const showcase = anchored('.work-index__stage', 1, phone ? 1.02 : 1.09);
-    showcase.y -= phone ? 0 : 0.025;
-    showcase.angle = ((Number(gallery?.dataset.selection) || 0) - 2.5) * .095;
+    const showcase = anchored('.work-index__stage', 1, 1, 4.58);
+    // The sticky layer enters the viewport with its parent. Positions in the
+    // gallery use the canvas origin while it is still below the top edge.
+    showcase.y -= Math.max(0, work.top) / height;
+    galleryProgress = clamp(work.top / height);
+    galleryVisible = work.top + work.height > height * .18;
+    collection.select(Number(gallery?.dataset.selection) || 0, firstMeasure || options.reduced || !galleryVisible);
     const windowFrame = anchored('.nar-world__stage', 2, phone ? .98 : .86);
     windowFrame.y -= phone ? .03 : .05;
     windowFrame.angle = [-.12, .06, .18][Number(narElement?.dataset.step) || 0]!;
@@ -224,9 +233,8 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     const top = (rect: { top: number }) => rect.top + scroll;
     const travel = Math.max(0, passage.height - height);
     const stops: Stop[] = [
-      { at: top(work) - height * 0.7, pose: { ...showcase, shape: 0, angle: -0.25 }, phase: 'arrival' },
-      { at: top(work) + (phone ? height * 0.15 : 0), pose: showcase, phase: 'gallery' },
-      { at: top(work) + Math.max(0, work.height - height), pose: showcase, phase: 'gallery' },
+      { at: top(work) - height, pose: showcase, phase: 'gallery' },
+      { at: top(journey) - height * .25, pose: showcase, phase: 'gallery' },
       { at: top(journey), pose: exit, phase: 'about' },
       { at: top(journey) + Math.max(0, journey.height - height), pose: exit, phase: 'about' },
       { at: top(nar) + height * 0.04, pose: windowFrame, phase: 'frame' },
@@ -319,10 +327,21 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     poseWeights.fill(0);
     poseWeights[lower] = 1 - blend;
     poseWeights[upper] = (poseWeights[upper] ?? 0) + blend;
-    cable.update(poseWeights);
+    if (!galleryVisible) cable.update(poseWeights);
     camera.position.set(0, 0, current.camera);
     group.position.set((current.x - 0.5) * viewHeight * camera.aspect, (0.5 - current.y) * viewHeight, 0);
     group.scale.setScalar(current.scale);
+    collection.root.visible = galleryVisible;
+    group.visible = !galleryVisible;
+    key.intensity = galleryVisible ? 31 : 65;
+    blue.intensity = galleryVisible ? 16 : 45;
+    if (galleryVisible) {
+      collection.root.position.copy(group.position);
+      collection.root.scale.copy(group.scale);
+      collection.update(dt, options.reduced ? 0 : elapsed, pointerSoft.x, pointerSoft.y, options.reduced ? 0 : -galleryProgress * 2);
+      key.color.setScalar(1);
+      blue.color.setScalar(1);
+    }
     const tunnel = Math.max(0, 1 - Math.abs(current.shape - 3));
     const approach = ease((9.3 - current.camera) / Math.max(1, 9.3 + 60 * current.scale));
     focalPoint.visible = halo.visible = tunnel > 0.01;
@@ -352,7 +371,7 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
       bead.scale.setScalar(signalWeight > .98 ? (index === 0 ? (signalRunning ? 2.8 : 1.8) : .6) : narSaved && lower === 2 ? 1.6 : 1);
       cable.getPointAt(t, bead.position);
     });
-    bloom.strength = 0.28 + tunnel * 0.1;
+    bloom.strength = galleryVisible ? .1 : 0.28 + tunnel * 0.1;
     try {
       bufferResize.flush((nextWidth, nextHeight) => {
         renderer.setSize(nextWidth, nextHeight, false);
@@ -440,6 +459,7 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     window.removeEventListener(controlOverlayEvent, visibility);
     window.removeEventListener(sceneJumpEvent, jump);
     canvas.removeEventListener('webglcontextlost', contextLost);
+    collection.dispose();
     shell.geometry.dispose(); core.geometry.dispose(); glass.dispose(); coreMaterial.dispose();
     beadGeometry.dispose(); beadMaterial.dispose(); focalMaterial.dispose(); haloMaterial.dispose(); haloTexture.dispose();
     stageElement.style.removeProperty('--passage-light');

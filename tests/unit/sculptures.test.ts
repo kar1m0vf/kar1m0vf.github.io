@@ -1,0 +1,81 @@
+import { Box3, InstancedMesh, Mesh, Vector3, type Object3D } from 'three';
+import { describe, expect, it } from 'vitest';
+import { createCollection } from '../../src/components/thread/collection';
+import { createMonogram } from '../../src/components/thread/sculptureKit';
+import { selectedWork } from '../../src/data/work';
+
+function checkGeometry(root: Object3D, name: string) {
+  let meshes = 0;
+  root.traverse(node => {
+    if (!(node instanceof Mesh)) return;
+    meshes++;
+    const { geometry } = node;
+    const position = geometry.getAttribute('position');
+    expect(position.count, name).toBeGreaterThanOrEqual(3);
+    expect(position.array.every(Number.isFinite), name).toBe(true);
+    expect(geometry.getAttribute('normal').array.every(Number.isFinite), name).toBe(true);
+    if (geometry.index) {
+      expect(geometry.index.array.every((i: number) => i < position.count), name).toBe(true);
+    }
+    if (node instanceof InstancedMesh) {
+      expect(node.instanceMatrix.array.every(Number.isFinite), name).toBe(true);
+    }
+  });
+  expect(meshes, name).toBeGreaterThan(0);
+}
+
+describe('3D exhibition', () => {
+  it('centres the six sculptures at a common size before camera motion', () => {
+    const collection = createCollection();
+    try {
+      expect(collection.root.children).toHaveLength(6);
+      expect(collection.root.children).toHaveLength(selectedWork.length);
+      collection.root.children.forEach((form, index) => {
+        const name = selectedWork[index]!.title;
+        checkGeometry(form, name);
+        const bounds = new Box3().setFromObject(form);
+        const size = bounds.getSize(new Vector3()).toArray();
+        expect(Math.min(...size), name).toBeGreaterThan(0);
+        expect(Math.max(...size), name).toBeCloseTo(4, 4);
+        expect(bounds.getCenter(new Vector3()).length(), name).toBeLessThan(.001);
+      });
+    } finally { collection.dispose(); }
+  });
+
+  it('shows only the final selection after a turn, interruption or instant jump', () => {
+    const collection = createCollection();
+    const visible = () => collection.root.children.flatMap((form, i) => form.visible ? [i] : []);
+    const tick = (dt: number) => collection.update(dt, 1, .3, -.4, 0);
+    try {
+      tick(0);
+      expect(visible()).toEqual([0]);
+      collection.select(5, false);
+      tick(.2);
+      expect(visible()).toEqual([0, 5]);
+      collection.select(2, false);
+      tick(.2);
+      expect(visible()).toEqual([0, 2]);
+      for (let frame = 0; frame < 60; frame++) tick(1 / 60);
+      expect(visible()).toEqual([2]);
+      collection.select(4, true);
+      tick(0);
+      expect(visible()).toEqual([4]);
+    } finally { collection.dispose(); }
+  });
+
+  it('keeps the opening monogram centred and finite through the reveal and scroll', () => {
+    const mark = createMonogram();
+    try {
+      checkGeometry(mark.root, 'K');
+      const letter = mark.root.children.find(child => !(child instanceof InstancedMesh))!;
+      for (const [progress, unfold] of [[0, 0], [0, .5], [0, 1], [.5, 1], [1, 1]] as const) {
+        mark.pose(2, -.5, .5, progress, unfold);
+        const bounds = new Box3().setFromObject(letter, true);
+        const size = bounds.getSize(new Vector3()).toArray();
+        expect(size.every(Number.isFinite)).toBe(true);
+        expect(Math.min(...size)).toBeGreaterThan(0);
+        expect(bounds.getCenter(new Vector3()).length()).toBeLessThan(1);
+      }
+    } finally { mark.dispose(); }
+  });
+});

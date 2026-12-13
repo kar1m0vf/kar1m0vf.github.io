@@ -14,6 +14,8 @@ import './components/SignalIdentity.css';
 import './components/PortfolioEvolution.css';
 import './components/thread/ContinuousStory.css';
 import './components/ProjectThemes.css';
+import './components/ExhibitionDetails.css';
+import './components/Exhibition.css';
 import { cleanupLegacyRuntime } from './utils/legacyRuntime';
 
 const root = document.getElementById('root');

@@ -5,6 +5,7 @@ export interface Work {
   title: string;
   field: string;
   tech: string;
+  summary: string;
   question: string;
   description: string;
   cover: string;
@@ -21,6 +22,7 @@ export const selectedWork: readonly Work[] = [
     title: 'Baku RaceFlow',
     field: 'Metro simulation',
     tech: 'Python · SimPy',
+    summary: 'I simulated 3,000 race fans walking to two metro stations in Baku.',
     question: 'Could a longer walk mean a shorter wait?',
     description: 'I modelled the walk and the queue at two Baku metro stations after the Grand Prix, comparing 27 ways to direct spectators and open turnstiles.',
     cover: '/media/field/raceflow.webp',
@@ -33,6 +35,7 @@ export const selectedWork: readonly Work[] = [
     title: 'ABB Digital Documents',
     field: 'Banking prototype',
     tech: 'Figma · JavaScript',
+    summary: 'A banking prototype that follows one request from the customer to the reviewer.',
     question: 'What happens after you send the form?',
     description: 'I built a seven-step document request in Azerbaijani and a review desk in English for a Baku Design Academy prototype.',
     cover: '/media/field/abb.webp',
@@ -46,6 +49,7 @@ export const selectedWork: readonly Work[] = [
     title: 'ShadowOps',
     field: 'Workflow automation',
     tech: 'AI · Playwright',
+    summary: 'Show the browser a task once. Check the steps it suggests before it runs them.',
     question: 'Who gets the final say when AI repeats your work?',
     description: 'I built a tool that turns a browser demonstration into a proposed workflow. A person reviews the steps before the tool can run them.',
     cover: '/media/field/shadowops.webp',
@@ -59,6 +63,7 @@ export const selectedWork: readonly Work[] = [
     title: 'Nar Patisserie',
     field: 'Storefront',
     tech: 'React · React Router',
+    summary: 'Find a cake by flavour and come back later to the same basket.',
     question: 'Can you find a cake by taste alone?',
     description: 'I built a React storefront where you can search by ingredient, save a favourite and come back to the same basket.',
     cover: '/media/nar/home-1440.webp',
@@ -73,6 +78,7 @@ export const selectedWork: readonly Work[] = [
     title: 'Trendyol Price Tracker',
     field: 'Telegram bot',
     tech: 'Python · SQLite',
+    summary: 'A Telegram bot that watches prices and respects your quiet hours.',
     question: 'Should a price drop wake you up?',
     description: 'I built a Telegram bot that tracks price changes, keeps a history and checks your target and quiet hours before sending an alert.',
     cover: '/media/trendyol/logo-960.webp',
@@ -87,6 +93,7 @@ export const selectedWork: readonly Work[] = [
     title: 'Blaster',
     field: 'Arcade game',
     tech: 'Python · Pygame',
+    summary: 'An arcade game that replays the last five seconds so you can see what went wrong.',
     question: 'What went wrong in the last five seconds?',
     description: 'I built a desktop arcade game with a replay after each defeat, packaged it for Windows and made a short browser version for this portfolio.',
     cover: '/media/blaster/battle-1280.webp',

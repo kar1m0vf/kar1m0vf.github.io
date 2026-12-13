@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { useReducedMotion, useScroll, useSpring } from 'motion/react';
+import { motion, useTransform, useReducedMotion, useScroll, useSpring } from 'motion/react';
 import { useSound } from '../audio/SoundProvider';
 import { ArrowDownIcon, ArrowIcon } from './Icons';
 import { ThreadSculpture } from './thread/ThreadSculpture';
 import './thread/ThreadStory.css';
-import { navigateToScene, sceneJumpEvent } from '../utils/sceneNavigation';
+import { sceneJumpEvent } from '../utils/sceneNavigation';
 
 export function Hero({ onReady }: { onReady?: () => void }) {
   const sectionRef = useRef<HTMLElement>(null);
@@ -12,6 +12,8 @@ export function Hero({ onReady }: { onReady?: () => void }) {
   const reduced = Boolean(useReducedMotion());
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end start'] });
   const progress = useSpring(scrollYProgress, { stiffness: 110, damping: 30, restDelta: 0.0001 });
+  const fade = useTransform(progress, [0, .22, .67], [1, .92, 0]);
+  const separate = useTransform(progress, [0, .65], [1, 1.4]);
   useEffect(() => {
     const snapToDestination = () => {
       const section = sectionRef.current;
@@ -27,24 +29,29 @@ export function Hero({ onReady }: { onReady?: () => void }) {
   return (
     <section className="thread-story" data-reduced-motion={reduced} id="top" ref={sectionRef}>
       <div className="thread-story__sticky">
+        <img alt="" className="exhibit-land" src="/media/field/obsidian.webp" loading="eager" fetchPriority="high" width="1672" height="941" />
         <ThreadSculpture onReady={onReady} progress={progress} reduced={reduced} />
-        <div aria-hidden="true" className="hero__grain" />
-        <div className="thread-story__intro">
-          <div className="hero__identity">
-            <h1 aria-label="Kamil Kerimov" className="hero__name"><span>Kamil</span><span>Kerimov</span></h1>
-            <p className="hero__role">Software Engineer <span>·</span> Baku, Azerbaijan</p>
+        {!reduced && (
+          <button className="entry-rotate" type="button" aria-label="Rotate the K sculpture">
+            <span aria-hidden="true">↔　Drag to rotate</span>
+          </button>
+        )}
+        <motion.div className="entry-titles" style={reduced ? {} : { opacity: fade, scale: separate }}>
+          <h1 aria-label="Kamil Kerimov"><span>Kamil</span> <span>Kerimov</span></h1>
+        </motion.div>
+        <div className="entry-info">
+          <div className="entry-credit">
+            <p className="hero__role">Software Engineer</p>
+            <p>React interfaces &amp; Python automation</p>
           </div>
-          <div className="hero__message">
-            <p className="hero__promise">I build the <em>whole loop.</em></p>
-            <p className="hero__summary">I design interfaces in React, automate tasks with Python and test how the pieces work together.</p>
-            <div className="hero__actions">
-              <a className="button button--primary" href="#work" onClick={() => playSound('select')}>Explore my work <ArrowIcon /></a>
-              <a className="button button--text" href="#contact" onClick={() => playSound('contact')}>Start a conversation <ArrowIcon /></a>
-            </div>
+          <div className="hero__actions">
+            <a href="#work" onClick={() => playSound('select')}><ArrowDownIcon /> Explore my work</a>
+            <a href="#contact" onClick={() => playSound('contact')}>Start a conversation <ArrowIcon /></a>
           </div>
+          <div className="entry-coordinates"><span>Baku, Azerbaijan</span><span>40°24′ N　49°52′ E</span></div>
         </div>
         <div className="thread-story__navigation">
-          <a className="thread-story__scroll-cue" href="#work" aria-label="Scroll to explore"><ArrowDownIcon /><span>Scroll to explore</span></a>
+          <span className="edition">Portfolio　/　2026</span>
           <nav aria-label="Profile links" className="thread-story__profiles">
             <a href="https://github.com/kar1m0vf">GitHub <ArrowIcon /></a>
             <a href="https://www.linkedin.com/in/kamil-kerimov/">LinkedIn <ArrowIcon /></a>

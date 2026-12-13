@@ -77,7 +77,12 @@ test('short landscape keeps hero actions, profile links and overlay controls usa
   await expect(skip).toBeInViewport();
   const triggerBounds = await page.getByRole('button', { name: 'Open K Control', exact: true }).boundingBox();
   const skipBounds = await skip.boundingBox();
-  expect(skipBounds!.x).toBeGreaterThan(triggerBounds!.x + triggerBounds!.width);
+  // The compact layout puts K Control beside the menu, above the skip link.
+  const separate = skipBounds!.x > triggerBounds!.x + triggerBounds!.width
+    || triggerBounds!.x > skipBounds!.x + skipBounds!.width
+    || skipBounds!.y > triggerBounds!.y + triggerBounds!.height
+    || triggerBounds!.y > skipBounds!.y + skipBounds!.height;
+  expect(separate, 'K Control must not overlap the skip link').toBe(true);
   await skip.click();
   await expect(page).toHaveURL(/#trendyol$/);
   await page.locator('#trendyol .project-build-trigger').click();

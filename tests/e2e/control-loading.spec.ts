@@ -12,6 +12,20 @@ const lastControl = async (page: Page) => {
   return await scrollbar.isVisible() ? scrollbar : dialog(page).getByRole('link', { name: 'LinkedIn', exact: true });
 };
 
+test('the initial monogram covers the profile until the app loads or its script fails', async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/assets/index-*.js', async route => { await gate; await route.abort(); });
+  try {
+    await page.goto('/', { waitUntil: 'commit' });
+    await expect(page.locator('.site-loader__thread')).toBeVisible();
+    await expect(page.locator('.plain-profile')).toBeHidden();
+  } finally { release(); }
+  await expect(page.locator('.site-loader')).toBeHidden();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kamil Kerimov');
+  await expect(page.locator('.plain-profile article a')).toHaveCount(6);
+});
+
 test('the intro prepares every scene, hidden gallery, game and cover before revealing the page', async ({ page }) => {
   const requests: string[] = [];
   page.on('request', request => requests.push(new URL(request.url()).pathname));
@@ -30,6 +44,7 @@ test('the intro prepares every scene, hidden gallery, game and cover before reve
   } finally { release(); }
   await expect(page.locator('.site-loader')).toHaveCount(0, { timeout: 22_000 });
   expect(requests).toEqual(expect.arrayContaining([
+    '/media/field/obsidian.webp',
     expect.stringMatching(/\/media\/nar\/catalog-/), expect.stringMatching(/\/media\/nar\/product-/),
     expect.stringMatching(/\/media\/journey\/baku-/), expect.stringMatching(/\/media\/field\/raceflow/),
     expect.stringMatching(/\/media\/field\/abb/), expect.stringMatching(/\/media\/field\/shadowops/),

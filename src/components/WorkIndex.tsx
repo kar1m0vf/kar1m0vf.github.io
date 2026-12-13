@@ -9,21 +9,18 @@ const wrap = (value: number) => (value % count + count) % count;
 const number = (index: number) => String(index + 1).padStart(2, '0');
 
 export function WorkIndex() {
-  const [position, setPosition] = useState(0);
-  const active = wrap(position);
+  const [active, setActive] = useState(0);
   const preview = selectedWork[active]!;
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const { playSound } = useSound();
   const drag = useRef<{ x: number; y: number } | null>(null);
+  const dragTime = useRef(0);
   const swiped = useRef(false);
 
-  // Accumulate the shortest rotation. Going from the last to the first
-  // advances one face, even after several revolutions.
   const select = (index: number, focus = false) => {
     const next = wrap(index);
-    const distance = wrap(next - active);
-    if (distance) {
-      setPosition(position + (distance > count / 2 ? distance - count : distance));
+    if (next !== active) {
+      setActive(next);
       playSound('select');
     }
     if (focus) tabs.current[next]?.focus();
@@ -43,6 +40,7 @@ export function WorkIndex() {
 
   const startDrag = (event: PointerEvent<HTMLAnchorElement>) => {
     if (!event.isPrimary || event.button !== 0) return;
+    dragTime.current = event.timeStamp;
     swiped.current = false;
     drag.current = { x: event.clientX, y: event.clientY };
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -52,6 +50,12 @@ export function WorkIndex() {
     const dx = event.clientX - drag.current.x;
     const dy = event.clientY - drag.current.y;
     drag.current = null;
+    // Chromium may suppress a tap immediately after a fast swipe.
+    if (event.pointerType === 'touch' && Math.hypot(dx, dy) < 8 && event.timeStamp - dragTime.current < 550) {
+      event.preventDefault();
+      event.currentTarget.click();
+      return;
+    }
     if (Math.abs(dx) > Math.max(38, Math.abs(dy) * 1.25)) {
       swiped.current = true;
       select(active + (dx < 0 ? 1 : -1));
@@ -62,7 +66,7 @@ export function WorkIndex() {
     <section className="work-index" id="work" aria-labelledby="work-heading" data-selection={active}>
       <div className="section-shell work-index__layout">
         <div className="work-index__head">
-          <h2 id="work-heading">Selected <em>work</em></h2>
+          <h2 id="work-heading">Selected work</h2>
           <div className="work-index__controls">
             <button type="button" aria-label="Previous project" onClick={() => select(active - 1)}><ArrowRightIcon /></button>
             <span aria-hidden="true">{number(active)} <i>/</i> {number(count - 1)}</span>
@@ -80,26 +84,26 @@ export function WorkIndex() {
             </button>
           ))}
         </div>
+
+        <a className="work-index__stage" href={workPath(preview)} aria-label={'Read about ' + preview.title}
+          draggable={false} tabIndex={-1} onPointerDown={startDrag} onPointerUp={finishDrag}
+          onPointerCancel={() => { drag.current = null; }}
+          onClick={event => { if (swiped.current && event.detail) event.preventDefault(); }}>
+          <span className="exhibit-brackets" aria-hidden="true" />
+          <span className="exhibit-image">
+            {selectedWork.map((work, i) => (
+              <img key={work.slug} loading="eager" decoding="async" draggable={false} hidden={active !== i}
+                src={work.cover} srcSet={work.small + ' 680w, ' + work.cover + ' 1400w'}
+                sizes="(min-width: 960px) 42vw, 90vw" alt={work.alt} />
+            ))}
+          </span>
+          <span className="exhibit-id" aria-hidden="true">FIG. {number(active)}　—　{preview.field}</span>
+        </a>
         <div className="work-index__panel" id="project-preview" role="tabpanel" aria-labelledby={'tab-' + preview.slug}>
-          <a className="work-index__stage" href={workPath(preview)} aria-label={'Read about ' + preview.title}
-            draggable={false} tabIndex={-1} onPointerDown={startDrag} onPointerUp={finishDrag}
-            onPointerCancel={() => { drag.current = null; }}
-            onClick={event => { if (swiped.current && event.detail) event.preventDefault(); }}>
-            <div className="work-index__wheel" style={{ transform: 'rotateX(' + (position * 360 / count) + 'deg)' }}>
-              {selectedWork.map((work, i) => (
-                <div key={work.slug} className="work-index__face" data-active={active === i}
-                  aria-hidden={active !== i} data-project={work.scene}
-                  style={{ transform: 'rotateX(' + (-i * 360 / count) + 'deg) translateZ(var(--radius))' }}>
-                  <img loading="eager" decoding="async" draggable={false}
-                    src={work.cover} srcSet={work.small + ' 680w, ' + work.cover + ' 1400w'}
-                    sizes="(min-width: 960px) 45vw, 90vw" alt={work.alt} />
-                </div>
-              ))}
-            </div>
-          </a>
           <div className="work-index__caption" aria-live="polite" aria-atomic="true">
-            <span>{preview.field}　/　{preview.tech}</span>
-            <h3>{preview.question}</h3>
+            <span>{preview.tech}</span>
+            <h3>{preview.title}</h3>
+            <p>{preview.summary}</p>
           </div>
           <div className="work-index__links">
             {selectedWork.map((work, i) => (

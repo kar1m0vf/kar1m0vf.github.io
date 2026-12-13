@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { motion, useTransform, type MotionValue } from 'motion/react';
+import { Monogram } from '../LoaderIdentity';
 
 interface ThreadSculptureProps {
   framing?: 'intro' | 'closing';
@@ -71,6 +72,11 @@ export function ThreadSculpture({ framing = 'intro', onReady, progress, reduced 
 
   return (
     <div aria-hidden="true" className="thread-sculpture" data-renderer={status}>
+      {framing === 'intro' ? (
+        <motion.svg className="thread-sculpture__fallback" style={reduced ? {} : { scale }} viewBox="0 0 370 390">
+          <Monogram />
+        </motion.svg>
+      ) : (
       <motion.svg className="thread-sculpture__fallback" fill="none" style={reduced ? {} : { rotate, scale }} viewBox="0 0 700 700">
         <defs>
           <linearGradient id={`${artworkId}-light`} x1="90" y1="80" x2="560" y2="650" gradientUnits="userSpaceOnUse">
@@ -82,6 +88,7 @@ export function ThreadSculpture({ framing = 'intro', onReady, progress, reduced 
         <path d="M350 98C560 20 646 280 480 411C304 551 128 535 134 358C141 161 331 152 451 309C584 483 447 676 292 550C107 400 148 173 350 98Z" stroke={`url(#${artworkId}-light)`} strokeWidth="10.8" />
         <path d="M350 98C560 20 646 280 480 411C304 551 128 535 134 358C141 161 331 152 451 309C584 483 447 676 292 550C107 400 148 173 350 98Z" stroke="#b8e9ff" strokeWidth="1.35" opacity=".7" />
       </motion.svg>
+      )}
       <div className="thread-sculpture__canvas" ref={hostRef} />
     </div>
   );

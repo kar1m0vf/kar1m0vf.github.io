@@ -7,6 +7,8 @@ import {
   PointLight, Points, PointsMaterial, Scene, SphereGeometry, Vector2,
   Vector3,
 } from 'three';
+import { createMonogram } from './sculptureKit';
+import { monogramControl } from './monogramControl';
 import { createThreadLight } from './threadLight';
 import { createThreadComposer, createThreadRenderer } from './threadRenderer';
 import { createThreadCore, createThreadGlass } from './threadMaterial';
@@ -65,27 +67,29 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
   scene.environment = environment.texture;
 
   const group = new Group();
-  scene.add(group);
+  const monogram = options.framing === 'intro' ? createMonogram() : null;
+  const handle = host.closest('#top')?.querySelector<HTMLButtonElement>('.entry-rotate');
+  const rotation = handle && monogram ? monogramControl(handle) : null;
+  scene.add(monogram?.root ?? group);
   const curves = [new ThreadCurve('knot'), new ThreadCurve('aperture'), new ThreadCurve('thread')];
-  const cable = new RoundThread(curves.map((path, index) => ({
+  const cable = monogram ? null : new RoundThread(curves.map((path, index) => ({
     path, radius: THREAD_RADIUS * (index === 2 ? .23 : 1), closed: index < 2,
     extension: index === 2 ? 160 : 0,
     ...(index === 2 ? { outwardStart: new Vector3(-1, -3, 0).normalize() } : {}),
   })), mobile() ? 200 : 280);
   const poseWeights = [1, 0, 0];
   const glass = createThreadGlass();
-  const shell = new Mesh(cable.shell, glass);
-  shell.frustumCulled = false;
-  group.add(shell);
-
   const coreMaterial = createThreadCore();
-  const filament = new Mesh(cable.core, coreMaterial);
-  filament.frustumCulled = false;
-  group.add(filament);
+  if (cable) {
+    const shell = new Mesh(cable.shell, glass);
+    const filament = new Mesh(cable.core, coreMaterial);
+    shell.frustumCulled = filament.frustumCulled = false;
+    group.add(shell, filament);
+  }
 
-  const keyLight = new PointLight(0xb9dfff, 65, 20, 2);
+  const keyLight = new PointLight(monogram ? 0xffffff : 0xb9dfff, 65, 20, 2);
   keyLight.position.set(-2, 5, 6);
-  const blueLight = new PointLight(0x2878ff, 45, 16, 2);
+  const blueLight = new PointLight(monogram ? 0xffffff : 0x2878ff, 45, 16, 2);
   blueLight.position.set(4, -2, 3);
   scene.add(keyLight, blueLight);
 
@@ -106,7 +110,7 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
   }
   const starsGeometry = new BufferGeometry();
   starsGeometry.setAttribute('position', new Float32BufferAttribute(starPositions, 3));
-  const starsMaterial = new PointsMaterial({ color: 0x5798df, size: 0.014, transparent: true, opacity: 0.38, depthWrite: false, blending: AdditiveBlending });
+  const starsMaterial = new PointsMaterial({ color: 0xffffff, size: 0.014, transparent: true, opacity: 0.38, depthWrite: false, blending: AdditiveBlending });
   const stars = new Points(starsGeometry, starsMaterial);
   scene.add(stars);
 
@@ -142,42 +146,48 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
     // than its canvas aspect, determines the stacked phone composition.
     const phone = width < 768 && (options.framing === 'closing' || width < height);
     const viewWidth = 2 * 9.3 * Math.tan(19 * Math.PI / 180) * camera.aspect;
-    const initialX = phone ? 0.05 : viewWidth * 0.245;
-    const closingPhone = phone && options.framing === 'closing';
-    group.position.set(mix(initialX, 0, open) + unspool * 1.2, mix(closingPhone ? 0 : phone ? 0.16 : 0.1, 0.12, open) - unspool * 1.2, 0);
-    const initialScale = phone ? (closingPhone ? 0.9 : Math.min(0.5, Math.max(0.29, (height - 370) / 940))) : Math.min(1.55, viewWidth * 0.092);
-    const scale = mix(initialScale, phone ? 1.02 : 1.3, open) + approach * 0.58 - unspool * 0.12;
-    group.scale.setScalar(scale);
-    group.rotation.set(
-      mix(-0.24 + Math.sin(elapsed * 0.22) * 0.08, 0, open) + smoothedPointer.y * 0.13 * (1 - open),
-      mix(0.32 + Math.sin(elapsed * 0.17) * 0.24, 0, open) + smoothedPointer.x * 0.18 * (1 - open),
-      mix(-0.34 + elapsed * 0.025, -Math.PI * 0.5, open) * (1 - unspool) + unspool * 0.65,
-    );
-    if (entry) {
-      const entryScale = entry.width * width / height * (2 * 9.3 * Math.tan(19 * Math.PI / 180)) * .96 / 4.2;
-      group.position.x = mix((entry.x - .5) * viewWidth, group.position.x, entry.progress);
-      group.position.y = mix((.5 - entry.y) * viewWidth / camera.aspect, group.position.y, entry.progress);
-      group.scale.setScalar(mix(entryScale, scale, entry.progress));
-      group.rotation.set(mix(1.36, group.rotation.x, entry.progress),
-        mix(0, group.rotation.y, entry.progress), mix(0, group.rotation.z, entry.progress));
+    if (monogram) {
+      const portrait = width / height < .98;
+      const reveal = entry?.progress ?? 1;
+      const travel = smooth(.04, .9, p);
+      monogram.root.position.y = (portrait ? .04 : .24) + p * .77;
+      monogram.root.rotation.y = rotation?.update(dt) ?? 0;
+      const fullScale = portrait ? Math.min(.63, viewWidth * .18, Math.max(.36, (height - 355) / 660))
+        : Math.min(height < 550 ? .57 : .81, viewWidth * .073);
+      monogram.root.scale.setScalar(fullScale * (.4 + reveal * .6));
+      monogram.pose(elapsed, smoothedPointer.x, smoothedPointer.y, travel, reveal);
+      camera.position.set(0, 0, 9.3 - travel * 5.4);
+      keyLight.position.x = -2.5 + smoothedPointer.x * 2 + Math.sin(elapsed * .49);
+      stars.rotation.z = -p * .32;
+      bloom.strength = .14;
+    } else if (cable) {
+      const initialX = phone ? 0.05 : viewWidth * 0.245;
+      group.position.set(mix(initialX, 0, open) + unspool * 1.2, mix(phone ? 0 : 0.1, 0.12, open) - unspool * 1.2, 0);
+      const initialScale = phone ? 0.9 : Math.min(1.55, viewWidth * 0.092);
+      const scale = mix(initialScale, phone ? 1.02 : 1.3, open) + approach * 0.58 - unspool * 0.12;
+      group.scale.setScalar(scale);
+      group.rotation.set(
+        mix(-0.24 + Math.sin(elapsed * 0.22) * 0.08, 0, open) + smoothedPointer.y * 0.13 * (1 - open),
+        mix(0.32 + Math.sin(elapsed * 0.17) * 0.24, 0, open) + smoothedPointer.x * 0.18 * (1 - open),
+        mix(-0.34 + elapsed * 0.025, -Math.PI * 0.5, open) * (1 - unspool) + unspool * 0.65,
+      );
+      poseWeights[1] = open * (1 - unspool);
+      poseWeights[2] = unspool;
+      poseWeights[0] = 1 - poseWeights[1]! - poseWeights[2]!;
+      cable.update(poseWeights);
+      camera.position.z = 9.3 - approach * 5.6;
+      camera.position.x = smoothedPointer.x * 0.12;
+      camera.position.y = -smoothedPointer.y * 0.09;
+      camera.lookAt(0, 0, 0);
+      glass.envMapIntensity = 3.1 + approach * 0.7;
+      bloom.strength = 0.28 + approach * 0.25;
+      stars.rotation.z = -p * 0.25;
+      beads.forEach((bead, index) => {
+        const t = (elapsed * 0.065 + index / 3) % 1;
+        cable.getPointAt(t, bead.position);
+      });
     }
-    poseWeights[1] = entry ? mix(1, open * (1 - unspool), entry.progress) : open * (1 - unspool);
-    poseWeights[2] = entry ? unspool * entry.progress : unspool;
-    poseWeights[0] = 1 - poseWeights[1]! - poseWeights[2]!;
-    cable.update(poseWeights);
-    camera.position.z = 9.3 - approach * 5.6;
-    camera.position.x = smoothedPointer.x * 0.12;
-    camera.position.y = -smoothedPointer.y * 0.09;
-    camera.lookAt(0, 0, 0);
-    glass.envMapIntensity = 3.1 + approach * 0.7;
-    bloom.strength = 0.28 + approach * 0.25;
-    stars.rotation.z = -p * 0.25;
-    beads.forEach((bead, index) => {
-      bead.visible = !entry || entry.progress > .65;
-      const t = (elapsed * 0.065 + index / 3) % 1;
-      cable.getPointAt(t, bead.position);
-    });
-    const phase = p < 0.29 ? 'knot' : p < 0.68 ? 'aperture' : 'thread';
+    const phase = monogram ? (p < .29 ? 'monogram' : p < .68 ? 'unfold' : 'passage') : p < 0.29 ? 'knot' : p < 0.68 ? 'aperture' : 'thread';
     if (canvas.dataset.phase !== phase) canvas.dataset.phase = phase;
     try {
       bufferResize.flush((nextWidth, nextHeight) => {
@@ -282,7 +292,9 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
     window.removeEventListener(sceneJumpEvent, schedule);
     canvas.removeEventListener('webglcontextlost', contextLost);
     canvas.removeEventListener('webglcontextrestored', contextRestored);
-    cable.shell.dispose(); cable.core.dispose(); glass.dispose(); coreMaterial.dispose();
+    monogram?.dispose();
+    rotation?.dispose();
+    cable?.shell.dispose(); cable?.core.dispose(); glass.dispose(); coreMaterial.dispose();
     beadGeometry.dispose(); beadMaterial.dispose(); starsGeometry.dispose(); starsMaterial.dispose();
     environment.dispose(); bloom.dispose(); output.dispose(); composer.dispose();
     renderer.dispose(); renderer.forceContextLoss(); canvas.remove();

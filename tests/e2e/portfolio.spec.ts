@@ -23,7 +23,7 @@ async function expectLoadedAndContained(image: Locator) {
   expect(box?.height ?? 0).toBeGreaterThan(0);
 }
 
-test.describe('The Whole Loop portfolio', () => {
+test.describe('Kamil Kerimov portfolio', () => {
   test('renders the complete story and follows in-page navigation', async ({ page }) => {
     const consoleErrors: string[] = [];
     page.on('console', (message) => {
@@ -34,7 +34,7 @@ test.describe('The Whole Loop portfolio', () => {
 
     await expect(page).toHaveTitle(/Kamil Kerimov/);
     await expect(page.getByRole('heading', { level: 1, name: 'Kamil Kerimov' })).toBeVisible();
-    await expect(page.getByText('I build the whole loop.')).toBeVisible();
+    await expect(page.locator('#top .hero__role')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Nar Patisserie', exact: true })).toBeAttached();
     await expect(page.getByRole('heading', { name: 'Trendyol Price Tracker', exact: true })).toBeAttached();
     await expect(page.getByRole('heading', { name: 'Blaster', exact: true })).toBeAttached();

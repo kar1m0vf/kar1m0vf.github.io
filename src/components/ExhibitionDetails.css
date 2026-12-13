@@ -1,0 +1,162 @@
+/* Keep the artwork and playable surfaces in their original colours.
+   The surrounding typography, controls and sheets share a silver finish. */
+:is(.life-story, .thread-passage, .closing-story, .project, .project-build, .k-control, .media-lightbox) {
+  --serif: 'Manrope Variable', system-ui, sans-serif;
+  --technical: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+}
+
+:is(.life-story, .thread-passage, .closing-story) h2,
+.continuous-story .project .project__identity :is(h2, .arcade-headline) {
+  font-weight: 520;
+  letter-spacing: -.06em;
+  word-spacing: .055em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+:is(.life-story, .thread-passage, .closing-story, .project__identity, .project-build__intro) em {
+  font-weight: 450;
+  font-style: normal;
+  color: #bfc0c2;
+}
+:is(.life-story, .closing-story) .story-label,
+.life-story__location,
+.life-story__tabs button,
+.life-story__panels span,
+.continuous-story .project__kicker,
+.closing-story__foot,
+.k-control__destination > span {
+  font: 400 clamp(.68rem, .85vw, .8rem)/1.5 var(--technical);
+  text-transform: uppercase;
+  letter-spacing: .09em;
+}
+:is(.life-story, .closing-story) .story-label,
+.continuous-story .project__kicker {
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  color: #e0e0e0;
+}
+:is(.life-story, .closing-story) .story-label::before,
+.continuous-story .project__kicker::before {
+  content: '';
+  width: 1.5rem;
+  height: .6rem;
+  flex: none;
+  background: repeating-linear-gradient(115deg, transparent 0 3px, currentColor 3px 4px);
+}
+.life-story h2 { font-size: clamp(3.2rem, 6.35vw, 7rem); }
+.life-story h3 { font-size: clamp(2rem, 3.1vw, 3.75rem); letter-spacing: -.05em; word-spacing: .04em; font-weight: 500; }
+.life-story__tabs button { color: #b5b6b7; min-height: 44px; }
+.life-story__tabs > span { background: white; box-shadow: 0 0 16px #ffffff60; }
+.life-story__location::before { background: white; box-shadow: 0 0 .7rem #fff; }
+.life-story__location time { color: white; }
+.life-story__title > p:last-child, .life-story__location, .life-story__panels :is(span,p),
+.continuous-story .project__description, .thread-passage__copy > p, .closing-story__invitation,
+.closing-story__foot, .closing-story__profiles a, .closing-story__email-address, .closing-story__email-status { color: #cacacc; }
+.life-story .story-link, .life-story .story-link svg, .closing-story .story-link svg,
+.thread-passage .story-link svg { color: #f4f4f4; }
+.life-story__scenery img { filter: grayscale(1) contrast(1.06); }
+.continuous-story .life-story__scenery::after {
+  background: linear-gradient(180deg, #080808de, transparent 55%, #080808b3),
+              linear-gradient(90deg, #0505051f 70%, #050505ab);
+}
+.continuous-story .life-story__moments::before {
+  background: linear-gradient(90deg, #080808ed 50%, #080808af 87%, transparent);
+}
+.life-story__location::after {
+  content: '';
+  height: .55rem;
+  width: clamp(2.25rem, 7vw, 6rem);
+  background: repeating-linear-gradient(90deg,#fff7 0 1px,transparent 1px 5px);
+}
+
+/* Chapter controls and their portalled dialogs. */
+.continuous-story .project,
+.project-build[data-project-theme],
+.k-control, .k-control__trigger, .media-lightbox {
+  --theme-accent: #d5d6d8;
+  --theme-soft: #f5f5f5;
+  --theme-line: #ffffff4a;
+  --theme-wash: #ffffff0c;
+  --theme-faint: #ffffff20;
+  --theme-glow: #ffffff12;
+  --theme-deep: #080808;
+  --theme-surface: #1b1b1c;
+  --overlay-surface: #0b0b0c;
+  --overlay-line: #ffffff38;
+  --overlay-ink: #f7f7f7;
+  --overlay-muted: #bfbfc1;
+  --experience-accent: #ededee;
+}
+.continuous-story .project .project__identity :is(h2, .arcade-headline) {
+  font-size: clamp(3rem, 5.85vw, 6.75rem);
+  max-width: 11ch;
+}
+.continuous-story .project .project__statement,
+.nar-world__story strong {
+  font-size: clamp(1.42rem, 2vw, 2.2rem);
+  font-weight: 500;
+  font-style: normal;
+  color: #ededee;
+  line-height: 1.12;
+  letter-spacing: -.045em;
+}
+.nar-world__truth strong { font-size: 1rem; }
+.nar-world .nar-world__media, .nar-world__screen::before,
+.continuous-story .blaster-evidence__shot,
+.continuous-story .mini-blaster__controls button,
+.continuous-story .mini-blaster__overlay button, .nar-world .nar-save-choice,
+.signal-world .signal-world__run, .signal-world__details[open] { border-radius: 2px; }
+.continuous-story .mini-blaster__arena { --blaster-radius: .4rem; }
+.continuous-story .blaster-evidence__heading strong { font-size: 1.25rem; }
+.thread-passage h2 { font-size: clamp(3rem, 6.4vw, 7rem); }
+.signal-world :is(.signal-world__observation, .signal-world__rule-island, .signal-world__outcome) {
+  border-radius: 2px;
+  background: linear-gradient(145deg, #2c2d2fdf, #101011f7 52%, #1b1b1cef);
+  box-shadow: inset 0 1px #fff3, 0 20px 65px #0008;
+}
+.signal-world__price-control output { font-size: clamp(2.35rem, 3.25vw, 4rem); letter-spacing: -.065em; }
+.signal-world__stations button strong { font-size: 1.3rem; }
+.signal-world .signal-world__quiet, .signal-world .price-notice-label,
+.signal-world__outcome p, .signal-world__check-steps li, .signal-world__caption { color: #c7c7c9; }
+.signal-world .signal-world__quiet[aria-pressed='true'] i::after,
+.k-control .k-control__setting[aria-checked='true'] .k-control__switch span { background: #151515; }
+
+.closing-story { background: #060606; }
+.closing-story h2 { font-size: clamp(2.7rem, 6.1vw, 7.5rem); }
+.closing-story__email-row, .closing-story__foot { border-color: #fff3; }
+.closing-story__email-copy { border-color: #fff5; color: #eee; }
+.closing-story__email-copy:hover { border-color: white; }
+.closing-story__primary, .signal-world .signal-world__run {
+  color: #090909;
+  background: linear-gradient(118deg, #fefefe, #cbcbcd);
+  clip-path: polygon(0 0, calc(100% - .8rem) 0, 100% .8rem, 100% 100%, 0 100%);
+}
+.closing-story__primary:hover, .signal-world .signal-world__run:hover:not(:disabled) { background: white; }
+.closing-story__primary:focus-visible, .signal-world .signal-world__run:focus-visible { clip-path: none; }
+.k-control, .project-build__surface {
+  border-radius: 2px;
+  background: linear-gradient(145deg, #1b1b1c, #0b0b0c 40%);
+  box-shadow: 0 28px 95px #000a, inset 0 1px #ffffff24;
+}
+.k-control__header { background: transparent; }
+.k-control__header .k-control-logo__wordmark { font-weight: 475; font-style: normal; letter-spacing: -.065em; font-size: 2rem; }
+.k-control__destination > strong { font-weight: 485; font-size: clamp(1.08rem, 4.8vw, 1.35rem); letter-spacing: -.04em; }
+.k-control__trigger { background: #0b0b0ce6; border-color: #ffffff82; }
+.k-control__trigger:hover { background: #292929; border-color: white; }
+.project-build__intro h2 { font-size: clamp(1.8rem, 5vw, 3.8rem); font-weight: 500; letter-spacing: -.07em; }
+.project-build__decision blockquote { font-size: clamp(1.3rem, 2.2vw, 1.9rem); font-style: normal; letter-spacing: -.035em; }
+.project-build__chapter h3 { font-size: clamp(1.32rem, 2.1vw, 1.75rem); letter-spacing: -.04em; font-weight: 500; }
+.project-build__intro > p, .project-build__meta dt { font-family: var(--technical); }
+
+@media (max-width: 959px) {
+  .life-story h2 { font-size: clamp(2.9rem, 12vw, 5rem); }
+  .life-story__tabs button { letter-spacing: .045em; }
+  .continuous-story .project .project__identity :is(h2, .arcade-headline) { font-size: clamp(3rem, 11vw, 5.5rem); }
+  .thread-passage h2 { font-size: clamp(2.6rem, 10.7vw, 5rem); }
+  .closing-story h2 { font-size: clamp(2.35rem, 10.7vw, 4rem); }
+}
+@media (max-height: 520px) {
+  .thread-passage h2 { font-size: clamp(2.1rem, 8svh, 3rem); }
+  .project-build__intro h2 { font-size: 1.85rem; }
+}

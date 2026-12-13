@@ -22,10 +22,11 @@ async function cableBounds(page: Page, canvas: Locator) {
   for (let pixel = 0; pixel < mask.length; pixel += 1) {
     const offset = pixel * info.channels;
     const red = data[offset]!, green = data[offset + 1]!, blue = data[offset + 2]!;
-    mask[pixel] = Number(blue >= 125 && green >= 55 && blue - red >= 35 && blue - green >= 10);
+    const low = Math.min(red, green, blue);
+    mask[pixel] = Number(low >= 100 && Math.max(red, green, blue) - low <= 8);
   }
 
-  // Keep the largest connected blue shape so stars, bloom and nearby text
+  // Keep the largest connected silver shape so stars, bloom and nearby text
   // cannot make an off-center cable look centered.
   const queue = new Int32Array(mask.length);
   let largest = { pixels: 0, left: 0, right: 0 };

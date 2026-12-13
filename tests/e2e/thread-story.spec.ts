@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test.describe('The living blue thread', () => {
+test.describe('The opening sculpture', () => {
   test('renders WebGL and follows the story in both scroll directions', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
@@ -8,7 +8,7 @@ test.describe('The living blue thread', () => {
     await expect(page.locator('.site-loader')).toHaveCount(0, { timeout: 20_000 });
     await expect(page.locator('#top .thread-sculpture')).toHaveAttribute('data-renderer', 'ready');
     const canvas = page.locator('#top .thread-sculpture canvas');
-    await expect(canvas).toHaveAttribute('data-phase', 'knot');
+    await expect(canvas).toHaveAttribute('data-phase', 'monogram');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
     const profile = page.getByRole('navigation', { name: 'Profile links' });
@@ -20,13 +20,13 @@ test.describe('The living blue thread', () => {
       window.scrollTo({ top: value * node.getBoundingClientRect().height, behavior: 'instant' });
     }, progress);
     await scrollToProgress(.45);
-    await expect(canvas).toHaveAttribute('data-phase', 'aperture');
+    await expect(canvas).toHaveAttribute('data-phase', 'unfold');
     await scrollToProgress(.81);
-    await expect(canvas).toHaveAttribute('data-phase', 'thread');
+    await expect(canvas).toHaveAttribute('data-phase', 'passage');
     await expect(page.locator('#work')).toBeInViewport();
     await scrollToProgress(0);
     await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
-    await expect(canvas).toHaveAttribute('data-phase', 'knot');
+    await expect(canvas).toHaveAttribute('data-phase', 'monogram');
     await page.getByRole('link', { name: 'Explore my work' }).click();
     await expect(page).toHaveURL(/#work$/);
     await expect(page.locator('#work')).toBeInViewport();
