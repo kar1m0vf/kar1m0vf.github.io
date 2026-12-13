@@ -6,7 +6,8 @@ import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { Journey } from './components/Journey';
 import { KControl } from './components/KControl';
-import { Method } from './components/Method';
+import { WorkIndex } from './components/WorkIndex';
+import './components/PersonalStory.css';
 import { SiteLoader } from './components/SiteLoader';
 import { SceneNavigation } from './components/SceneNavigation';
 import { WorkSequence } from './components/WorkSequence';
@@ -34,6 +35,8 @@ export default function App() {
   const handleHeroReady = useCallback(() => setHeroReady(true), []);
   const handleMiddleReady = useCallback(() => setMiddleReady(true), []);
   const handleClosingReady = useCallback(() => setClosingReady(true), []);
+  const handleLoaded = useCallback(() => setIsLoading(false), []);
+  const scenesReady = Number(heroReady) + Number(middleReady) + Number(closingReady);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -54,7 +57,7 @@ export default function App() {
 
   return (
     <>
-      {isLoading ? <SiteLoader heroReady={heroReady} scenesReady={middleReady && closingReady} onComplete={() => setIsLoading(false)} /> : null}
+      {isLoading ? <SiteLoader scenesReady={scenesReady} onComplete={handleLoaded} /> : null}
       <SceneNavigation />
       <div aria-busy={isLoading} aria-hidden={isLoading} className="site" inert={isLoading ? true : undefined}>
         <Header activeSection={activeSectionId} />
@@ -72,12 +75,12 @@ export default function App() {
         />
         <main id="main-content">
           <Hero onReady={handleHeroReady} />
-          <MiddleThread prepare={heroReady} onReady={handleMiddleReady}>
-            <Method />
-            <WorkSequence builderMode={builderMode} />
+          <MiddleThread onReady={handleMiddleReady}>
+            <WorkIndex />
             <Journey />
+            <WorkSequence builderMode={builderMode} />
           </MiddleThread>
-          <Contact prepare={middleReady} onReady={handleClosingReady} />
+          <Contact onReady={handleClosingReady} />
         </main>
       </div>
     </>

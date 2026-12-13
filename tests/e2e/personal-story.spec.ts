@@ -5,27 +5,29 @@ const loaded = async (page: import('@playwright/test').Page, hash: string) => {
   await expect(page.locator('.site-loader')).toHaveCount(0, { timeout: 20_000 });
 };
 
-test('personal perspectives work with keyboard and retain a clear next step', async ({ page }) => {
+test('the old About URL opens the new biography and its four keyboard-accessible stories', async ({ page }) => {
   await loaded(page, '#method');
-  const about = page.locator('#method');
-  const scrollScene = await page.evaluate(() => matchMedia('(min-width:960px) and (min-height:650px) and (prefers-reduced-motion:no-preference)').matches);
-  if (scrollScene) await expect(about.locator('.personal-intro__sticky')).toHaveCSS('position', 'sticky');
-  const first = about.getByRole('tab', { name: /Make something useful/ });
+  const about = page.locator('#journey');
+  await expect(about).toBeInViewport();
+  const tabs = about.getByRole('tablist', { name: 'About Kamil' });
+  const first = tabs.getByRole('tab', { name: 'Work' });
+  const panel = about.getByRole('tabpanel');
+  await expect(panel).toContainText('Baku Design Academy');
+  await expect(panel).toContainText('friends');
   await first.click();
-  await first.press('ArrowDown');
-  await expect(about.getByRole('tab', { name: /Understand the details/ })).toBeFocused();
-  await expect(about.getByRole('tabpanel')).toContainText('The interesting part is often the question.');
-  await about.getByRole('tab', { name: /Understand the details/ }).press('End');
-  await expect(about.getByRole('tabpanel')).toContainText('Good things happen with other people.');
-  await about.getByRole('link', { name: 'A little beyond the work' }).click();
-  await expect(page).toHaveURL(/#journey$/);
-  await expect(page.locator('#journey')).toBeInViewport();
-  if (scrollScene) {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await about.scrollIntoViewIfNeeded();
-    await about.getByRole('tab', { name: /Make something useful/ }).click();
-    await expect(about.getByRole('tabpanel')).toContainText('A small frustration. A reason to build.');
-  }
+  await first.press('ArrowRight');
+  await expect(tabs.getByRole('tab', { name: 'Race day', selected: true })).toBeFocused();
+  await expect(panel).toContainText('IRONMAN');
+  await page.keyboard.press('End');
+  await expect(tabs.getByRole('tab', { name: 'Off duty', selected: true })).toBeFocused();
+  await expect(panel).toContainText('Music and languages');
+  await page.keyboard.press('ArrowLeft');
+  await expect(tabs.getByRole('tab', { name: 'Studies', selected: true })).toBeFocused();
+  await expect(panel).toContainText('Holberton');
+  await page.keyboard.press('Home');
+  await expect(first).toBeFocused();
+  await expect(panel).toContainText('Baku Design Academy');
+  await expect(about.getByRole('link', { name: 'Ask for my résumé' })).toHaveAttribute('href', /^mailto:hello@kamilkerimov\.com/);
 });
 
 test('Nar remembers a visitor’s choice across reloads', async ({ page }) => {
@@ -185,10 +187,10 @@ test('new story stays usable with reduced motion and blocked storage', async ({ 
     Storage.prototype.getItem = () => { throw new DOMException('Blocked', 'SecurityError'); };
     Storage.prototype.removeItem = () => { throw new DOMException('Blocked', 'SecurityError'); };
   });
-  await loaded(page, '#method');
-  await expect(page.locator('.personal-intro__sticky')).not.toHaveCSS('position', 'sticky');
-  await page.getByRole('tab', { name: /Be part of it/ }).click();
-  await expect(page.getByRole('tabpanel', { name: /Be part of it/ })).toContainText('Good things happen');
+  await loaded(page, '#journey');
+  const journey = page.locator('#journey');
+  await journey.getByRole('tab', { name: 'Race day' }).click();
+  await expect(journey.getByRole('tabpanel')).toContainText('Race days in Baku');
   await page.getByRole('button', { name: 'Save chocolate cake' }).click();
   await expect(page.getByRole('button', { name: 'Chocolate cake saved' })).toBeVisible();
   await page.locator('#contact').scrollIntoViewIfNeeded();

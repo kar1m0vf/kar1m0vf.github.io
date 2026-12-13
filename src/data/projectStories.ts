@@ -1,143 +1,76 @@
 import type { ProjectStory, ProjectTheme } from '../types';
 
-// Visitor stories explain the experience; technical notes live in projectBuilds.
 export const projectStories: Record<ProjectTheme, ProjectStory> = {
   nar: {
     flow: ['Browse', 'Find', 'Choose', 'Save', 'Return'],
-    overview:
-      'Choosing a dessert should be enjoyable, even when you do not know its name. Nar Patisserie is a storefront demo that helps someone find a cake, understand what is in it, and keep their choices for later.',
-    decision:
-      'Leave, come back, and keep choosing. A shopping break should not mean starting over.',
+    contribution: 'For my final project at IT Brains Academy, I built a React storefront. I connected the catalogue, individual desserts and the basket so a customer could leave halfway through choosing and pick up later.',
+    decision: 'What should the shop remember when you close the tab?',
     chapters: [
       {
-        label: 'Find your favourite',
-        title: 'Start with a taste, not a product name.',
-        detail:
-          'Someone looking for a particular ingredient can search for it directly, then narrow the collection by category. Price sorting and a favourites view help turn a long catalog into a manageable shortlist.',
-        points: [
-          'Look for flavours or ingredients you already enjoy.',
-          'Compare prices without losing your current search.',
-          'Save interesting desserts while you keep browsing.',
-        ],
+        label: 'Search',
+        title: 'An ingredient is enough.',
+        detail: 'I indexed the names, flavours and ingredients together. You can look for chocolate, narrow the results to a category and sort what’s left by price. The number of matches comes from the same list you see.',
       },
       {
-        label: 'Choose with confidence',
-        title: 'Know what you are adding.',
-        detail:
-          'Each dessert has a page with its taste, ingredients, listed allergens, size or format, and price. The quantity controls and cart summary make the selection easier to review before continuing.',
-        points: [
-          'Read the product information before making a choice.',
-          'Adjust quantities and see the updated total.',
-          'Explore a small selection of other desserts.',
-        ],
+        label: 'Basket',
+        title: 'One cake, one line.',
+        detail: 'The basket lives above the individual pages in React. Add the same cake from two different places and the quantity goes up on one line. The item count and total update together.',
       },
       {
-        label: 'Pick up where you left off',
-        title: 'Your shortlist stays with you.',
-        detail:
-          'Favourites and cart quantities remain in the same browser when you move between pages or return later. Customers can take their time, revisit a dessert, and continue with their earlier choices.',
-        points: [
-          'Return to the desserts you saved.',
-          'Keep your cart after refreshing the page.',
-          'Remove items or clear the selection whenever you want.',
-        ],
+        label: 'Persistence',
+        title: 'Save the choice, look up the price.',
+        detail: 'I keep product IDs and quantities in the browser. The catalogue supplies the details again on the next visit, so a saved choice doesn’t need its own copy of a product.',
       },
     ],
-    scope:
-      'This is a storefront demo. Checkout shows a confirmation and clears the cart; it does not place a real order, take payment, or arrange delivery.',
-    contribution:
-      'I built the storefront pages, connected browsing with product details and the cart, and made saved choices available when someone returns.',
+    scope: 'A storefront demo. Checkout confirms locally and clears the cart. There are no real orders, payments or deliveries.',
+    check: 'Save a favourite, change pages and refresh. The same browser restores your shortlist. If it can’t read the saved favourites, browsing still works.',
   },
   trendyol: {
     flow: ['Add', 'Set', 'Wait', 'Check', 'Decide'],
-    overview:
-      'Checking several product pages every day gets repetitive. This independent Telegram bot follows Trendyol prices for you, keeps a record of changes, and lets you choose which updates deserve your attention.',
-    decision:
-      'A price update should help you make a decision, without taking over your day.',
+    contribution: 'I built a Telegram bot that follows Trendyol products. It keeps a price history, checks each person’s alert rules and delivers updates in Azerbaijani, English, Russian or Turkish.',
+    decision: 'If the price drops at midnight, should the bot wake you up?',
     chapters: [
       {
-        label: 'Less checking',
-        title: 'Give the watchlist the repetitive work.',
-        detail:
-          'Send a product link to the bot and add it to your watchlist. A compact list keeps your tracked products together, with a product card for checking its price and changing your preferences.',
-        points: [
-          'Follow several products from one Telegram conversation.',
-          'Open a product card when you need more information.',
-          'Pause tracking and resume it without losing earlier history.',
-        ],
+        label: 'Collect',
+        title: 'Check a product once.',
+        detail: 'A scheduled check and someone opening a product card can ask for the same price at the same time. Both can use one request. Successful results stay in the cache longer than empty ones.',
       },
       {
-        label: 'Useful notifications',
-        title: 'Hear about changes that matter to you.',
-        detail:
-          'You can wait for a target price, a price range, or a particular drop instead of treating every change as news. Quiet hours and grouped updates help keep notifications from becoming another distraction.',
-        points: [
-          'Choose an alert rule for each product.',
-          'Set quiet hours around your routine.',
-          'Change your preferences as your plans change.',
-        ],
+        label: 'Decide',
+        title: 'Keep a history, choose the interruptions.',
+        detail: 'I keep the price in SQLite separately from the rules for sending messages. One person can wait for a particular price while another watches for a percentage drop. Quiet hours apply before delivery.',
       },
       {
-        label: 'A clearer decision',
-        title: 'See the change, not just today’s number.',
-        detail:
-          'Price history charts show how a product has changed over time. Comparisons and downloadable records give you more context when deciding whether to buy, while your account controls let you remove your stored data.',
-        points: [
-          'Review the history before deciding whether to buy.',
-          'Compare products and download your records.',
-          'Use Russian, English, Azerbaijani, or Turkish.',
-        ],
+        label: 'Deliver',
+        title: 'An image can fail to arrive.',
+        detail: 'I added a text fallback if sending a photo times out. A product’s recorded prices also remain available as a chart and a downloadable history for later comparison.',
       },
     ],
-    scope:
-      'The live service runs in Telegram. The price check on this portfolio uses illustrative prices to demonstrate the alert rules; it is not a live product lookup.',
-    contribution:
-      'I built the tracking service, watchlists, price history, notification controls, and the tools needed to keep the bot running over time.',
+    scope: 'An independent bot. The interactive example here uses sample prices. It never contacts a store or sends a Telegram message.',
+    check: 'An automated Python test asks for the same product five times concurrently and checks that the service makes just one fetch.',
   },
   blaster: {
     flow: ['Choose', 'Play', 'Dodge', 'Learn', 'Retry'],
-    overview:
-      'Blaster is a desktop arcade shooter for a quick challenge and another attempt. Choose a ship, work through enemy waves, and use the feedback from each fight to improve your next run. A shorter browser version lets you try the idea here.',
-    decision:
-      'Make the next attempt inviting: clear feedback, a quick retry, and room to improve.',
+    contribution: 'I built the original Blaster in Python and Pygame, including the menus, arcade action, replays and saved scores. I packaged it for Windows and later made a quick browser version for this site.',
+    decision: 'Can you see what went wrong before you try again?',
     chapters: [
       {
-        label: 'Your kind of run',
-        title: 'Choose how you want to play.',
-        detail:
-          'The desktop game offers three ships with different weapons, from twin shots to plasma and a rail weapon. Difficulty, visual quality, and sound settings let you adjust the experience to your preference and computer.',
-        points: [
-          'Try another ship for a different style of combat.',
-          'Adjust difficulty and the amount of visual effects.',
-          'Pause the game when you need a break.',
-        ],
+        label: 'Feedback',
+        title: 'Five seconds to look back.',
+        detail: 'The desktop version replays the end of a lost run. You can see the move that caught you out or skip straight to another attempt. A brief recovery window keeps a single collision from costing several lives.',
       },
       {
-        label: 'A fight you can read',
-        title: 'React, adapt, and keep going.',
-        detail:
-          'Enemy waves lead into boss fights with changing attacks. Warning cues help you read what is coming, while shields and weapon powerups give you chances to recover or push ahead.',
-        points: [
-          'Watch for warning signs before an attack.',
-          'Use shields and powerups as the fight develops.',
-          'A brief grace period after a hit gives you time to react.',
-        ],
+        label: 'Display',
+        title: 'Keep the field in proportion.',
+        detail: 'I draw the game and its score on the same 1280 × 720 surface, then scale it to fit the display. You can lower visual effects independently of the difficulty.',
       },
       {
-        label: 'One more attempt',
-        title: 'Take something from every run.',
-        detail:
-          'A short, skippable replay shows the final moments after a defeat. Saved highscores give you a result to beat, and your chosen settings remain ready for the next time you open the game.',
-        points: [
-          'Review the five-second replay or go straight to retrying.',
-          'Come back to your saved scores and preferences.',
-          'Challenge yourself through an eight-wave offline operation.',
-        ],
+        label: 'Release',
+        title: 'From a Python project to a Windows download.',
+        detail: 'I automated the checks, packaging and release archive. PyInstaller builds the executable and a PowerShell script prepares a ZIP and checksums. Scores and settings persist between sessions.',
       },
     ],
-    scope:
-      'These features describe the original desktop game. The game on this page is a separate, shorter browser adaptation with fewer features. Saved scores and settings do not save your progress within a run.',
-    contribution:
-      'I built the gameplay, menus, combat feedback, saved scores and settings, and the Windows release package, then made a small browser adaptation for this portfolio.',
+    scope: 'The original has three ships and an eight-wave offline mode. The short browser game keeps its own best score and leaves out the desktop replay.',
+    check: 'A regression test simulates two closely spaced hits and checks that only the first one takes a life during the recovery window.',
   },
 };

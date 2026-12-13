@@ -109,9 +109,6 @@
 .project-build__chapter { padding-block: 1.55rem 1.75rem; border-top: 1px solid var(--overlay-line, #e9e3da2e); }
 .project-build__chapter h3 { margin-top: .65rem; color: var(--overlay-ink, #f5f0e8); font: 400 clamp(1.8rem, 3.2vw, 2.2rem)/1.12 var(--serif); letter-spacing: -.02em; }
 .project-build__copy { margin-top: .8rem; color: var(--overlay-muted, #a6a9ad); font-size: .95rem; line-height: 1.65; }
-.project-build__points { display: grid; gap: .35rem; margin-top: 1rem; padding-left: 1.1rem; list-style: disc; color: var(--overlay-muted, #a6a9ad); font-size: .92rem; line-height: 1.6; }
-.project-build__points li { padding-left: .2rem; }
-.project-build__points li::marker { color: var(--overlay-muted, #a6a9ad); }
 .project-build__scope { padding-block: 1.55rem 1.75rem; border-top: 1px solid var(--overlay-line, #e9e3da2e); }
 .project-build__scope .project-build__copy { margin-top: .75rem; }
 .project-build__meta { padding-top: 1.55rem; border-top: 1px solid var(--overlay-line, #e9e3da2e); }
@@ -121,7 +118,8 @@
 .project-build__stack li { color: var(--overlay-muted, #a6a9ad); font-size: .9rem; line-height: 1.7; }
 .project-build__stack li:not(:last-child)::after { margin-inline: .55rem; color: var(--overlay-muted, #a6a9ad); content: '·'; }
 .project-build__footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex: 0 0 auto; padding: .45rem 2.5rem .55rem; border-top: 1px solid var(--overlay-line, #e9e3da2e); background: var(--overlay-surface, #080b0f); }
-.project-build__footer > span { color: var(--overlay-muted, #a6a9ad); font-size: .72rem; font-variant-numeric: tabular-nums; }
+.project-build__footer > a { display: inline-flex; align-items: center; min-height: 44px; color: var(--theme-soft); font-size: .84rem; }
+.project-build__footer > a:hover { text-decoration: underline; text-underline-offset: .24em; }
 .project-build__footer > button { display: flex; align-items: center; justify-content: space-between; gap: 1.1rem; min-height: 2.75rem; padding: .5rem 0; border: 0; background: transparent; color: var(--overlay-ink, #f5f0e8); font: 400 1rem/1.3 var(--serif); cursor: pointer; transition: color 180ms ease; }
 .project-build__footer > button:hover { color: #fff; }
 .project-build__footer > button > svg { width: 1.1rem; height: 1.1rem; color: var(--theme-accent); }
@@ -143,7 +141,6 @@
   .project-build__decision { padding-block: 1.6rem; }
   .project-build__decision blockquote { padding-left: .9rem; font-size: clamp(1.75rem, 6.4vw, 2.2rem); font-style: normal; line-height: 1.16; }
   .project-build__chapter h3 { font-size: 1.95rem; line-height: 1.12; }
-  .project-build__points { font-size: .95rem; line-height: 1.65; }
   .project-build__meta { padding-top: 1.3rem; }
   .project-build__footer { padding-inline: 1.25rem; }
 }

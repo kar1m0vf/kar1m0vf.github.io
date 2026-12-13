@@ -1,5 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+async function openPortfolio(page: Page, hash = '') {
+  await page.goto('/' + hash);
+  await expect(page.locator('.site')).toHaveAttribute('aria-busy', 'false', { timeout: 22_000 });
+}
 
 async function expectLoadedAndContained(image: Locator) {
   await image.scrollIntoViewIfNeeded();
@@ -25,7 +30,7 @@ test.describe('The Whole Loop portfolio', () => {
       if (message.type() === 'error') consoleErrors.push(message.text());
     });
 
-    await page.goto('/');
+    await openPortfolio(page);
 
     await expect(page).toHaveTitle(/Kamil Kerimov/);
     await expect(page.getByRole('heading', { level: 1, name: 'Kamil Kerimov' })).toBeVisible();
@@ -37,18 +42,19 @@ test.describe('The Whole Loop portfolio', () => {
     const menuButton = page.getByRole('button', { name: 'Open navigation' });
     if (await menuButton.isVisible()) await menuButton.click();
     const primaryNav = page.getByRole('navigation', { name: 'Primary navigation' });
-    await primaryNav.getByRole('link', { name: 'Journey', exact: true }).click();
+    await expect(primaryNav.getByRole('link', { name: 'Demos', exact: true })).toHaveAttribute('href', '#nar');
+    await primaryNav.getByRole('link', { name: 'About', exact: true }).click();
     await expect(page).toHaveURL(/#journey$/);
     const journey = page.locator('#journey');
     await expect(journey).toBeInViewport();
-    await expect(journey.getByRole('heading', { level: 2, name: /Built in Baku.*Still becoming/i })).toBeAttached();
-    await expect(journey.getByRole('heading', { name: /Built in Baku/ })).toBeVisible();
+    await expect(journey.getByRole('heading', { level: 2, name: /Hi, I’m Kamil/i })).toBeVisible();
+    await expect(journey.getByRole('tab', { name: 'Work' })).toHaveAttribute('aria-selected', 'true');
 
     expect(consoleErrors).toEqual([]);
   });
 
   test('exposes accessible project evidence and contact destinations', async ({ page }) => {
-    await page.goto('/');
+    await openPortfolio(page);
 
     await expect(page.getByAltText('Nar Patisserie home page').first()).toBeVisible();
     await expect(page.getByRole('link', { name: /View live demo/ })).toHaveAttribute('target', '_blank');
@@ -61,8 +67,7 @@ test.describe('The Whole Loop portfolio', () => {
   });
 
   test('keeps project captures uncropped and opens the full-view gallery', async ({ page }) => {
-    await page.goto('/#nar');
-    await expect(page.locator('.site-loader')).toHaveCount(0, { timeout: 20_000 });
+    await openPortfolio(page, '#nar');
 
     const narCapture = page.locator('#nar .media-shot img').first();
     await expectLoadedAndContained(narCapture);
@@ -83,13 +88,11 @@ test.describe('The Whole Loop portfolio', () => {
 
   test('keeps the complete story with reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/');
+    await openPortfolio(page);
     await expect.poll(() => page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
     await expect(page.getByRole('heading', { level: 1, name: 'Kamil Kerimov' })).toBeVisible();
-    await expect(page.locator('#method').getByRole('heading', {
-      level: 2,
-      name: /Curiosity takes.*many shapes/i,
-    })).toBeAttached();
+    await expect(page.locator('#work').getByRole('tab')).toHaveCount(6);
+    await expect(page.locator('#journey').getByRole('tab')).toHaveCount(4);
 
     const blaster = page.locator('#blaster');
     await expect(blaster.getByRole('heading', { name: 'Blaster', exact: true })).toBeAttached();
@@ -101,15 +104,12 @@ test.describe('The Whole Loop portfolio', () => {
   });
 
   test('remains understandable without the decorative thread', async ({ page }) => {
-    await page.goto('/');
+    await openPortfolio(page);
     await page.addStyleTag({ content: '.thread-sculpture, .loop-trace, .contact__signal-canvas { display: none !important; }' });
     await expect(page.getByRole('heading', { level: 1, name: 'Kamil Kerimov' })).toBeVisible();
-    await expect(page.locator('#top').getByText(
-      /I turn ideas into useful experiences\. Curious about people, design, and what technology can make possible\./i,
-    )).toBeVisible();
-    await expect(page.locator('#method').getByRole('heading', {
-      name: /Curiosity takes.*many shapes/i,
-    })).toBeAttached();
+    await expect(page.locator('#top').getByText(/React.*Python/i)).toBeVisible();
+    await expect(page.locator('#work').getByRole('heading', { level: 2, name: /Selected work/i })).toBeAttached();
+    await expect(page.locator('#journey').getByRole('tabpanel')).toContainText('Baku Design Academy');
     await expect(page.locator('#contact').getByRole('link', { name: /Email Kamil Kerimov/i })).toBeAttached();
   });
 });
@@ -118,7 +118,7 @@ test.describe('Mobile portfolio', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
   test('opens the compact navigation and never overflows horizontally', async ({ page }) => {
-    await page.goto('/');
+    await openPortfolio(page);
 
     const menu = page.getByRole('button', { name: 'Open navigation' });
     await expect(menu).toBeVisible();

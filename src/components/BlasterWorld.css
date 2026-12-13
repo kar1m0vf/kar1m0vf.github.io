@@ -4,108 +4,12 @@
   min-width: 0;
 }
 
-.blaster-runtime-poster {
-  position: relative;
-  min-height: clamp(24rem, 56vw, 49rem);
-  overflow: hidden;
-  border: 1px solid rgb(101 239 244 / 42%);
-  border-radius: 1.3rem;
-  background: #02050b;
-  isolation: isolate;
-}
-
-.blaster-runtime-poster picture,
-.blaster-runtime-poster__image,
-.blaster-runtime-poster__grid {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.blaster-runtime-poster__image {
-  object-fit: contain;
-  object-position: center;
-  opacity: 0.44;
-  filter: saturate(0.8) contrast(1.05);
-}
-
-.blaster-runtime-poster::after {
-  content: '';
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  background:
-    radial-gradient(circle at 50% 50%, transparent 0 22%, rgb(2 5 11 / 42%) 78%),
-    linear-gradient(180deg, rgb(2 5 11 / 10%), rgb(2 5 11 / 82%));
-  pointer-events: none;
-}
-
-.blaster-runtime-poster__grid {
-  z-index: 2;
-  opacity: 0.22;
-  background:
-    linear-gradient(rgb(101 239 244 / 12%) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(101 239 244 / 12%) 1px, transparent 1px);
-  background-size: clamp(2.4rem, 5vw, 5rem) clamp(2.4rem, 5vw, 5rem);
-  mask-image: linear-gradient(transparent, #000 26%, #000 72%, transparent);
-  pointer-events: none;
-}
-
-.blaster-runtime-poster__copy {
-  position: absolute;
-  z-index: 3;
-  right: clamp(1.2rem, 4vw, 4rem);
-  bottom: clamp(1.2rem, 4vw, 4rem);
-  left: clamp(1.2rem, 4vw, 4rem);
-  display: grid;
-  justify-items: start;
-  gap: 0.7rem;
-  max-width: 38rem;
-}
-
-.blaster-runtime-poster__copy > span,
 .blaster-evidence__heading span {
   color: #65eff4;
   text-transform: uppercase;
   letter-spacing: 0.18em;
   font-size: 0.63rem;
   font-weight: 720;
-}
-
-.blaster-runtime-poster__copy > strong {
-  color: #f7f4ff;
-  font-family: var(--serif, Georgia, serif);
-  font-size: clamp(2.6rem, 6vw, 6rem);
-  font-weight: 400;
-  line-height: 0.88;
-  letter-spacing: -0.04em;
-}
-
-.blaster-runtime-poster__copy p {
-  max-width: 27rem;
-  color: #a5b0bb;
-  font-size: clamp(0.8rem, 1.15vw, 0.95rem);
-  line-height: 1.5;
-}
-
-.blaster-runtime-poster__copy button {
-  min-height: 3.2rem;
-  margin-top: 0.35rem;
-  padding: 0.8rem 1.1rem;
-  border: 1px solid #65eff4;
-  border-radius: 0.25rem;
-  background: #65eff4;
-  color: #031016;
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 780;
-  cursor: pointer;
-}
-
-.blaster-runtime-poster__copy button:hover,
-.blaster-runtime-poster__copy button:focus-visible {
-  background: #b5fbff;
 }
 
 .blaster-evidence {
@@ -177,30 +81,6 @@
 }
 
 @media (max-width: 700px) {
-  .blaster-runtime-poster {
-    min-height: 0;
-    aspect-ratio: 4 / 3;
-    border-radius: 0.85rem;
-  }
-
-  .blaster-runtime-poster__copy {
-    gap: 0.45rem;
-  }
-
-  .blaster-runtime-poster__copy > strong {
-    font-size: clamp(2.35rem, 11vw, 3.8rem);
-  }
-
-  .blaster-runtime-poster__copy p {
-    max-width: 19rem;
-    font-size: 0.73rem;
-  }
-
-  .blaster-runtime-poster__copy button {
-    min-height: 3rem;
-    margin-top: 0.15rem;
-  }
-
   .blaster-evidence__heading {
     align-items: start;
     flex-direction: column;

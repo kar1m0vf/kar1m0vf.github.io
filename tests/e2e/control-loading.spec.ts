@@ -12,12 +12,45 @@ const lastControl = async (page: Page) => {
   return await scrollbar.isVisible() ? scrollbar : dialog(page).getByRole('link', { name: 'LinkedIn', exact: true });
 };
 
-test('loader waits for media, then reveals the introduction without Skip intro', async ({ page }) => {
+test('the intro prepares every scene, hidden gallery, game and cover before revealing the page', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', request => requests.push(new URL(request.url()).pathname));
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/media/blaster/mini/drone.webp', async route => { await gate; await route.continue(); });
+  try {
+    const spriteRequested = page.waitForRequest('**/media/blaster/mini/drone.webp');
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await spriteRequested;
+    await expect(page.locator('.thread-sculpture[data-renderer="ready"], .continuous-story[data-renderer="ready"]')).toHaveCount(3);
+    await expect(page.locator('.mini-blaster')).toHaveAttribute('data-phase', 'ready');
+    await expect(page.locator('.site-loader__readout')).toContainText('Loading portfolio');
+    await expect(page.locator('.site-loader__readout output')).not.toHaveText('100%');
+    await expect(page.locator('.site')).toHaveAttribute('inert', '');
+  } finally { release(); }
+  await expect(page.locator('.site-loader')).toHaveCount(0, { timeout: 22_000 });
+  expect(requests).toEqual(expect.arrayContaining([
+    expect.stringMatching(/\/media\/nar\/catalog-/), expect.stringMatching(/\/media\/nar\/product-/),
+    expect.stringMatching(/\/media\/journey\/baku-/), expect.stringMatching(/\/media\/field\/raceflow/),
+    expect.stringMatching(/\/media\/field\/abb/), expect.stringMatching(/\/media\/field\/shadowops/),
+    expect.stringMatching(/\/media\/trendyol\/logo-/), expect.stringMatching(/\/media\/blaster\/battle-/),
+  ]));
+  expect(await page.locator('.site img').evaluateAll(images =>
+    images.every(image => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0),
+  )).toBe(true);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByText('Skip intro', { exact: false })).toHaveCount(0);
+  await expect(page.locator('.skip-link')).toHaveText('Skip to content');
+});
+
+test('loader waits for the linked project image, then reveals that chapter', async ({ page }) => {
   let release!: () => void;
   const gate = new Promise<void>((resolve) => { release = resolve; });
-  await page.route('**/media/**', async (route) => { await gate; await route.continue(); });
+  await page.route('**/media/nar/**', async (route) => { await gate; await route.continue(); });
   try {
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const imageRequested = page.waitForRequest('**/media/nar/home-*');
+    await page.goto('/#nar', { waitUntil: 'domcontentloaded' });
+    await imageRequested;
     await expect(page.locator('.site-loader')).toBeVisible();
     await expect(page.locator('.site')).toHaveAttribute('inert', '');
     await expect(trigger(page)).toBeHidden();
@@ -26,9 +59,8 @@ test('loader waits for media, then reveals the introduction without Skip intro',
   } finally { release(); }
   await expect(page.locator('.site-loader')).toHaveCount(0, { timeout: 22_000 });
   await expect(page.locator('.site')).not.toHaveAttribute('inert', '');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.getByText('Skip intro', { exact: false })).toHaveCount(0);
-  await expect(page.locator('.skip-link')).toHaveText('Skip to content');
+  await expect(page.locator('#nar')).toBeInViewport();
+  await expect(page.locator('.continuous-story')).toHaveAttribute('data-renderer', 'ready');
 });
 
 test('K Control routes through all seven chapters and preserves keyboard focus', async ({ page }) => {
@@ -37,6 +69,8 @@ test('K Control routes through all seven chapters and preserves keyboard focus',
   await page.keyboard.press('Control+k');
   const destinations = dialog(page).getByRole('navigation', { name: 'K Control destinations' });
   await expect(destinations.getByRole('link')).toHaveCount(7);
+  await expect(destinations.getByRole('link', { name: 'All projects' })).toHaveAttribute('href', '#work');
+  await expect(destinations.getByRole('link', { name: 'About', exact: true })).toHaveAttribute('href', '#journey');
   await expect(destinations.getByRole('link', { name: 'Nar Patisserie', exact: true })).toBeFocused();
   await page.keyboard.press('End');
   await expect(destinations.getByRole('link', { name: 'Contact', exact: true })).toBeFocused();
@@ -50,11 +84,11 @@ test('K Control routes through all seven chapters and preserves keyboard focus',
   await page.keyboard.press('Home');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/#method$/);
-  await expect(page.locator('#method h2').first()).toBeFocused();
+  await expect(page).toHaveURL(/#work$/);
+  await expect(page.locator('#work h2').first()).toBeFocused();
   await page.keyboard.press('Control+k');
   await page.keyboard.press('Escape');
-  await expect(page.locator('#method h2').first()).toBeFocused();
+  await expect(page.locator('#work h2').first()).toBeFocused();
   await trigger(page).click();
   await page.getByRole('button', { name: 'Close K Control', exact: true }).click();
   await expect(trigger(page)).toBeFocused();

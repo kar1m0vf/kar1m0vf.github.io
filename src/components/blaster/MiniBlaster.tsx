@@ -89,6 +89,16 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
   const [loadError, setLoadError] = useState('');
   reducedEffectsRef.current = reducedEffects;
 
+  // Reuse the loader's sprite promise. Play can start synchronously on a
+  // successful preload and retry the download if the connection failed.
+  useEffect(() => {
+    let cancelled = false;
+    void loadMiniBlasterAssets().then(assets => {
+      if (!cancelled) assetsRef.current = assets;
+    }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, []);
+
   const setGamePhase = useCallback((nextPhase: GamePhase) => {
     phaseRef.current = nextPhase;
     setPhase(nextPhase);
@@ -284,7 +294,7 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
       viewportRef.current = { dpr, height: bounds.height, width: bounds.width };
 
       const assets = assetsRef.current;
-      if (assets) {
+      if (assets && phaseRef.current !== 'ready') {
         renderGame(canvas, viewportRef.current, gameRef.current, assets, {
           reducedEffects: reducedEffectsRef.current,
         });

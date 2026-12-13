@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useReducedMotion } from 'motion/react';
 
-export function MiddleThread({ children, prepare = false, onReady }: { children: ReactNode; prepare?: boolean; onReady?: () => void }) {
+export function MiddleThread({ children, onReady }: { children: ReactNode; onReady?: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState('loading');
@@ -17,32 +17,25 @@ export function MiddleThread({ children, prepare = false, onReady }: { children:
     let cancelled = false;
     let dispose: (() => void) | null = null;
     setStatus('loading');
-    let started = false;
     const settled = (state: 'ready' | 'fallback') => {
       if (cancelled) return;
       setStatus(state);
       onReadyRef.current?.();
     };
-    const start = () => {
-      if (started) return;
-      started = true;
-      observer?.disconnect();
-      void import('./createMiddleScene').then(({ createMiddleScene }) => {
-        if (cancelled) return;
-        dispose = createMiddleScene(canvasHost, element, {
-          reduced,
-          onReady: () => settled('ready'),
-          onUnavailable: () => settled('fallback'),
-        });
-        if (!dispose) settled('fallback');
-      }).catch(() => settled('fallback'));
-    };
-    const observer = prepare ? null : new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting && document.documentElement.dataset.siteLoading !== 'true') start();
-    }, { rootMargin: '600px' });
-    if (prepare) start(); else observer?.observe(element);
-    return () => { cancelled = true; observer?.disconnect(); dispose?.(); };
-  }, [reduced, prepare]);
+    void Promise.all([
+      import('./createMiddleScene'),
+      import('./threadLight').then(light => light.prepareThreadLight()),
+    ]).then(([{ createMiddleScene }]) => {
+      if (cancelled) return;
+      dispose = createMiddleScene(canvasHost, element, {
+        reduced,
+        onReady: () => settled('ready'),
+        onUnavailable: () => settled('fallback'),
+      });
+      if (!dispose) settled('fallback');
+    }).catch(() => settled('fallback'));
+    return () => { cancelled = true; dispose?.(); };
+  }, [reduced]);
 
   return (
     <div className="continuous-story" data-renderer={status} ref={root}>

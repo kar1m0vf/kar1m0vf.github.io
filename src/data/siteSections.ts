@@ -1,6 +1,6 @@
 export type SiteSectionId =
   | 'top'
-  | 'method'
+  | 'work'
   | 'nar'
   | 'trendyol'
   | 'blaster'
@@ -37,49 +37,49 @@ export const siteSections = [
     theme: 'blue',
   },
   {
-    control: { accent: 'neutral', index: '02', label: 'About' },
-    href: '#method',
-    id: 'method',
+    control: { accent: 'neutral', index: '02', label: 'All projects' },
+    href: '#work',
+    id: 'work',
     index: '02',
-    keywords: ['about', 'method', 'curiosity', 'kamil'],
+    keywords: ['work', 'portfolio', 'projects', 'raceflow', 'abb', 'shadowops'],
+    label: 'Work',
+    theme: 'blue',
+  },
+  {
+    control: { accent: 'neutral', index: '03', label: 'About' },
+    href: '#journey',
+    id: 'journey',
+    index: '03',
+    keywords: ['about', 'education', 'experience', 'timeline', 'baku'],
     label: 'About',
     theme: 'blue',
   },
   {
-    control: { accent: 'nar', index: '03', label: 'Nar Patisserie' },
+    control: { accent: 'nar', index: '04', label: 'Nar Patisserie' },
     href: '#nar',
     id: 'nar',
-    index: '03',
+    index: '04',
     keywords: ['frontend', 'react', 'storefront', 'interface'],
     label: 'Nar',
     theme: 'nar',
   },
   {
-    control: { accent: 'tracker', index: '04', label: 'Price Tracker' },
+    control: { accent: 'tracker', index: '05', label: 'Price Tracker' },
     href: '#trendyol',
     id: 'trendyol',
-    index: '04',
+    index: '05',
     keywords: ['python', 'automation', 'telegram', 'signal'],
     label: 'Trendyol',
     theme: 'trendyol',
   },
   {
-    control: { accent: 'blaster', index: '05', label: 'Blaster' },
+    control: { accent: 'blaster', index: '06', label: 'Blaster' },
     href: '#blaster',
     id: 'blaster',
-    index: '05',
+    index: '06',
     keywords: ['pygame', 'runtime', 'game', 'testing'],
     label: 'Blaster',
     theme: 'blaster',
-  },
-  {
-    control: { accent: 'neutral', index: '06', label: 'Journey' },
-    href: '#journey',
-    id: 'journey',
-    index: '06',
-    keywords: ['education', 'experience', 'timeline', 'baku'],
-    label: 'Journey',
-    theme: 'blue',
   },
   {
     control: { accent: 'neutral', index: '07', label: 'Contact' },

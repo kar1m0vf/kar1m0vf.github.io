@@ -3,15 +3,12 @@ import { readEntryHandoff } from '../../utils/entryHandoff';
 import { reportSceneFrame, sceneJumpEvent } from '../../utils/sceneNavigation';
 import {
   AdditiveBlending, BufferGeometry, Color, Curve, Float32BufferAttribute, Group,
-  Mesh, MeshBasicMaterial, PerspectiveCamera, PMREMGenerator,
+  Mesh, MeshBasicMaterial, PerspectiveCamera,
   PointLight, Points, PointsMaterial, Scene, SphereGeometry, Vector2,
-  Vector3, WebGLRenderer,
+  Vector3,
 } from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { createThreadLight } from './threadLight';
+import { createThreadComposer, createThreadRenderer } from './threadRenderer';
 import { createThreadCore, createThreadGlass } from './threadMaterial';
 import { RoundThread, THREAD_RADIUS } from './RoundThread';
 import { SceneBufferResize } from './SceneBufferResize';
@@ -53,29 +50,19 @@ export class ThreadCurve extends Curve<Vector3> {
 export function createThreadScene(host: HTMLElement, options: SceneOptions): (() => void) | null {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
-  let renderer: WebGLRenderer;
-  try {
-    const context = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'high-performance' });
-    if (!context) return null;
-    renderer = new WebGLRenderer({ canvas, context, alpha: true, antialias: true });
-  } catch { return null; }
+  const renderer = createThreadRenderer(canvas);
+  if (!renderer) return null;
 
   const mobile = () => host.clientWidth < 768;
   const pixelRatio = Math.min(window.devicePixelRatio || 1, mobile() ? 1.35 : 1.7);
   renderer.setPixelRatio(pixelRatio);
-  renderer.setClearColor(0x050709, 0);
-  renderer.toneMappingExposure = 1.05;
   host.appendChild(canvas);
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(38, 1, 0.1, 70);
   camera.position.set(0, 0, 9.3);
-  const pmrem = new PMREMGenerator(renderer);
-  const room = new RoomEnvironment();
-  const environment = pmrem.fromScene(room, 0.04);
+  const environment = createThreadLight(renderer);
   scene.environment = environment.texture;
-  room.dispose();
-  pmrem.dispose();
 
   const group = new Group();
   scene.add(group);
@@ -123,13 +110,7 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
   const stars = new Points(starsGeometry, starsMaterial);
   scene.add(stars);
 
-  const composer = new EffectComposer(renderer);
-  const renderPass = new RenderPass(scene, camera);
-  const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.5, 0.55, 1.05);
-  const output = new OutputPass();
-  composer.addPass(renderPass);
-  composer.addPass(bloom);
-  composer.addPass(output);
+  const { composer, bloom, output } = createThreadComposer(renderer, scene, camera);
 
   let width = 0;
   let height = 0;
@@ -163,8 +144,8 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
     const viewWidth = 2 * 9.3 * Math.tan(19 * Math.PI / 180) * camera.aspect;
     const initialX = phone ? 0.05 : viewWidth * 0.245;
     const closingPhone = phone && options.framing === 'closing';
-    group.position.set(mix(initialX, 0, open) + unspool * 1.2, mix(closingPhone ? 0 : phone ? 0.45 : 0.1, 0.12, open) - unspool * 1.2, 0);
-    const initialScale = phone ? (closingPhone ? 0.9 : 0.5) : Math.min(1.55, viewWidth * 0.092);
+    group.position.set(mix(initialX, 0, open) + unspool * 1.2, mix(closingPhone ? 0 : phone ? 0.16 : 0.1, 0.12, open) - unspool * 1.2, 0);
+    const initialScale = phone ? (closingPhone ? 0.9 : Math.min(0.5, Math.max(0.29, (height - 370) / 940))) : Math.min(1.55, viewWidth * 0.092);
     const scale = mix(initialScale, phone ? 1.02 : 1.3, open) + approach * 0.58 - unspool * 0.12;
     group.scale.setScalar(scale);
     group.rotation.set(
@@ -264,11 +245,11 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
   resizeObserver.observe(host);
   const observer = new IntersectionObserver((entries) => {
     // Mobile resizing can queue an exit and re-entry together for the footer.
-    const entry = options.framing === 'closing' ? entries.at(-1) : entries[0];
+    const entry = entries.at(-1);
     inView = entry?.isIntersecting ?? false;
     if (inView) schedule();
     else if (!firstRender) { cancelAnimationFrame(frameId); frameId = 0; }
-  }, { rootMargin: '100px' });
+  }, { rootMargin: '-2px 0px' });
   observer.observe(host);
   container.addEventListener('pointermove', pointerMove as EventListener, { passive: true });
   container.addEventListener('pointerleave', pointerLeave);

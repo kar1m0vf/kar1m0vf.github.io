@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { KeyboardEvent } from 'react';
 import type {
@@ -8,12 +8,32 @@ import type {
   TrackerSignalResult,
 } from '../types';
 import { useSound } from '../audio/SoundProvider';
+import { projectWorlds } from '../data/projects';
 import { ArrowIcon, HeartIcon } from './Icons';
 import { PriceObservatory } from './PriceObservatory';
 import { ResponsiveImage } from './ResponsiveImage';
 import { MediaLightbox } from './MediaLightbox';
+import MiniBlaster from './blaster/MiniBlaster';
 
-const MiniBlaster = lazy(() => import('./blaster/MiniBlaster'));
+const narPreviewSizes = '(min-width: 960px) 36vw, 86vw';
+
+// The page already contains the first Nar tab and all the Blaster thumbnails.
+// Only prime the other tabs and the larger full-screen views behind the intro.
+export function GalleryPreloads() {
+  return (
+    <div className="site-loader__preloads" hidden>
+      {projectWorlds.flatMap(project => {
+        if (project.theme !== 'nar' && project.theme !== 'blaster') return [];
+        return project.media.map((media, index) => (
+          <div key={media.src}>
+            {project.theme === 'nar' && index > 0 && <ResponsiveImage media={media} sizes={narPreviewSizes} />}
+            <ResponsiveImage media={media} sizes="100vw" />
+          </div>
+        ));
+      })}
+    </div>
+  );
+}
 
 interface MediaTriggerProps {
   className?: string;
@@ -43,18 +63,18 @@ function MediaTrigger({ className = '', eager = false, media, onOpen, sizes }: M
 const narStages = [
   {
     label: 'Discover',
-    headline: 'Let appetite lead.',
-    detail: 'The first screen establishes the brand before asking the visitor to make a decision.',
+    headline: 'Start with the cake.',
+    detail: 'The first photograph leads straight to the menu.',
   },
   {
     label: 'Narrow',
-    headline: 'Reduce the noise.',
-    detail: 'Search and filters turn a full catalog into a smaller, more useful set of choices.',
+    headline: 'Search by taste.',
+    detail: 'Type an ingredient, filter by category and compare prices within the results.',
   },
   {
     label: 'Choose',
-    headline: 'Keep the choice.',
-    detail: 'Product detail completes the route while favourites and cart state remain available.',
+    headline: 'Keep your shortlist.',
+    detail: 'Check the ingredients and portion size, then save the cake or add it to your basket.',
   },
 ] as const;
 
@@ -127,7 +147,7 @@ function NarVisual({ project }: { project: ProjectWorld }) {
                     openerRef.current = trigger;
                     setLightboxIndex(activeIndex);
                   }}
-                  sizes="(min-width: 960px) 36vw, 86vw"
+                  sizes={narPreviewSizes}
                 />
               </motion.div>
             </AnimatePresence>
@@ -184,25 +204,6 @@ const inboundOutcomeLabels = {
   released: 'Released alert received',
 } as const;
 
-function BlasterPoster({ media, onLoad }: { media: ProjectMedia; onLoad?: () => void }) {
-  return (
-    <div className="blaster-runtime-poster">
-      <ResponsiveImage
-        className="blaster-runtime-poster__image"
-        media={media}
-        sizes="(min-width: 901px) min(82rem, 92vw), 94vw"
-      />
-      <span aria-hidden="true" className="blaster-runtime-poster__grid" />
-      <div className="blaster-runtime-poster__copy">
-        <span>Play right here</span>
-        <strong>Ready when you are.</strong>
-        <p>A quick arcade break, inspired by Blaster.</p>
-        {onLoad ? <button onClick={onLoad} type="button">Load the game</button> : null}
-      </div>
-    </div>
-  );
-}
-
 function BlasterVisual({
   project,
   trackerHandoff,
@@ -210,46 +211,16 @@ function BlasterVisual({
   project: ProjectWorld;
   trackerHandoff: TrackerHandoffState | null;
 }) {
-  const rootRef = useRef<HTMLDivElement | null>(null);
-  const [shouldLoad, setShouldLoad] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const openerRef = useRef<HTMLButtonElement | null>(null);
-  const battle = project.media.find((media) => media.src.includes('/blaster/battle-')) ?? project.media[0];
   const inboundLabel = trackerHandoff && trackerHandoff.status !== 'idle'
     ? inboundOutcomeLabels[trackerHandoff.outcome]
     : null;
 
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root || shouldLoad) return;
-    if (typeof IntersectionObserver === 'undefined') {
-      setShouldLoad(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry?.isIntersecting) return;
-      setShouldLoad(true);
-      observer.disconnect();
-    // Mount the game only when it is actually visible. Overscan used to mount
-    // it behind Journey during a direct jump and shift that chapter downward.
-    }, { rootMargin: '0px', threshold: 0.01 });
-    observer.observe(root);
-    return () => observer.disconnect();
-  }, [shouldLoad]);
-
-  if (!battle) return null;
-
   return (
     <>
-      <div className="blaster-experience" ref={rootRef}>
-        {shouldLoad ? (
-          <Suspense fallback={<BlasterPoster media={battle} />}>
-            <MiniBlaster inboundSignal={inboundLabel} />
-          </Suspense>
-        ) : (
-          <BlasterPoster media={battle} onLoad={() => setShouldLoad(true)} />
-        )}
+      <div className="blaster-experience">
+        <MiniBlaster inboundSignal={inboundLabel} />
 
         <div className="blaster-evidence">
           <header className="blaster-evidence__heading">

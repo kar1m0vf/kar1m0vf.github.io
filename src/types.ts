@@ -19,12 +19,11 @@ export interface ProjectStoryChapter {
   label: string;
   title: string;
   detail: string;
-  points: readonly string[];
 }
 
 export interface ProjectStory {
   flow: readonly string[];
-  overview: string;
+  check: string;
   decision: string;
   scope: string;
   contribution: string;
@@ -94,7 +93,6 @@ export interface ProjectWorld {
   description: string;
   flow: readonly string[];
   decision: string;
-  year: string;
   role: string;
   stack: readonly string[];
   releaseNote?: string;
@@ -102,10 +100,4 @@ export interface ProjectWorld {
   links: readonly ProjectLink[];
   media: readonly ProjectMedia[];
   observatory?: PriceObservatoryConfig;
-}
-
-export interface JourneyMilestone {
-  year: string;
-  title: string;
-  detail: string;
 }

@@ -1,0 +1,101 @@
+import type { ProjectTheme } from '../types';
+
+export interface Work {
+  slug: string;
+  title: string;
+  field: string;
+  tech: string;
+  question: string;
+  description: string;
+  cover: string;
+  small: string;
+  alt: string;
+  repository: string;
+  demo?: string;
+  scene?: ProjectTheme;
+}
+
+export const selectedWork: readonly Work[] = [
+  {
+    slug: 'baku-raceflow',
+    title: 'Baku RaceFlow',
+    field: 'Metro simulation',
+    tech: 'Python · SimPy',
+    question: 'Could a longer walk mean a shorter wait?',
+    description: 'I modelled the walk and the queue at two Baku metro stations after the Grand Prix, comparing 27 ways to direct spectators and open turnstiles.',
+    cover: '/media/field/raceflow.webp',
+    small: '/media/field/raceflow-small.webp',
+    alt: 'Map of spectator routes to Sahil and Icherisheher in Baku RaceFlow',
+    repository: 'baku-raceflow',
+  },
+  {
+    slug: 'abb-digital-documents',
+    title: 'ABB Digital Documents',
+    field: 'Banking prototype',
+    tech: 'Figma · JavaScript',
+    question: 'What happens after you send the form?',
+    description: 'I built a seven-step document request in Azerbaijani and a review desk in English for a Baku Design Academy prototype.',
+    cover: '/media/field/abb.webp',
+    small: '/media/field/abb-small.webp',
+    alt: 'The Azerbaijani document selection screen in the ABB prototype',
+    repository: 'abb-digital-documents-demo',
+    demo: 'https://kamilkerimov.com/abb-digital-documents-demo/#/documents',
+  },
+  {
+    slug: 'shadowops',
+    title: 'ShadowOps',
+    field: 'Workflow automation',
+    tech: 'AI · Playwright',
+    question: 'Who gets the final say when AI repeats your work?',
+    description: 'I built a tool that turns a browser demonstration into a proposed workflow. A person reviews the steps before the tool can run them.',
+    cover: '/media/field/shadowops.webp',
+    small: '/media/field/shadowops-small.webp',
+    alt: 'ShadowBank demo showing payment disputes in ShadowOps',
+    repository: 'shadowops',
+    demo: 'https://shadowops-verified-demo.vercel.app/#interactive',
+  },
+  {
+    slug: 'nar-patisserie',
+    title: 'Nar Patisserie',
+    field: 'Storefront',
+    tech: 'React · React Router',
+    question: 'Can you find a cake by taste alone?',
+    description: 'I built a React storefront where you can search by ingredient, save a favourite and come back to the same basket.',
+    cover: '/media/nar/home-1440.webp',
+    small: '/media/nar/home-720.webp',
+    alt: 'Nar Patisserie storefront with the featured chocolate cake',
+    repository: 'nar-patisserie',
+    demo: 'https://kamilkerimov.com/nar-patisserie/',
+    scene: 'nar',
+  },
+  {
+    slug: 'trendyol-price-tracker',
+    title: 'Trendyol Price Tracker',
+    field: 'Telegram bot',
+    tech: 'Python · SQLite',
+    question: 'Should a price drop wake you up?',
+    description: 'I built a Telegram bot that tracks price changes, keeps a history and checks your target and quiet hours before sending an alert.',
+    cover: '/media/trendyol/logo-960.webp',
+    small: '/media/trendyol/logo-560.webp',
+    alt: 'Price Tracker for Trendyol logo',
+    repository: 'trendyol-price-tracker',
+    demo: 'https://t.me/trendyolpw_bot',
+    scene: 'trendyol',
+  },
+  {
+    slug: 'blaster',
+    title: 'Blaster',
+    field: 'Arcade game',
+    tech: 'Python · Pygame',
+    question: 'What went wrong in the last five seconds?',
+    description: 'I built a desktop arcade game with a replay after each defeat, packaged it for Windows and made a short browser version for this portfolio.',
+    cover: '/media/blaster/battle-1280.webp',
+    small: '/media/blaster/battle-640.webp',
+    alt: 'Blaster desktop gameplay showing the Neon Belt wave',
+    repository: 'blaster-game',
+    scene: 'blaster',
+  },
+];
+
+export const workPath = (work: Work) => `/work/${work.slug}/`;
+export const repositoryUrl = (work: Work) => `https://github.com/kar1m0vf/${work.repository}`;

@@ -82,18 +82,17 @@ export function WorkSequence({ builderMode }: WorkSequenceProps) {
   }, []);
 
   return (
-    <div className="work" id="work">
-      <div className="work-intro section-shell"><p>A few things I’ve put into the world.</p><span>Selected work · 01—03</span></div>
+    <div className="work">
       {projectWorlds.map((project) => (
         <Fragment key={project.id}>
-        {project.id === 'trendyol' ? <ThreadPassage /> : null}
-        <ProjectChapter
-          builderMode={builderMode}
-          handoff={project.theme === 'nar' ? null : handoff}
-          onHandoffReset={project.theme === 'trendyol' ? resetHandoff : null}
-          onHandoffResolved={project.theme === 'trendyol' ? storeHandoff : null}
-          project={project}
-        />
+          {project.id === 'trendyol' ? <ThreadPassage /> : null}
+          <ProjectChapter
+            builderMode={builderMode}
+            handoff={project.theme === 'nar' ? null : handoff}
+            onHandoffReset={project.theme === 'trendyol' ? resetHandoff : null}
+            onHandoffResolved={project.theme === 'trendyol' ? storeHandoff : null}
+            project={project}
+          />
         </Fragment>
       ))}
     </div>

@@ -11,24 +11,26 @@ test.describe('The living blue thread', () => {
     await expect(canvas).toHaveAttribute('data-phase', 'knot');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-    const chapters = page.getByRole('navigation', { name: 'Introduction chapters' });
-    await chapters.getByRole('button', { name: 'My perspective' }).click();
-    await expect(page.getByRole('heading', { name: /More than one dimension/ })).toBeVisible();
+    const profile = page.getByRole('navigation', { name: 'Profile links' });
+    await expect(profile.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', /^https:\/\/github\.com\/kar1m0vf\/?$/);
+    await expect(profile.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute('href', /^https:\/\/www\.linkedin\.com\/in\/kamil-kerimov\/?$/);
+    await expect(profile.getByRole('link', { name: 'About me' })).toHaveAttribute('href', '#journey');
+    const intro = page.locator('#top');
+    const scrollToProgress = (progress: number) => intro.evaluate((node, value) => {
+      window.scrollTo({ top: value * node.getBoundingClientRect().height, behavior: 'instant' });
+    }, progress);
+    await scrollToProgress(.45);
     await expect(canvas).toHaveAttribute('data-phase', 'aperture');
-    await expect(page.getByRole('link', { name: /Explore my work/ })).toHaveCount(0);
-
-    await chapters.getByRole('button', { name: 'Selected work' }).click();
-    await expect(page.getByRole('heading', { name: /Follow the thread/ })).toBeVisible();
+    await scrollToProgress(.81);
     await expect(canvas).toHaveAttribute('data-phase', 'thread');
-
-    await chapters.getByRole('button', { name: 'Meet me' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.locator('#work')).toBeInViewport();
+    await scrollToProgress(0);
+    await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
     await expect(canvas).toHaveAttribute('data-phase', 'knot');
-    await expect(page.getByText('Skip intro', { exact: false })).toHaveCount(0);
-    await chapters.getByRole('button', { name: 'Selected work' }).click();
-    await page.getByRole('link', { name: /Discover the work/ }).click();
+    await page.getByRole('link', { name: 'Explore my work' }).click();
     await expect(page).toHaveURL(/#work$/);
     await expect(page.locator('#work')).toBeInViewport();
+    await expect(page.locator('#work h2').first()).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
     expect(errors).toEqual([]);
   });
@@ -36,7 +38,7 @@ test.describe('The living blue thread', () => {
   test('keeps the introduction usable when WebGL is unavailable', async ({ page }) => {
     await page.addInitScript(() => {
       const original = HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...args: unknown[]) {
         if (type === 'webgl2' || type === 'webgl') return null;
         return Reflect.apply(original, this, [type, ...args]);
       } as typeof original;
@@ -45,27 +47,23 @@ test.describe('The living blue thread', () => {
     await expect(page.locator('#top .thread-sculpture')).toHaveAttribute('data-renderer', 'fallback', { timeout: 20_000 });
     await expect(page.locator('#top .thread-sculpture__fallback')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await page.getByRole('button', { name: 'My perspective' }).click();
-    await expect(page.getByRole('heading', { name: /More than one dimension/ })).toBeVisible();
-    await page.getByRole('button', { name: 'Selected work' }).click();
-    await page.getByRole('link', { name: /Discover the work/ }).click();
+    await page.getByRole('link', { name: 'Explore my work' }).click();
     await expect(page.locator('#work')).toBeInViewport();
+    await page.locator('#work').getByRole('tab', { name: 'ShadowOps' }).click();
+    await expect(page.locator('#work').getByRole('link', { name: 'Case study', exact: true })).toHaveAttribute('href', '/work/shadowops/');
   });
 
-  test('shows every introduction chapter in normal flow with reduced motion', async ({ page }) => {
+  test('offers a short introduction and immediate work access with reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await expect(page.locator('.site-loader')).toHaveCount(0, { timeout: 20_000 });
     await expect(page.locator('.thread-story__sticky')).toHaveCSS('position', 'relative');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    const perspective = page.getByRole('heading', { name: /More than one dimension/ });
-    await perspective.scrollIntoViewIfNeeded();
-    await expect(perspective).toBeInViewport();
-    const closing = page.getByRole('heading', { name: /Follow the thread/ });
-    await closing.scrollIntoViewIfNeeded();
-    await expect(closing).toBeInViewport();
-    await expect(page.getByRole('navigation', { name: 'Introduction chapters' })).toHaveCount(0);
-    await page.getByRole('link', { name: /Discover the work/ }).click();
+    const workLink = page.getByRole('link', { name: 'Explore my work' });
+    await expect(workLink).toBeInViewport();
+    await workLink.click();
     await expect(page.locator('#work')).toBeInViewport();
+    await expect(page.locator('#work').getByRole('tab', { selected: true })).toHaveAccessibleName('Baku RaceFlow');
+    await expect(page.locator('.scene-transition')).toBeHidden();
   });
 });

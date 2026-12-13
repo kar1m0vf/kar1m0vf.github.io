@@ -2,13 +2,10 @@ import { controlOverlayEvent, isSceneRenderingSuspended } from '../../utils/cont
 import { reportSceneFrame, sceneJumpEvent } from '../../utils/sceneNavigation';
 import {
   AdditiveBlending, CanvasTexture, CatmullRomCurve3, Color, Fog, Group, Mesh, MeshBasicMaterial, PerspectiveCamera,
-  PMREMGenerator, PointLight, Scene, SphereGeometry, Sprite, SpriteMaterial, Vector2, Vector3, WebGLRenderer,
+  PointLight, Scene, SphereGeometry, Sprite, SpriteMaterial, Vector2, Vector3,
 } from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { createThreadLight } from './threadLight';
+import { createThreadComposer, createThreadRenderer } from './threadRenderer';
 import { createThreadCore, createThreadGlass } from './threadMaterial';
 import { advancePassage, passageTrajectory } from './passageTrajectory';
 import { RoundThread, THREAD_RADIUS } from './RoundThread';
@@ -55,26 +52,19 @@ export function createMiddleCurves() {
 export function createMiddleScene(host: HTMLElement, root: HTMLElement, options: Options): (() => void) | null {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
-  let renderer: WebGLRenderer;
-  try {
-    const context = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'high-performance' });
-    if (!context) return null;
-    renderer = new WebGLRenderer({ canvas, context, alpha: true, antialias: true });
-  } catch { return null; }
-  host.appendChild(canvas);
+  const renderer = createThreadRenderer(canvas);
+  if (!renderer) return null;
   const pixelRatio = Math.min(devicePixelRatio || 1, host.clientWidth < 768 ? 1.25 : 1.6);
+  // Three resets both canvas dimensions here. Do that while detached so
+  // every visible resize is paired with a draw in the same animation frame.
   renderer.setPixelRatio(pixelRatio);
-  renderer.setClearColor(0x050709, 0);
-  renderer.toneMappingExposure = 1.05;
+  host.appendChild(canvas);
   const scene = new Scene();
   scene.fog = new Fog(0x050709, 22, 82);
   const camera = new PerspectiveCamera(38, 1, 0.1, 90);
   camera.position.z = 9.3;
-  const pmrem = new PMREMGenerator(renderer);
-  const room = new RoomEnvironment();
-  const environment = pmrem.fromScene(room, 0.04);
+  const environment = createThreadLight(renderer);
   scene.environment = environment.texture;
-  room.dispose(); pmrem.dispose();
 
   const paths = createMiddleCurves();
   const segments = host.clientWidth < 768 ? 420 : 640;
@@ -137,10 +127,7 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
   }));
   let themeBlend: ThemeBlend = { from: 'blue', to: 'blue', progress: 1 };
   let snapTint = true;
-  const composer = new EffectComposer(renderer);
-  const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.3, 0.55, 1.05);
-  const output = new OutputPass();
-  composer.addPass(new RenderPass(scene, camera)); composer.addPass(bloom); composer.addPass(output);
+  const { composer, bloom, output } = createThreadComposer(renderer, scene, camera);
 
   let width = 1;
   let height = 1;
@@ -165,12 +152,14 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
   let passageSignal: Pose;
   let phase = 'arrival';
   const passageElement = root.querySelector<HTMLElement>('#connections');
+  const stageElement = host.parentElement ?? host;
+  const trackerElement = root.querySelector<HTMLElement>('#trendyol');
   const narElement = root.querySelector<HTMLElement>('.nar-world');
   const signalElement = root.querySelector<HTMLElement>('.signal-world');
-  const perspectiveElement = root.querySelector<HTMLElement>('[data-perspective]');
-  const layout = new SceneLayout(root, ['#method', '#nar', '#connections', '#trendyol', '#blaster', '#journey',
-    '.perspective-art', '.nar-world__stage', '.signal-world__constellation',
-    '.mini-blaster__arena, .blaster-runtime-poster', '.thread-passage__sticky', '.life-story__place']);
+  const gallery = root.querySelector<HTMLElement>('[data-selection]');
+  const layout = new SceneLayout(root, ['#work', '#nar', '#connections', '#trendyol', '#blaster', '#journey',
+    '.work-index__stage', '.nar-world__stage', '.signal-world__constellation',
+    '.mini-blaster__arena', '.thread-passage__sticky', '.life-story__place']);
   const properties = new Map<string, string>();
   const setProperty = (element: HTMLElement, name: string, value: string) => {
     if (properties.get(name) === value) return;
@@ -193,19 +182,19 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     const phone = width < 960;
     layout.refresh(scroll);
     const bounds = (selector: string) => layout.bounds(selector, scroll);
-    const method = bounds('#method');
+    const work = bounds('#work');
     const nar = bounds('#nar');
     const passage = bounds('#connections');
     const tracker = bounds('#trendyol');
     const blaster = bounds('#blaster');
     const journey = bounds('#journey');
-    if (!method || !nar || !passage || !tracker || !blaster || !journey) return;
+    if (!work || !nar || !passage || !tracker || !blaster || !journey) return;
     themeBlend = sampleSceneTheme(scroll + height * .42, [
       { at: nar.top + scroll, theme: 'nar' },
       { at: nar.top + nar.height + scroll, theme: 'blue' },
       { at: tracker.top + scroll, theme: 'trendyol' },
       { at: blaster.top + scroll, theme: 'blaster' },
-      { at: journey.top + scroll, theme: 'blue' },
+      { at: blaster.top + blaster.height + scroll, theme: 'blue' },
     ], height * .45);
     const anchored = (selector: string, shape: number, size = 1, span = 4.6): Pose => {
       const rect = bounds(selector);
@@ -213,16 +202,15 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
       return { shape, x: (rect.left + rect.width / 2) / width, y: (rect.top + rect.height / 2) / height,
         scale: rect.width / width * viewHeight * camera.aspect / span * size, angle: 0, camera: 9.3, visibility: 1 };
     };
-    const about = anchored('.perspective-art', 1, phone ? 0.82 : 0.94);
-    about.y -= phone ? 0 : 0.025;
-    const selected = perspectiveElement?.dataset.perspective;
-    about.angle = selected === 'think' ? 0.2 : selected === 'people' ? -0.2 : -0.06;
+    const showcase = anchored('.work-index__stage', 1, phone ? 1.02 : 1.09);
+    showcase.y -= phone ? 0 : 0.025;
+    showcase.angle = ((Number(gallery?.dataset.selection) || 0) - 2.5) * .095;
     const windowFrame = anchored('.nar-world__stage', 2, phone ? .98 : .86);
     windowFrame.y -= phone ? .03 : .05;
     windowFrame.angle = [-.12, .06, .18][Number(narElement?.dataset.step) || 0]!;
     const signal = anchored('.signal-world__constellation', 4, phone ? 1.15 : 1, 12);
     if (phone) { signal.angle = -.95; signal.scale *= 2; }
-    const arcade = anchored('.mini-blaster__arena, .blaster-runtime-poster', 5, 1.02);
+    const arcade = anchored('.mini-blaster__arena', 5, 1.02);
     if (!phone) arcade.y -= .025;
     const passageSticky = bounds('.thread-passage__sticky');
     const compact = height < 650;
@@ -231,14 +219,16 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     helix.y += (passageSticky?.top ?? 0) / height;
     const exit = anchored('.life-story__place', 6, 0.8);
     // Journey has a quieter trailing strand at the outside edge of the composition.
-    exit.x = phone ? 1.04 : 0.93; exit.scale = phone ? 0.65 : 0.9;
+    exit.x = phone ? 1.12 : 1.05; exit.scale = phone ? 0.65 : 0.9;
     exit.y = (journey.top + Math.min(journey.height * 0.45, height * 0.8)) / height;
     const top = (rect: { top: number }) => rect.top + scroll;
     const travel = Math.max(0, passage.height - height);
     const stops: Stop[] = [
-      { at: top(method) - height * 0.7, pose: { ...about, shape: 0, angle: -0.25 }, phase: 'arrival' },
-      { at: top(method) + (phone ? height * 0.15 : 0), pose: about, phase: 'perspective' },
-      { at: top(method) + Math.max(0, method.height - height), pose: about, phase: 'perspective' },
+      { at: top(work) - height * 0.7, pose: { ...showcase, shape: 0, angle: -0.25 }, phase: 'arrival' },
+      { at: top(work) + (phone ? height * 0.15 : 0), pose: showcase, phase: 'gallery' },
+      { at: top(work) + Math.max(0, work.height - height), pose: showcase, phase: 'gallery' },
+      { at: top(journey), pose: exit, phase: 'about' },
+      { at: top(journey) + Math.max(0, journey.height - height), pose: exit, phase: 'about' },
       { at: top(nar) + height * 0.04, pose: windowFrame, phase: 'frame' },
       { at: top(passage) - height * 0.8, pose: windowFrame, phase: 'frame' },
       { at: top(passage), pose: helix, phase: 'connections' },
@@ -246,8 +236,6 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
       { at: top(tracker) + height * 0.08, pose: signal, phase: 'signal' },
       { at: top(blaster) - height * 0.8, pose: signal, phase: 'signal' },
       { at: top(blaster) + height * 0.06, pose: arcade, phase: 'play' },
-      { at: top(journey) - height * 0.75, pose: arcade, phase: 'play' },
-      { at: top(journey) + height * 0.1, pose: exit, phase: 'beyond' },
     ].sort((left, right) => left.at - right.at);
     const index = stops.findIndex((stop) => stop.at > scroll);
     const next = stops[index < 0 ? stops.length - 1 : index]!;
@@ -313,9 +301,13 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     }
     const renderPhase = traversing ? trip.phase : phase;
     if (canvas.dataset.phase !== renderPhase) canvas.dataset.phase = renderPhase;
-    setProperty(root, '--tracker-reveal', (passageEnabled ? trip.reveal : 1).toFixed(4));
-    setProperty(root, '--tracker-events', passageEnabled && trip.reveal < .1 ? 'none' : 'auto');
-    setProperty(root, '--passage-light', (traversing ? trip.light : 0).toFixed(4));
+    // Animated custom properties inherit. Limit each to the subtree that
+    // consumes it instead of invalidating every project during the passage.
+    if (trackerElement) {
+      setProperty(trackerElement, '--tracker-reveal', (passageEnabled ? trip.reveal : 1).toFixed(4));
+      setProperty(trackerElement, '--tracker-events', passageEnabled && trip.reveal < .1 ? 'none' : 'auto');
+    }
+    setProperty(stageElement, '--passage-light', (traversing ? trip.light : 0).toFixed(4));
     if (passageElement) {
       setProperty(passageElement, '--passage-copy', (passageEnabled ? trip.copy : 1).toFixed(4));
       setProperty(passageElement, '--passage-skip', (passageEnabled ? 1 - ease((passageProgress - .78) / .22) : 1).toFixed(4));
@@ -341,7 +333,7 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     // It lives outside the fading canvas and never covers the scene with white.
     const opacity = current.visibility.toFixed(3);
     const depth = current.camera.toFixed(2);
-    if (canvas.style.opacity !== opacity) canvas.style.opacity = opacity;
+    setProperty(canvas, 'opacity', opacity);
     if (canvas.dataset.cameraZ !== depth) canvas.dataset.cameraZ = depth;
     // Keep illumination with the viewer inside the long tube.
     key.position.z = mix(6, current.camera + 2, tunnel);
@@ -410,18 +402,22 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
   resizeObserver.observe(host);
   const layoutObserver = new ResizeObserver(invalidateLayout);
   layoutObserver.observe(root);
-  root.querySelectorAll('#method, .project, #connections, #journey, .personal-intro__sticky').forEach((element) => layoutObserver.observe(element));
-  const observer = new IntersectionObserver(([entry]) => {
-    visible = entry?.isIntersecting ?? false;
+  root.querySelectorAll('#work, .project, #connections, #journey, .work-index__stage').forEach((element) => layoutObserver.observe(element));
+  const observer = new IntersectionObserver(entries => {
+    visible = entries.at(-1)?.isIntersecting ?? false;
     lastTime = 0;
     if (visible) requestMeasure(); else if (!firstRender) { cancelAnimationFrame(frameId); frameId = 0; }
-  });
+  }, { rootMargin: '-2px 0px' });
   observer.observe(root);
   const mutations = new MutationObserver(records => {
-    if (records.some(record => record.type === 'childList')) invalidateLayout();
-    else if (records.some(record => record.target !== canvas)) requestMeasure();
+    // A timer, score or lives change in the running game cannot move the
+    // scene's anchors. Actual size changes still reach the ResizeObserver.
+    const relevant = records.filter(record => record.target !== canvas
+      && !(record.target instanceof Element && record.target.closest('.mini-blaster__hud')));
+    if (relevant.some(record => record.type === 'childList')) invalidateLayout();
+    else if (relevant.length) requestMeasure();
   });
-  mutations.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-phase', 'data-perspective', 'data-step', 'data-saved', 'data-signal-position', 'data-outcome', 'data-handoff'] });
+  mutations.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-phase', 'data-selection', 'data-step', 'data-saved', 'data-signal-position', 'data-outcome', 'data-handoff'] });
   root.addEventListener('pointermove', move, { passive: true }); root.addEventListener('pointerleave', leave);
   window.addEventListener('scroll', requestMeasure, { passive: true });
   document.addEventListener('visibilitychange', visibility);
@@ -446,7 +442,9 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     canvas.removeEventListener('webglcontextlost', contextLost);
     shell.geometry.dispose(); core.geometry.dispose(); glass.dispose(); coreMaterial.dispose();
     beadGeometry.dispose(); beadMaterial.dispose(); focalMaterial.dispose(); haloMaterial.dispose(); haloTexture.dispose();
-    root.style.removeProperty('--passage-light');
+    stageElement.style.removeProperty('--passage-light');
+    trackerElement?.style.removeProperty('--tracker-reveal');
+    trackerElement?.style.removeProperty('--tracker-events');
     environment.dispose(); bloom.dispose(); output.dispose(); composer.dispose();
     renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
   };

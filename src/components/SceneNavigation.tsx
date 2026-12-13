@@ -122,8 +122,7 @@ export function SceneNavigation() {
         commit();
         phase('settling');
         if (!immediate) {
-          // One bounded paint window, independent of lazy WebGL readiness.
-          // Existing SVG fallbacks keep slow scenes visible during the reveal.
+          // Let the prepared scene draw its new pose before uncovering it.
           await waitForPaint(() => {
             const limit = Math.max(0, root.scrollHeight - innerHeight);
             if (Math.abs(window.scrollY - Math.max(0, Math.min(limit, destinationTop(destination)))) > 1) {

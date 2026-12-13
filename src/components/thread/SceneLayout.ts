@@ -18,7 +18,7 @@ export class SceneLayout {
       if (!element) continue;
       const rect = element.getBoundingClientRect();
       const anchor: Anchor = { box: { top: rect.top + scroll, left: rect.left, width: rect.width, height: rect.height } };
-      const sticky = element.closest<HTMLElement>('.personal-intro__sticky, .thread-passage__sticky, .life-story__place');
+      const sticky = element.closest<HTMLElement>('.thread-passage__sticky, .life-story__place');
       if (sticky && getComputedStyle(sticky).position === 'sticky' && sticky.parentElement) {
         const parentRect = sticky.parentElement.getBoundingClientRect();
         const stickyRect = sticky.getBoundingClientRect();

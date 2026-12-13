@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion, useInView, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { ArrowIcon, ArrowUpIcon, GitHubIcon, LinkedInIcon } from './Icons';
 import { ThreadSculpture } from './thread/ThreadSculpture';
 import './ClosingStory.css';
 
 const CONTACT_EMAIL = 'hello@kamilkerimov.com';
 
-export function Contact({ prepare = false, onReady }: { prepare?: boolean; onReady?: () => void }) {
+export function Contact({ onReady }: { onReady?: () => void }) {
   const root = useRef<HTMLElement>(null);
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copying' | 'copied' | 'error'>('idle');
-  const visible = useInView(root, { margin: '300px', once: true });
   const reduced = Boolean(useReducedMotion());
   const { scrollYProgress } = useScroll({ target: root, offset: ['start end', 'start start'] });
   const progress = useTransform(scrollYProgress, [0, .9], [1, 0]);
@@ -34,11 +33,11 @@ export function Contact({ prepare = false, onReady }: { prepare?: boolean; onRea
 
   return (
     <footer className="closing-story" id="contact" ref={root}>
-      <motion.div className="closing-story__sculpture" aria-hidden="true" style={{ opacity: reduced ? 1 : sculptureOpacity }}>{visible || prepare ? <ThreadSculpture framing="closing" onReady={onReady} progress={progress} reduced={reduced} /> : null}</motion.div>
+      <motion.div className="closing-story__sculpture" aria-hidden="true" style={{ opacity: reduced ? 1 : sculptureOpacity }}><ThreadSculpture framing="closing" onReady={onReady} progress={progress} reduced={reduced} /></motion.div>
       <div className="section-shell closing-story__inner">
         <p className="story-label">The next chapter</p>
         <h2>What could<br />we <em>make next?</em></h2>
-        <p className="closing-story__invitation">A project, a question, or a conversation.<br />I’d like to hear what you have in mind.</p>
+        <p className="closing-story__invitation">Building a React product or automating work with Python?<br />Tell me what your team is working on.</p>
         <div className="closing-story__actions">
           <a aria-label="Email Kamil Kerimov" className="closing-story__primary" href={`mailto:${CONTACT_EMAIL}`}>Let’s talk<ArrowIcon /></a>
           <a className="story-link" href="https://t.me/kar1m0vf" rel="noreferrer" target="_blank">Message on Telegram<ArrowIcon /></a>

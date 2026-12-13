@@ -9,23 +9,13 @@
 .continuous-story[data-renderer='fallback'] .continuity-canvas { visibility: hidden; }
 .continuous-story[data-renderer='fallback'] .continuity-stage::after { display: none; }
 .continuous-story > :not(.continuity-layer) { position: relative; z-index: 1; }
-.continuous-story .personal-intro,.continuous-story .project,.continuous-story .life-story { background: transparent; }
+.continuous-story .project,.continuous-story .life-story { background: transparent; }
 .continuous-story .project { --accent: #87c5ff; border: 0; overflow: clip; }
 .continuous-story :is(h2,h3,.arcade-headline,.project__statement,.project__description,.story-label,.story-link,.nar-world__story,.nar-world__truth,.nar-world__route,.project__kicker,.signal-world__caption,.mini-blaster__hud,.mini-blaster__instructions,.mini-blaster__footer) { text-shadow: var(--scene-shadow); }
-.continuous-story :is(.project__header,.personal-intro__copy,.perspective-panel,.nar-world__story,.life-story__moments) { position: relative; isolation: isolate; }
-.continuous-story :is(.project__header,.personal-intro__copy,.perspective-panel,.nar-world__story)::before { content: ''; position: absolute; z-index: -1; inset: -3rem -2.5rem; pointer-events: none; background: radial-gradient(ellipse,#050709e6 20%,#05070980 53%,transparent 72%); filter: blur(8px); }
-.personal-intro .personal-intro__sticky { gap: 3.5vw; }
-.personal-intro .perspective-art { height: clamp(22rem,37vw,38rem); }
-.personal-intro .perspective-panel { padding: 1.4rem 0 0 8%; }
-.personal-intro .perspectives { max-width: 31rem; }
-.personal-intro .perspectives strong { font: 400 clamp(.95rem,1.3vw,1.15rem)/1.5 'Manrope Variable',sans-serif; }
-.personal-intro .perspectives button { gap: 1.4rem; padding-block: 1.4rem; }
-.personal-intro .perspectives button > span { font: 400 .85rem 'Manrope Variable',sans-serif; color: #87c5ff; }
-.work-intro { display: flex; align-items: end; justify-content: space-between; gap: 2rem; padding-block: 4rem 1rem; }
-.work-intro p { max-width: 28rem; font: 400 clamp(2rem,3.1vw,3.5rem)/1.08 var(--serif); color: #c5d5e8; text-shadow: var(--scene-shadow); }
-.work-intro > span { color: #a5b2c4; font-size: .7rem; letter-spacing: .13em; text-transform: uppercase; }
+.continuous-story :is(.project__header,.nar-world__story,.life-story__moments) { position: relative; isolation: isolate; }
+.continuous-story :is(.project__header,.nar-world__story)::before { content: ''; position: absolute; z-index: -1; inset: -3rem -2.5rem; pointer-events: none; background: radial-gradient(ellipse,#050709e6 20%,#05070980 53%,transparent 72%); filter: blur(8px); }
 
-.thread-passage { position: relative; height: 340svh; margin-bottom: -100svh; margin-bottom: -100dvh; --passage-copy: 1; }
+.thread-passage { position: relative; height: 220svh; margin-bottom: -100svh; margin-bottom: -100dvh; --passage-copy: 1; }
 .thread-passage .thread-passage__sticky { position: sticky; top: 0; display: flex; align-items: center; height: 100svh; height: 100dvh; }
 .thread-passage__copy { position: relative; width: 62%; padding-bottom: 2rem; opacity: var(--passage-copy); transform: translateY(calc((1 - var(--passage-copy)) * -20px)); }
 .thread-passage h2 { color: var(--ink-bright); font: 400 clamp(4.3rem,7.3vw,8rem)/.96 var(--serif); letter-spacing: -.04em; }
@@ -73,7 +63,7 @@
 .continuous-story .life-story__scenery::after { background: linear-gradient(0deg,#050709 0%,#05070900 45%,#050709b3 95%),linear-gradient(90deg,#05070920,transparent 50%,#050709); }
 .continuous-story .life-story__moments::before {
   content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none;
-  background: linear-gradient(90deg,#050709e0 50%,transparent);
+  background: linear-gradient(90deg,#050709e0 50%,#0507099c 87%,transparent);
   -webkit-mask-image: linear-gradient(180deg, transparent, #000 5rem, #000 calc(100% - 5rem), transparent);
   mask-image: linear-gradient(180deg, transparent, #000 5rem, #000 calc(100% - 5rem), transparent);
 }
@@ -100,12 +90,7 @@
   .continuous-story .project--trendyol .project__identity h2 { max-width: 9ch; font-size: clamp(4.8rem,7.4vw,8rem); }
 }
 @media (max-width:959px) {
-  .personal-intro .personal-intro__sticky { gap: 1rem; }
-  .personal-intro .perspective-art { height: clamp(20rem,58vw,30rem); max-width: 34rem; }
-  .personal-intro .perspective-panel { padding: 1rem 0 0; }
-  .personal-intro .perspectives { max-width: none; }
-  .work-intro { align-items: start; flex-direction: column; gap: 1.5rem; padding-block: 3rem 1rem; }
-  .thread-passage { height: 290svh; }
+  .thread-passage { height: 200svh; }
   .thread-passage .thread-passage__sticky { align-items: start; padding-top: 4rem; }
   .thread-passage__copy { width: 100%; }
   .thread-passage h2 { font-size: clamp(3.4rem,9vw,6rem); }
@@ -124,7 +109,7 @@
   .continuous-story .mini-blaster__controls button { min-height: 48px; font-size: .7rem; }
   .continuous-story .project--trendyol .project__after { display: grid; grid-template-columns: minmax(0,1fr); justify-content: stretch; }
   .continuous-story .project__actions { width: 100%; }
-  .continuous-story :is(.project__header,.personal-intro__copy,.perspective-panel)::before { inset: -2rem -1rem; background: radial-gradient(ellipse,#050709f2 38%,#050709b0 72%,transparent); }
+  .continuous-story :is(.project__header)::before { inset: -2rem -1rem; background: radial-gradient(ellipse,#050709f2 38%,#050709b0 72%,transparent); }
 }
 .continuous-story[data-renderer='ready'] .project--trendyol { opacity: var(--tracker-reveal,1); pointer-events: var(--tracker-events,auto); }
 .continuous-story .project--trendyol:focus-within { opacity: 1; pointer-events: auto; }

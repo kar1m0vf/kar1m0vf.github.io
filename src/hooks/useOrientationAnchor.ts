@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { jumpToScene } from '../utils/sceneNavigation';
 
-const sectionIds = ['top', 'method', 'work', 'nar', 'connections', 'trendyol', 'blaster', 'journey', 'contact'] as const;
+const sectionIds = ['top', 'work', 'journey', 'nar', 'connections', 'trendyol', 'blaster', 'contact'] as const;
 interface OrientationAnchor { element: HTMLElement; progress: number }
 
 /** Preserve the current chapter when rotation replaces the viewport's layout. */
@@ -15,24 +15,27 @@ export function useOrientationAnchor(disabled = false) {
     let retainedAnchor: OrientationAnchor | null = null;
     let cacheFrame = 0;
     let restoreFrame = 0;
+    let bounds: { element: HTMLElement; top: number; travel: number }[] | null = null;
 
     const cacheAnchor = () => {
       cacheFrame = 0;
       // Rotation can dispatch scroll before resize. Keep the previous layout's
       // anchor until the new layout has settled and its position is restored.
       if (retainedAnchor || (window.innerWidth > window.innerHeight) !== landscape) return;
-      let selected: { element: HTMLElement; top: number } | null = null;
-      let upcoming: { element: HTMLElement; top: number } | null = null;
-      for (const element of elements) {
-        if (!element.isConnected) continue;
-        const top = element.getBoundingClientRect().top;
-        if (top <= 1 && (!selected || top >= selected.top)) selected = { element, top };
-        else if (top > 1 && (!upcoming || top < upcoming.top)) upcoming = { element, top };
+      // Section starts are document coordinates. Scroll changes the marker,
+      // while responsive layout changes invalidate the cached coordinates.
+      const y = window.scrollY;
+      bounds ??= elements.map(element => {
+        const rect = element.getBoundingClientRect();
+        return { element, top: rect.top + y, travel: Math.max(1, rect.height - window.innerHeight) };
+      }).sort((a, b) => a.top - b.top);
+      let current = bounds[0];
+      for (const section of bounds) {
+        if (section.top > y + 1) break;
+        current = section;
       }
-      const current = selected ?? upcoming;
       if (!current) return;
-      const travel = Math.max(1, current.element.offsetHeight - window.innerHeight);
-      anchor = { element: current.element, progress: Math.max(0, Math.min(1, -current.top / travel)) };
+      anchor = { element: current.element, progress: Math.max(0, Math.min(1, (y - current.top) / current.travel)) };
     };
 
     const queueCache = () => {
@@ -55,6 +58,7 @@ export function useOrientationAnchor(disabled = false) {
     };
 
     const resize = () => {
+      bounds = null;
       const nextLandscape = window.innerWidth > window.innerHeight;
       if (nextLandscape !== landscape && !retainedAnchor) retainedAnchor = anchor;
       landscape = nextLandscape;
@@ -65,12 +69,15 @@ export function useOrientationAnchor(disabled = false) {
       } else queueCache();
     };
 
+    const observer = new ResizeObserver(() => { bounds = null; queueCache(); });
+    elements.forEach(element => observer.observe(element));
     cacheAnchor();
     window.addEventListener('scroll', queueCache, { passive: true });
     window.addEventListener('resize', resize, { passive: true });
     return () => {
       window.removeEventListener('scroll', queueCache);
       window.removeEventListener('resize', resize);
+      observer.disconnect();
       cancelAnimationFrame(cacheFrame);
       cancelAnimationFrame(restoreFrame);
     };

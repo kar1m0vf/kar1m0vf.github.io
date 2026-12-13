@@ -83,7 +83,7 @@
 
   /* Blaster: violet instruments and lens. The game's own colours remain semantic. */
   .project--blaster .mini-blaster { --mini-cyan: var(--theme-soft); --mini-cyan-soft: var(--theme-line); --mini-panel: var(--theme-surface); }
-  .continuous-story .mini-blaster__arena, .continuous-story .blaster-runtime-poster {
+  .continuous-story .mini-blaster__arena {
     border-color: var(--theme-line); background-color: var(--theme-deep);
     box-shadow: 0 1px 2px var(--theme-line), 0 15px 65px var(--theme-glow), inset 0 0 30px var(--theme-wash);
   }
@@ -91,7 +91,6 @@
   .continuous-story .mini-blaster__metric > strong { text-shadow: 0 1px 4px #000, 0 0 12px #020508, 0 0 20px var(--theme-glow); }
   .continuous-story .mini-blaster__controls button { border-color: var(--theme-line); background: linear-gradient(155deg, var(--theme-surface), var(--theme-deep) 65%); box-shadow: inset 0 1px 2px var(--theme-faint), 0 8px 25px #0003; }
   .continuous-story .mini-blaster__instructions { color: var(--theme-soft); }
-  /* The runtime loads its CSS lazily; the project scope keeps its palette stable. */
   .project--blaster .mini-blaster__attract { background: radial-gradient(ellipse at 50% 28%, var(--theme-faint), transparent 60%), var(--theme-deep); }
   .project--blaster .mini-blaster__attract > div { background-image: radial-gradient(circle, var(--theme-line) 1px, transparent 1px), radial-gradient(circle, var(--theme-faint) 1px, transparent 1px); }
   .project--blaster .mini-blaster__attract > svg { stroke: var(--theme-soft); filter: drop-shadow(0 0 9px var(--theme-accent)); }
@@ -103,10 +102,7 @@
   .project--blaster .mini-blaster__scanlines { background: repeating-linear-gradient(180deg, transparent 0 3px, var(--theme-wash) 3px 4px); }
   .project--blaster .mini-blaster__overlay { background: radial-gradient(circle at 50% 48%, var(--theme-faint), transparent 22rem), #02050bc2; }
   .project--blaster .mini-blaster__overlay button:hover, .project--blaster .mini-blaster__overlay button:focus-visible { background: white; }
-  .blaster-runtime-poster__grid { background-image: linear-gradient(var(--theme-wash) 1px, transparent 1px), linear-gradient(90deg, var(--theme-wash) 1px, transparent 1px); }
-  .blaster-runtime-poster__copy > span, .continuous-story .blaster-evidence__heading span { color: var(--theme-soft); }
-  .blaster-runtime-poster__copy button { border-color: var(--theme-soft); background: var(--theme-soft); }
-  .blaster-runtime-poster__copy button:hover, .blaster-runtime-poster__copy button:focus-visible { background: white; }
+  .continuous-story .blaster-evidence__heading span { color: var(--theme-soft); }
   .continuous-story .blaster-evidence { border-color: var(--theme-faint); }
   .blaster-evidence__shot { border-color: var(--theme-line); }
 }

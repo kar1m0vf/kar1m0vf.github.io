@@ -4,18 +4,18 @@ import type { SiteSectionId } from '../data/siteSections';
 import { ArrowIcon } from './Icons';
 
 const navigation = [
-  { label: 'About', href: '#method' },
   { label: 'Work', href: '#work' },
-  { label: 'Journey', href: '#journey' },
+  { label: 'About', href: '#journey' },
+  { label: 'Demos', href: '#nar' },
   { label: 'Contact', href: '#contact' },
 ] as const;
 
 const navigationBySection: Record<SiteSectionId, (typeof navigation)[number]['href'] | null> = {
   top: null,
-  method: '#method',
-  nar: '#work',
-  trendyol: '#work',
-  blaster: '#work',
+  work: '#work',
+  nar: '#nar',
+  trendyol: '#nar',
+  blaster: '#nar',
   journey: '#journey',
   contact: '#contact',
 };

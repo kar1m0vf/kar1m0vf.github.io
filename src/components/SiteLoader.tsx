@@ -1,107 +1,65 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, SyntheticEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import type { ProjectMedia } from '../types';
-import { projectWorlds } from '../data/projects';
 import { beginEntryHandoff, finishEntryHandoff } from '../utils/entryHandoff';
 import { jumpToScene } from '../utils/sceneNavigation';
-import loaderWordmarkSvg from '../assets/loader-wordmark.svg?raw';
+import { GalleryPreloads } from './ProjectVisuals';
+import { loadMiniBlasterAssets } from './blaster/assets';
+import { LoaderIdentity } from './LoaderIdentity';
 
-const loaderWordmark = `data:image/svg+xml,${encodeURIComponent(loaderWordmarkSvg)}`;
-
-const minimumVisibleTime = 2000;
-const maximumWaitTime = 15000;
-const fontAssetId = 'portfolio-fonts';
-const heroSceneAssetId = 'hero-thread-scene';
-
-interface LoaderMedia {
-  id: string;
-  media: ProjectMedia;
-  sizes: string;
-}
+const galleryPreloads = <GalleryPreloads />;
+const maximumWaitTime = 12_000;
+const sceneCount = 3;
 
 interface SiteLoaderProps {
-  heroReady: boolean;
-  scenesReady: boolean;
+  scenesReady: number;
   onComplete: () => void;
 }
 
-const journeyBackdrop: ProjectMedia = {
-  alt: '',
-  avifSrcSet: '/media/journey/baku-1280.avif 1280w, /media/journey/baku-1920.avif 1672w',
-  caption: 'Baku skyline',
-  height: 941,
-  src: '/media/journey/baku-1920.webp',
-  srcSet: '/media/journey/baku-1280.webp 1280w, /media/journey/baku-1920.webp 1672w',
-  width: 1672,
-};
+function preparePortfolio(signal: AbortSignal) {
+  // Let <picture> choose one resolution and format for this device. Mobile
+  // previews and full views often resolve to the same file, so share its decode.
+  const decoded = new Map<string, Promise<void>>();
+  const images = document.querySelectorAll<HTMLImageElement>('.site img, .site-loader__preloads img');
+  const tasks: Promise<unknown>[] = Array.from(images, async image => {
+    image.loading = 'eager';
+    if (!image.complete) {
+      await new Promise<void>((resolve, reject) => {
+        image.addEventListener('load', () => resolve(), { once: true, signal });
+        image.addEventListener('error', reject, { once: true, signal });
+      });
+    }
+    if (!image.naturalWidth) throw new Error('Portfolio image unavailable');
+    const source = image.currentSrc || image.src;
+    if (!decoded.has(source)) decoded.set(source, image.decode());
+    return decoded.get(source);
+  });
+  tasks.push(loadMiniBlasterAssets());
+  if ('fonts' in document) {
+    tasks.push(
+      document.fonts.load('400 1em "Instrument Serif"'),
+      document.fonts.load('italic 400 1em "Instrument Serif"'),
+      document.fonts.load('400 1em "Manrope Variable"', 'Kamil GələcəyiYazanlar'),
+      document.fonts.ready,
+    );
+  }
+  return tasks;
+}
 
-const loaderMedia: readonly LoaderMedia[] = [
-  ...projectWorlds.flatMap((project) => {
-    if (project.theme !== 'nar' && project.theme !== 'blaster') return [];
-
-    const variants = project.theme === 'nar'
-      ? ['(min-width: 1100px) 68vw, 94vw', '(min-width: 960px) 36vw, 86vw']
-      : ['(min-width: 901px) min(82rem, 92vw), 94vw', '(min-width: 901px) 30vw, 84vw', '(min-width: 1100px) 68vw, 94vw'];
-    return project.media.flatMap((media) => variants.map((sizes) => ({
-      id: `${media.src}:${sizes}`,
-      media,
-      sizes,
-    })));
-  }),
-  {
-    id: journeyBackdrop.src,
-    media: journeyBackdrop,
-    sizes: '100vw',
-  },
-] as const;
-
-const totalAssetCount = loaderMedia.length + 4;
-
-export function SiteLoader({ heroReady, scenesReady, onComplete }: SiteLoaderProps) {
+export function SiteLoader({ scenesReady, onComplete }: SiteLoaderProps) {
   const reduceMotion = useReducedMotion();
+  const minimumVisibleTime = reduceMotion ? 0 : 1500;
   const startedAtRef = useRef(performance.now());
-  const completedAssetsRef = useRef(new Set<string>());
   const completionReportedRef = useRef(false);
-  const completedCountRef = useRef(0);
   const threadRef = useRef<SVGSVGElement>(null);
-  const [completedCount, setCompletedCount] = useState(0);
-  const [displayProgress, setDisplayProgress] = useState(0);
+  const readoutRef = useRef<HTMLOutputElement>(null);
+  const [assets, setAssets] = useState({ ready: 0, total: 0 });
   const [isExiting, setIsExiting] = useState(false);
   const [usedFallback, setUsedFallback] = useState(false);
-
-  const markAssetReady = useCallback((id: string) => {
-    const completedAssets = completedAssetsRef.current;
-    if (completedAssets.has(id)) return;
-
-    completedAssets.add(id);
-    completedCountRef.current = completedAssets.size;
-    setCompletedCount(completedAssets.size);
-  }, []);
-
-  const decodeImage = useCallback((id: string, image: HTMLImageElement) => {
-    if (!image.complete) return;
-    if (!image.naturalWidth) {
-      markAssetReady(id);
-      return;
-    }
-
-    void image.decode()
-      .catch(() => undefined)
-      .then(() => markAssetReady(id));
-  }, [markAssetReady]);
-
-  const handleImageLoad = useCallback((id: string, event: SyntheticEvent<HTMLImageElement>) => {
-    decodeImage(id, event.currentTarget);
-  }, [decodeImage]);
-
-  const handleImageError = useCallback((id: string) => {
-    setUsedFallback(true);
-    markAssetReady(id);
-  }, [markAssetReady]);
+  const resourceProgress = assets.total ? (assets.ready + scenesReady) / (assets.total + sceneCount) : 0;
 
   useLayoutEffect(() => {
     document.documentElement.dataset.siteLoading = 'true';
+    delete document.documentElement.dataset.booting;
     return () => {
       delete document.documentElement.dataset.siteLoading;
       finishEntryHandoff();
@@ -129,84 +87,54 @@ export function SiteLoader({ heroReady, scenesReady, onComplete }: SiteLoaderPro
   }, [isExiting, onComplete, reduceMotion]);
 
   useEffect(() => {
-    let cancelled = false;
-
-    const prepareFonts = async () => {
-      if (!('fonts' in document)) return;
-
-      await Promise.all([
-        document.fonts.load('400 1em "Instrument Serif"'),
-        document.fonts.load('400 1em "Manrope Variable"'),
-        document.fonts.ready,
-      ]);
-    };
-
-    void prepareFonts()
-      .catch(() => undefined)
-      .then(() => {
-        if (!cancelled) markAssetReady(fontAssetId);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [markAssetReady]);
-
-  useEffect(() => {
-    if (heroReady) markAssetReady(heroSceneAssetId);
-  }, [heroReady, markAssetReady]);
-
-  useEffect(() => {
-    if (scenesReady) markAssetReady('remaining-thread-scenes');
-  }, [scenesReady, markAssetReady]);
-
-  useEffect(() => {
-    let cancelled = false;
-    void Promise.all([
-      import('./blaster/MiniBlaster'),
-      import('./blaster/assets').then(({ loadMiniBlasterAssets }) => loadMiniBlasterAssets()),
-    ]).catch(() => { if (!cancelled) setUsedFallback(true); }).then(() => {
-      if (!cancelled) markAssetReady('mini-blaster-runtime');
+    const controller = new AbortController();
+    const { signal } = controller;
+    // StrictMode replays effects during mounting. Start one batch after that
+    // pass, when the complete page and the extra gallery pictures are in place.
+    queueMicrotask(() => {
+      if (signal.aborted) return;
+      const tasks = preparePortfolio(signal);
+      let ready = 0;
+      setAssets({ ready, total: tasks.length });
+      for (const task of tasks) {
+        void task.catch(() => { if (!signal.aborted) setUsedFallback(true); }).then(() => {
+          if (!signal.aborted) setAssets({ ready: ++ready, total: tasks.length });
+        });
+      }
     });
-    return () => { cancelled = true; };
-  }, [markAssetReady]);
+    return () => controller.abort();
+  }, []);
 
-  useEffect(() => {
-    if (isExiting) return;
-
-    let animationFrame = 0;
+  useLayoutEffect(() => {
+    // The ring and number need paint updates, not a React render every frame.
+    const thread = threadRef.current;
+    const readout = readoutRef.current;
+    if (!thread || !readout) return;
+    let frame = 0;
     const updateProgress = (time: number) => {
-      const elapsed = time - startedAtRef.current;
-      const timeCap = Math.min(1, elapsed / minimumVisibleTime);
-      const resourceProgress = completedCountRef.current / totalAssetCount;
-      const nextProgress = Math.round(Math.min(resourceProgress, timeCap) * 100);
-
-      setDisplayProgress((current) => current === nextProgress ? current : nextProgress);
-      animationFrame = window.requestAnimationFrame(updateProgress);
+      const elapsed = Math.max(0, time - startedAtRef.current);
+      const cap = minimumVisibleTime ? elapsed / minimumVisibleTime : 1;
+      const progress = isExiting ? 1 : Math.min(resourceProgress, cap);
+      thread.style.setProperty('--loader-progress', String(progress));
+      readout.value = `${String(Math.round(progress * 100)).padStart(2, '0')}%`;
+      if (progress < resourceProgress) frame = requestAnimationFrame(updateProgress);
     };
-
-    animationFrame = window.requestAnimationFrame(updateProgress);
-    return () => window.cancelAnimationFrame(animationFrame);
-  }, [isExiting]);
+    updateProgress(performance.now());
+    return () => cancelAnimationFrame(frame);
+  }, [isExiting, resourceProgress, minimumVisibleTime]);
 
   useEffect(() => {
-    if (completedCount < totalAssetCount || isExiting) return;
-
+    if (resourceProgress < 1 || isExiting) return;
     const remaining = Math.max(0, minimumVisibleTime - (performance.now() - startedAtRef.current));
-    const timer = window.setTimeout(() => {
-      setDisplayProgress(100);
-      setIsExiting(true);
-    }, remaining);
-
+    const timer = window.setTimeout(() => setIsExiting(true), remaining);
     return () => window.clearTimeout(timer);
-  }, [completedCount, isExiting]);
+  }, [resourceProgress, isExiting, minimumVisibleTime]);
 
   useEffect(() => {
     if (isExiting) return;
 
     const fallbackTimer = window.setTimeout(() => {
       setUsedFallback(true);
-      setDisplayProgress(100);
       setIsExiting(true);
     }, maximumWaitTime);
 
@@ -218,10 +146,6 @@ export function SiteLoader({ heroReady, scenesReady, onComplete }: SiteLoaderPro
     completionReportedRef.current = true;
     onComplete();
   };
-
-  const loaderStyle = {
-    '--loader-progress': displayProgress / 100,
-  } as CSSProperties;
 
   return (
     <motion.div
@@ -237,49 +161,11 @@ export function SiteLoader({ heroReady, scenesReady, onComplete }: SiteLoaderPro
         ease: [0.4, 0, 0.2, 1],
       }}
     >
-      <div className="site-loader__scope" style={loaderStyle}>
-        <span className="sr-only">
-          {isExiting ? 'Portfolio ready.' : usedFallback ? 'Loading portfolio with available media.' : 'Loading portfolio.'}
-        </span>
-        <div aria-hidden="true" className="site-loader__identity">
-          <p className="site-loader__name">
-            <img alt="Kamil Kerimov" src={loaderWordmark} width="4812" height="1100" />
-          </p>
-          <svg className="site-loader__thread" fill="none" ref={threadRef} viewBox="0 0 300 90">
-            <path className="site-loader__thread-base" d="M207 18C118 9 12 24 12 45S137 82 250 63S234 17 207 18" />
-            <path className="site-loader__thread-live" d="M207 18C118 9 12 24 12 45S137 82 250 63S234 17 207 18" pathLength="1" />
-          </svg>
-          <div className="site-loader__readout">
-            <span>{isExiting ? 'Ready to explore' : 'Loading portfolio'}</span>
-            <output>{String(displayProgress).padStart(2, '0')}%</output>
-          </div>
-        </div>
-
-        <div aria-hidden="true" className="site-loader__preloads">
-          {loaderMedia.map(({ id, media, sizes }, index) => (
-            <picture key={id}>
-              <source sizes={sizes} srcSet={media.avifSrcSet} type="image/avif" />
-              <source sizes={sizes} srcSet={media.srcSet} type="image/webp" />
-              <img
-                alt=""
-                decoding="async"
-                fetchPriority={index === 0 ? 'high' : 'auto'}
-                height={media.height}
-                loading="eager"
-                onError={() => handleImageError(id)}
-                onLoad={(event) => handleImageLoad(id, event)}
-                ref={(image) => {
-                  if (image?.complete) queueMicrotask(() => decodeImage(id, image));
-                }}
-                sizes={sizes}
-                src={media.src}
-                srcSet={media.srcSet}
-                width={media.width}
-              />
-            </picture>
-          ))}
-        </div>
-      </div>
+      {galleryPreloads}
+      <span className="sr-only">
+        {isExiting ? 'Portfolio ready.' : usedFallback ? 'Loading portfolio with available media.' : 'Loading portfolio.'}
+      </span>
+      <LoaderIdentity isExiting={isExiting} readoutRef={readoutRef} threadRef={threadRef} />
     </motion.div>
   );
 }

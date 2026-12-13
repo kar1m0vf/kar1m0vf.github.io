@@ -1,4 +1,4 @@
-import type { JourneyMilestone, ProjectMedia, ProjectWorld } from '../types';
+import type { ProjectMedia, ProjectWorld } from '../types';
 
 const responsiveMedia = (
   family: string,
@@ -22,19 +22,18 @@ export const projectWorlds: readonly ProjectWorld[] = [
     id: 'nar',
     index: '01',
     title: 'Nar Patisserie',
-    loopLabel: 'A little attention to detail',
-    statement: 'Something sweet. A little easier to find.',
+    loopLabel: 'React · Storefront demo',
+    statement: 'Find a cake by what’s in it.',
     description:
-      'A patisserie storefront with ingredient search, product details, and recommendations. Favourites and cart quantities stay with you when you return.',
+      'I built a shop where you can search by flavour, compare ingredients and save a shortlist. Close the tab and your basket is still there when you return.',
     flow: ['Discover', 'Narrow', 'Choose', 'Save', 'Return'],
     decision:
       'State should follow intent. Favourites and cart quantities persist, so route changes and reloads do not erase the customer’s choices.',
-    year: '2026',
     role: 'Frontend development · Component structure · Routing · State',
     stack: ['React', 'React Router', 'Vite', 'JavaScript', 'CSS', 'localStorage'],
     theme: 'nar',
     links: [
-      { label: 'View live demo', href: 'https://kar1m0vf.github.io/nar-patisserie/', kind: 'primary' },
+      { label: 'View live demo', href: 'https://kamilkerimov.com/nar-patisserie/', kind: 'primary' },
       { label: 'Open repository', href: 'https://github.com/kar1m0vf/nar-patisserie', kind: 'secondary' },
     ],
     media: [
@@ -47,16 +46,15 @@ export const projectWorlds: readonly ProjectWorld[] = [
     id: 'trendyol',
     index: '02',
     title: 'Trendyol Price Tracker',
-    loopLabel: 'A little less busywork',
+    loopLabel: 'Python · Telegram bot',
     statement: 'Let the price come to you.',
     description:
-      'Send a product link, set your alert rules, and follow its price history. A Telegram bot handles the checks, with quiet hours built in.',
+      'My bot follows a product link and records its price. Choose a target and quiet hours below to see when it would send you a message.',
     flow: ['Link', 'Normalize', 'Remember', 'Check', 'Decide', 'Deliver'],
     decision:
       'I separated observation from interruption: background checks collect data; personal rules decide when the system should speak.',
     releaseNote:
       'Persistent history, quiet hours, grouped delivery, diagnostics, backups, and four locales make it a service rather than a one-off script.',
-    year: '2023—Now',
     role: 'Product engineering · Python automation · Persistence · Operations',
     stack: ['Python', 'aiogram 3', 'SQLite / SQL', 'APScheduler', 'pytest'],
     theme: 'trendyol',
@@ -96,16 +94,15 @@ export const projectWorlds: readonly ProjectWorld[] = [
     id: 'blaster',
     index: '03',
     title: 'Blaster',
-    loopLabel: 'Blaster · A little room to play',
-    statement: 'I made a game. Your turn to play.',
+    loopLabel: 'Blaster · Python and Pygame',
+    statement: 'One more round?',
     description:
-      'The desktop original has three ships, boss phases, and a death replay. Try a short browser adaptation here, or explore the full Pygame project.',
+      'I built a Windows arcade game that replays the five seconds before a loss. Try the 15-second browser version here, then explore the original.',
     flow: ['Input', 'State', 'Wave', 'Boss', 'Retry', 'Persist'],
     decision:
       'One scaled 16:9 game surface keeps controls and layout consistent across desktop resolutions, while settings and highscores survive between runs.',
     releaseNote:
       'A PowerShell release flow runs checks, packages the executable with PyInstaller, assembles a ZIP, and generates SHA256 checksums.',
-    year: '2024—Now',
     role: 'Desktop application · Runtime logic · Testing · Packaging',
     stack: ['Python 3.11', 'Pygame', 'JSON', 'pytest', 'PyInstaller', 'PowerShell'],
     theme: 'blaster',
@@ -118,13 +115,4 @@ export const projectWorlds: readonly ProjectWorld[] = [
       responsiveMedia('blaster/boss', [640, 1280], 'Blaster boss battle', 'Combat · Boss phase', 1280, 720),
     ],
   },
-] as const;
-
-export const journeyMilestones: readonly JourneyMilestone[] = [
-  { year: '2023—27', title: 'ASOIU · Information Technologies', detail: 'B.Sc. in progress · software, data, and systems foundation.' },
-  { year: '2023', title: 'Price Tracker becomes a service', detail: 'Python automation, persistent state, scheduled jobs, and alert rules.' },
-  { year: '2024', title: 'Blaster expands into runtime', detail: 'Game state, regression testing, Windows packaging, and release checks.' },
-  { year: '2025', title: 'Training and recognition', detail: 'Holberton Software Engineering training · DIV Academy project winner.' },
-  { year: '2025—26', title: 'IT Brains · Frontend Development', detail: 'React, product flows, and interface engineering.' },
-  { year: '2026', title: 'Nar connects product and UI', detail: 'A React storefront from discovery to a persistent cart.' },
 ] as const;

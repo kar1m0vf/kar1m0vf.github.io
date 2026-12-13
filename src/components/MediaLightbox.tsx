@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObje
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import type { ProjectMedia } from '../types';
+import { setControlOverlayOpen } from '../utils/controlOverlay';
 import { LightboxImage, type LightboxImageHandle } from './LightboxImage';
 
 interface MediaLightboxProps {
@@ -149,7 +150,6 @@ export function MediaLightbox({ activeIndex, media, onChange, returnFocusRef }: 
     if (!isOpen) return;
     suppressClickUntilRef.current = 0;
     const dialog = dialogRef.current;
-    const previousOverflow = document.body.style.overflow;
     const inerted = Array.from(document.body.children)
       .filter((child): child is HTMLElement => child instanceof HTMLElement && child !== dialog)
       .map((element) => ({ element, inert: element.inert, ariaHidden: element.getAttribute('aria-hidden') }));
@@ -186,12 +186,12 @@ export function MediaLightbox({ activeIndex, media, onChange, returnFocusRef }: 
       element.inert = true;
       element.setAttribute('aria-hidden', 'true');
     });
-    document.body.style.overflow = 'hidden';
+    setControlOverlayOpen(true);
     dialog?.querySelector<HTMLButtonElement>('.media-lightbox__close')?.focus();
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      document.body.style.overflow = previousOverflow;
+      setControlOverlayOpen(false);
       window.removeEventListener('keydown', handleKeyDown);
       inerted.forEach(({ element, inert, ariaHidden }) => {
         element.inert = inert;

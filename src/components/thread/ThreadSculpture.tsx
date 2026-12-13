@@ -42,7 +42,10 @@ export function ThreadSculpture({ framing = 'intro', onReady, progress, reduced 
       reportReady();
     };
 
-    void import('./createThreadScene').then(({ createThreadScene }) => {
+    void Promise.all([
+      import('./createThreadScene'),
+      import('./threadLight').then(light => light.prepareThreadLight()),
+    ]).then(([{ createThreadScene }]) => {
       if (cancelled) return;
       const scene = createThreadScene(host, {
         framing,

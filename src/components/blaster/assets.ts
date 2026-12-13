@@ -7,56 +7,37 @@ const assetSources = {
   player: '/media/blaster/mini/player.webp',
 } as const;
 
-function loadImage(source: string, signal?: AbortSignal): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-
-    const cleanUp = () => {
-      signal?.removeEventListener('abort', handleAbort);
-      image.onload = null;
-      image.onerror = null;
-    };
-
-    const handleAbort = () => {
-      cleanUp();
-      image.src = '';
-      reject(new DOMException('Mini Blaster asset loading was aborted.', 'AbortError'));
-    };
-
-    image.onload = () => {
-      cleanUp();
-      void image.decode().catch(() => undefined).finally(() => resolve(image));
-    };
-    image.onerror = () => {
-      cleanUp();
-      reject(new Error(`Unable to load Mini Blaster asset: ${source}`));
-    };
-
-    if (signal?.aborted) {
-      handleAbort();
-      return;
-    }
-
-    signal?.addEventListener('abort', handleAbort, { once: true });
-    image.decoding = 'async';
-    image.src = source;
-  });
+async function loadImage(source: string): Promise<HTMLImageElement> {
+  const image = new Image();
+  image.decoding = 'async';
+  image.src = source;
+  try {
+    await image.decode();
+  } catch {
+    throw new Error(`Unable to load Mini Blaster asset: ${source}`);
+  }
+  return image;
 }
 
 let preparedAssets: Promise<MiniBlasterAssets> | undefined;
 
 async function prepareAssets(): Promise<MiniBlasterAssets> {
-  const [boss, drone, effects, player] = await Promise.all([
+  // Even if one sprite fails, let the other requests settle before a retry.
+  const results = await Promise.allSettled([
     loadImage(assetSources.boss),
     loadImage(assetSources.drone),
     loadImage(assetSources.effects),
     loadImage(assetSources.player),
   ]);
 
-  return { boss, drone, effects, player };
+  const unwrap = (result: PromiseSettledResult<HTMLImageElement>) => {
+    if (result.status === 'rejected') throw result.reason;
+    return result.value;
+  };
+  return { boss: unwrap(results[0]), drone: unwrap(results[1]), effects: unwrap(results[2]), player: unwrap(results[3]) };
 }
 
-/** Keep decoded sprites from the loader through every game restart. Aborting
+/** Keep decoded sprites from the preview through every game restart. Aborting
  * one consumer must not cancel the resource another mounted consumer awaits. */
 export function loadMiniBlasterAssets(signal?: AbortSignal): Promise<MiniBlasterAssets> {
   if (signal?.aborted) return Promise.reject(new DOMException('Asset loading aborted.', 'AbortError'));

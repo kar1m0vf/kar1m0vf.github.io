@@ -6,7 +6,6 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import { SoundProvider } from './audio/SoundProvider';
 import './styles.css';
-import './components/SiteLoader.css';
 import './components/KControl.css';
 import './components/NarWorld.css';
 import './components/PriceObservatory.css';

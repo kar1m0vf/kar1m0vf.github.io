@@ -18,11 +18,10 @@ export interface BuilderLayerPanelProps {
 const sectionLabels: Record<string, string> = {
   top: 'Entry signal',
   work: 'Project index',
-  method: 'System junction',
   nar: 'Nar · Interface',
   trendyol: 'Tracker · Automation',
   blaster: 'Blaster · Runtime',
-  journey: 'Builder journey',
+  journey: 'About Kamil',
   contact: 'Open channel',
 };
 

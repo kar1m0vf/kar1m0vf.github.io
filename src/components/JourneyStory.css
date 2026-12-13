@@ -1,46 +1,119 @@
-.life-story { display: grid; grid-template-columns: 1fr 1fr; position: relative; background: #06090d; }
-.life-story__place { position: sticky; top: 0; height: 100svh; min-height: 40rem; overflow: hidden; }
+.life-story {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: var(--shell);
+  margin-inline: auto;
+  color: var(--ink-bright);
+  text-shadow: var(--scene-shadow);
+}
+.life-story__anchor { position: absolute; inset: 0 auto auto 0; width: 1px; height: 1px; }
+.life-story__place {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: clamp(40rem, 92svh, 58rem);
+  padding: clamp(7rem, 15svh, 10rem) 0 7rem var(--gutter);
+}
 .life-story__scenery {
-  position: absolute; inset: 0; pointer-events: none;
-  /* The photograph and its contrast veil dissolve together; the text stays sharp. */
-  -webkit-mask-image: linear-gradient(180deg, transparent, #000 14%, #000 76%, transparent);
-  mask-image: linear-gradient(180deg, transparent, #000 14%, #000 76%, transparent);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, #000 19%, #000 81%, transparent), linear-gradient(90deg, #000 80%, transparent);
+  mask-composite: intersect;
 }
-.life-story__scenery picture { position: absolute; inset: -6% 0; width: 100%; height: 112%; }
-.life-story__place img { width: 100%; height: 100%; object-fit: cover; object-position: 43% center; }
-.life-story__scenery::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg,#06090d 0%,#06090d00 40%,#06090dba 90%),linear-gradient(90deg,transparent 70%,#06090d); }
-.life-story__title { position: relative; z-index: 1; padding: clamp(4rem,7vw,7rem) var(--gutter); text-shadow: var(--scene-shadow, 0 2px 5px #020408, 0 0 22px #020408cc); }
-.life-story h2 { margin: 2rem 0; font: 400 clamp(3.5rem,5.6vw,6rem)/.97 var(--serif); letter-spacing: -.04em; color: var(--ink-bright); }
-.life-story__title > p:last-child { color: #c0c9d7; font-size: .95rem; }
-.life-story__location { position: absolute; z-index: 1; bottom: 3rem; left: var(--gutter); color: #a8bdd5; font-size: .62rem; letter-spacing: .13em; text-transform: uppercase; text-shadow: var(--scene-shadow, 0 2px 5px #020408, 0 0 22px #020408cc); }
-.life-story__moments { padding: 6rem var(--gutter) 6rem clamp(2.5rem,5vw,5rem); text-shadow: var(--scene-shadow, 0 2px 5px #020408, 0 0 22px #020408cc); }
-.life-story__moments ol { border-left: 1px solid #4297ff80; }
-.life-story__moments li { position: relative; padding: 0 0 3rem 2rem; margin-bottom: 2rem; }
-.life-story__moments li::before { content: ''; position: absolute; left: -4px; top: .45rem; width: 7px; height: 7px; border-radius: 50%; background: #5aa7ff; box-shadow: 0 0 18px #5aa7ff; }
-.life-story__number { display: block; color: var(--blue-bright); font-size: .75rem; margin-bottom: .85rem; }
-.life-story__moments h3 { font: 400 clamp(2rem,3vw,3.2rem)/1.05 var(--serif); letter-spacing: -.025em; margin-bottom: 1.2rem; color: var(--ink-bright); }
-.life-story__moments p { color: #b5becb; font-size: .97rem; line-height: 1.7; max-width: 31rem; }
-.life-story__moments small { display: block; margin-top: 1.6rem; padding-top: 1rem; border-top: 1px solid var(--line); color: #8694a6; font-size: .7rem; }
-.life-story__note { padding-left: 2rem; }
-.life-story__note > span { color: var(--blue-bright); font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; }
-.life-story__note p { margin: 1rem 0; }
-@media(prefers-reduced-motion:reduce) {
-  .life-story__scenery picture { transform: none !important; }
+.life-story__scenery picture, .life-story__scenery img { width: 100%; height: 100%; }
+.life-story__scenery img { object-fit: cover; object-position: 78% center; }
+.life-story__scenery::after { content: ''; position: absolute; inset: 0; }
+.life-story__title, .life-story__location { position: relative; }
+.life-story h2 {
+  margin: .85rem 0 .7rem;
+  font: 400 clamp(4.6rem, 7vw, 7.5rem)/.98 var(--serif);
+  letter-spacing: -.04em;
 }
-@media(min-width:960px) {
-  .life-story__scenery {
-    -webkit-mask-image: linear-gradient(180deg, transparent, #000 14%, #000 76%, transparent), linear-gradient(90deg, #000 78%, transparent);
-    mask-image: linear-gradient(180deg, transparent, #000 14%, #000 76%, transparent), linear-gradient(90deg, #000 78%, transparent);
-    -webkit-mask-composite: source-in;
-    mask-composite: intersect;
-  }
+.life-story h2 em { color: #add8ff; }
+.life-story__title > p:last-child { color: #d1dae4; font-size: clamp(.9rem,1.18vw,1.08rem); }
+.life-story__location {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  color: #c5d7e7;
+  font-size: .7rem;
+  letter-spacing: .15em;
+  text-transform: uppercase;
 }
-@media(max-width:959px) {
-  .life-story { grid-template-columns: 1fr; }
-  .life-story__place { position: relative; min-height: 32rem; height: 75svh; }
-  .life-story h2 { font-size: clamp(3.8rem,9vw,6rem); }
-  .life-story__moments { padding: 2rem var(--gutter) 4rem; }
-  .life-story__moments li { padding-left: 1.5rem; }
-  .life-story__moments h3 { font-size: 2.6rem; }
-  .life-story__note { padding-left: 1.5rem; }
+.life-story__location::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--blue-bright);
+  box-shadow: 0 0 .8rem var(--blue);
+}
+.life-story__location time {
+  padding-left: .8rem;
+  border-left: 1px solid var(--line-strong);
+  color: var(--blue-bright);
+  font-variant-numeric: tabular-nums;
+}
+.life-story__moments { align-self: center; padding: 6rem var(--gutter) 5rem 2vw; }
+.life-story__tabs {
+  display: grid;
+  position: relative;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line-strong);
+}
+.life-story__tabs button {
+  padding: .9rem 0;
+  border: 0;
+  color: #bdc8d6;
+  background: transparent;
+  font-size: clamp(.78rem, 1.1vw, .96rem);
+  cursor: pointer;
+}
+.life-story__tabs button:hover, .life-story__tabs button[aria-selected='true'] { color: var(--ink-bright); }
+.life-story__tabs > span {
+  position: absolute;
+  bottom: -1px;
+  width: 25%;
+  height: 2px;
+  background: #90cfff;
+  box-shadow: 0 0 18px #327fc2;
+}
+
+/* Keep the following scenes anchored when switching between stories. */
+.life-story__panels { display: grid; margin-block: clamp(1.5rem, 4svh, 3rem) 1rem; }
+.life-story__panels [role='tabpanel'] { grid-area: 1 / 1; }
+.life-story__panels [inert] { visibility: hidden; }
+.life-story__panels span { color: #9bcfff; font-size: .82rem; }
+.life-story h3 {
+  margin: .8rem 0 1.2rem;
+  font: 400 clamp(2.6rem, 4vw, 4.4rem)/1.04 var(--serif);
+  letter-spacing: -.025em;
+}
+.life-story__panels p { max-width: 33rem; color: #c0cbd9; font-size: clamp(.93rem, 1.2vw, 1.06rem); line-height: 1.7; }
+.life-story__panels .story-link { margin-top: .7rem; color: #add8ff; }
+.life-story__moments > .story-link { color: #d1deeb; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .life-story__tabs > span { transition: transform .38s cubic-bezier(.24, .7, .22, 1); }
+  .life-story__panels [role='tabpanel']:not([inert]) { animation: story-arrive .35s ease-out; }
+  @keyframes story-arrive { from { opacity: .55; transform: translateY(.45rem); } }
+}
+@media (min-width: 1537px) {
+  .life-story__scenery { mask-image: linear-gradient(transparent, #000 19%, #000 81%, transparent), linear-gradient(90deg, transparent, #000 13%, #000 80%, transparent); }
+}
+@media (max-width: 959px) {
+  .life-story { grid-template-columns: minmax(0, 1fr); }
+  .life-story__place { min-height: clamp(21rem, 45svh, 30rem); padding: 5.25rem var(--gutter) 1.65rem; }
+  .life-story__scenery { mask-image: linear-gradient(transparent, #000 28%, #000 76%, transparent); }
+  .life-story__scenery img { object-position: 80% 62%; }
+  .life-story h2 { margin: .5rem 0; font-size: clamp(3.5rem, 12vw, 5rem); }
+  .life-story__title > p:last-child { font-size: .85rem; }
+  .life-story__moments { padding: 0 var(--gutter) 4rem; }
+  .life-story__tabs button { font-size: clamp(.78rem, 3.6vw, .95rem); }
+  .life-story__panels { margin: 1.5rem 0 .6rem; }
+  .life-story h3 { margin: .5rem 0 .85rem; font-size: clamp(2.2rem, 9vw, 3.5rem); }
+  .life-story__panels p { max-width: 39rem; line-height: 1.6; }
 }

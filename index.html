@@ -6,33 +6,35 @@
     <meta name="theme-color" content="#07090b" />
     <meta
       name="description"
-      content="Kamil Kerimov is a Software Developer in Baku building React interfaces, Python automation, and tested delivery workflows."
+      content="Kamil Kerimov, software engineer in Baku, Azerbaijan. Explore React frontends, Python automation and six projects, from a Telegram price tracker to Baku RaceFlow."
     />
     <meta name="author" content="Kamil Kerimov" />
     <meta name="robots" content="index, follow" />
     <meta name="google-site-verification" content="RyhFf_qcsDUYqmQu_Q0ziWMRSSJJKkavg3-WXzYrmPA" />
+    <link rel="preload" href="/src/assets/thread-light.bin" as="fetch" crossorigin="anonymous" />
     <link rel="canonical" href="https://kamilkerimov.com/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://kamilkerimov.com/" />
-    <meta property="og:title" content="Kamil Kerimov — I build the whole loop." />
+    <meta property="og:title" content="Kamil Kerimov — React &amp; Python Software Engineer" />
     <meta
       property="og:description"
-      content="React interfaces people use. Python workflows they don’t see. Tests that keep both honest."
+      content="Six projects from Baku. Explore an interactive storefront, test a Telegram price alert and see how I simulated race-day metro queues."
     />
     <meta property="og:image" content="https://kamilkerimov.com/og-image.webp" />
     <meta property="og:image:alt" content="Kamil Kerimov — Frontend & Software Developer" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Kamil Kerimov — I build the whole loop." />
+    <meta name="twitter:title" content="Kamil Kerimov — React &amp; Python Software Engineer" />
+    <meta name="twitter:image" content="https://kamilkerimov.com/og-image.webp" />
     <meta
       name="twitter:description"
-      content="Frontend, Python automation, testing, and delivery — built as one system."
+      content="React interfaces, Python automation and interactive projects by Kamil Kerimov in Baku, Azerbaijan."
     />
 
-    <title>Kamil Kerimov — Frontend &amp; Software Developer</title>
+    <title>Kamil Kerimov — React &amp; Python Software Engineer in Baku</title>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -41,24 +43,25 @@
             "@type": "Person",
             "@id": "https://kamilkerimov.com/#person",
             "name": "Kamil Kerimov",
-            "alternateName": "Kamil Karimov",
+            "alternateName": ["Kamil Karimov", "kar1m0vf"],
             "url": "https://kamilkerimov.com/",
             "mainEntityOfPage": { "@id": "https://kamilkerimov.com/#profile" },
-            "jobTitle": "Frontend & Software Developer",
+            "jobTitle": "Software Engineer",
+            "affiliation": { "@type": "CollegeOrUniversity", "name": "Azerbaijan State Oil and Industry University" },
             "homeLocation": { "@type": "Place", "name": "Baku, Azerbaijan" },
             "sameAs": [
               "https://github.com/kar1m0vf",
               "https://www.linkedin.com/in/kamil-kerimov",
               "https://t.me/kar1m0vf"
             ],
-            "knowsAbout": ["React", "TypeScript", "Python", "UI Engineering", "Automation", "Software Testing"]
+            "knowsAbout": ["React", "TypeScript", "Python", "Frontend Development", "QA Automation", "Software Testing", "Three.js"]
           },
           {
             "@type": "WebSite",
             "@id": "https://kamilkerimov.com/#website",
             "url": "https://kamilkerimov.com/",
             "name": "Kamil Kerimov",
-            "description": "A portfolio about building the interface, the system behind it, and the release that holds.",
+            "description": "React interfaces, Python automation and interactive software projects by Kamil Kerimov.",
             "inLanguage": "en",
             "author": { "@id": "https://kamilkerimov.com/#person" }
           },
@@ -66,7 +69,7 @@
             "@type": "ProfilePage",
             "@id": "https://kamilkerimov.com/#profile",
             "url": "https://kamilkerimov.com/",
-            "name": "Kamil Kerimov — Frontend & Software Developer",
+            "name": "Kamil Kerimov — React & Python Software Engineer in Baku",
             "inLanguage": "en",
             "isPartOf": { "@id": "https://kamilkerimov.com/#website" },
             "mainEntity": { "@id": "https://kamilkerimov.com/#person" }
@@ -74,6 +77,31 @@
         ]
       }
     </script>
+    <script>
+      // Keep the static profile usable if the module is blocked or never arrives.
+      (() => {
+        const root = document.documentElement;
+        root.dataset.booting = 'true';
+        const showProfile = () => {
+          delete root.dataset.booting;
+          window.removeEventListener('error', onError, true);
+        };
+        const onError = event => {
+          if (event.target instanceof HTMLScriptElement && event.target.type === 'module') showProfile();
+        };
+        window.addEventListener('error', onError, true);
+        window.setTimeout(showProfile, 12000);
+      })();
+    </script>
+    <link rel="stylesheet" href="/src/components/SiteLoader.css" />
+    <style>
+      html { background: #050709; color: #f3f1ed; }
+      .plain-profile { margin: auto; max-width: 46rem; padding: 6vh 5vw; font: 1.05rem/1.6 system-ui; }
+      .plain-profile h1 { font-size: clamp(2.5rem, 9vw, 5rem); letter-spacing: -.05em; }
+      .plain-profile h2, .plain-profile footer { margin-top: 2.5rem; }
+      .plain-profile p, .plain-profile article { margin-top: .75rem; }
+      .plain-profile a { color: #9fcfff; text-decoration: underline; text-underline-offset: .18em; }
+    </style>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to content</a>

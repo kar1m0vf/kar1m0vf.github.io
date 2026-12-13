@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useReducedMotion } from 'motion/react';
 import { useSound } from '../audio/SoundProvider';
 import { projectStories } from '../data/projectStories';
+import { selectedWork, workPath } from '../data/work';
 import type { ProjectWorld } from '../types';
 import { isControlOverlayOpen, isSceneTransitionActive, setControlOverlayOpen } from '../utils/controlOverlay';
 import { focusWithoutScrolling } from '../utils/sceneNavigation';
@@ -21,6 +22,7 @@ export function ProjectBuildDetails({ project }: { project: ProjectWorld }) {
   const { playSound } = useSound();
   const dialogId = `${project.id}-build-details`;
   const story = projectStories[project.id];
+  const caseStudy = selectedWork.find(work => work.scene === project.id)!;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -123,9 +125,9 @@ export function ProjectBuildDetails({ project }: { project: ProjectWorld }) {
             <OverlayScrollArea active={isOpen} ariaLabel={`Scroll ${project.title} story`} viewportClassName="project-build__body" viewportLabel={`${project.title} story`}>
               {isOpen ? <ProjectProcess steps={story.flow} title={project.title} /> : null}
               <div className="project-build__reading">
-                <p className="project-build__overview">{story.overview}</p>
+                <p className="project-build__overview">{story.contribution}</p>
                 <div className="project-build__decision">
-                  <p className="project-build__label">A decision that mattered</p>
+                  <p className="project-build__label">The design question</p>
                   <blockquote>{story.decision}</blockquote>
                 </div>
                 <div className="project-build__story">
@@ -135,9 +137,6 @@ export function ProjectBuildDetails({ project }: { project: ProjectWorld }) {
                       <p className="project-build__label">{String(index + 1).padStart(2, '0')} · {chapter.label}</p>
                       <h3 id={`${dialogId}-${index}-title`}>{chapter.title}</h3>
                       <p className="project-build__copy">{chapter.detail}</p>
-                      <ul className="project-build__points">
-                        {chapter.points.map((point) => <li key={point}>{point}</li>)}
-                      </ul>
                     </section>
                   ))}
                 </div>
@@ -146,7 +145,7 @@ export function ProjectBuildDetails({ project }: { project: ProjectWorld }) {
                   <p className="project-build__copy">{story.scope}</p>
                 </aside>
                 <dl className="project-build__meta">
-                  <div><dt>My part</dt><dd>{story.contribution}</dd></div>
+                  <div><dt>What I tested</dt><dd>{story.check}</dd></div>
                 </dl>
                 <section aria-labelledby={`${dialogId}-stack-title`} className="project-build__stack">
                   <h3 className="project-build__label" id={`${dialogId}-stack-title`}>Built with</h3>
@@ -155,7 +154,7 @@ export function ProjectBuildDetails({ project }: { project: ProjectWorld }) {
               </div>
             </OverlayScrollArea>
             <footer className="project-build__footer">
-              <span>{project.year}</span>
+              <a href={workPath(caseStudy)}>Case study ↗</a>
               <button onClick={closeDetails} type="button">Back to project<ArrowIcon /></button>
             </footer>
           </div>

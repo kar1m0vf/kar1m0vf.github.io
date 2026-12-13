@@ -47,7 +47,7 @@ test('rotation keeps the camera inside the passage and the canvas fills the view
   expect(errors).toEqual([]);
 });
 
-test('short landscape keeps hero actions, chapters and overlay controls usable', async ({ page }) => {
+test('short landscape keeps hero actions, profile links and overlay controls usable', async ({ page }) => {
   await ready(page);
   await page.setViewportSize({ width: 667, height: 320 });
   const actions = page.locator('.hero__actions');
@@ -61,11 +61,10 @@ test('short landscape keeps hero actions, chapters and overlay controls usable',
     await expect(action).toBeInViewport();
     expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
-  const chapters = page.getByRole('navigation', { name: 'Introduction chapters' });
-  await chapters.getByRole('button', { name: 'My perspective', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /More than one dimension/ })).toBeInViewport();
-  await chapters.getByRole('button', { name: 'Selected work', exact: true }).click();
-  await expect(page.getByRole('link', { name: 'Discover the work', exact: true })).toBeInViewport();
+  const profiles = page.getByRole('navigation', { name: 'Profile links' });
+  for (const name of ['GitHub', 'LinkedIn', 'About me']) {
+    await expect(profiles.getByRole('link', { name, exact: true })).toBeInViewport();
+  }
   await page.getByRole('button', { name: 'Open K Control', exact: true }).click();
   const control = page.locator('#k-control-dialog');
   const close = control.getByRole('button', { name: 'Close K Control', exact: true });
@@ -161,8 +160,8 @@ test('changing browser toolbar height never exposes a cleared scene buffer', asy
   })).toBeLessThan(2);
   await expect(page.locator('.continuous-story')).toHaveAttribute('data-renderer', 'ready');
   const audit = await page.evaluate(() => (window as Window & {
-    sceneBufferAudit: { outsideFrameResets: number; missedDraws: string[]; resets: { hero: number; middle: number } };
-  }).sceneBufferAudit);
+    sceneBufferAudit?: { outsideFrameResets: number; missedDraws: string[]; resets: { hero: number; middle: number } };
+  }).sceneBufferAudit!);
   expect(audit.resets.hero).toBeGreaterThan(0);
   expect(audit.resets.middle).toBeGreaterThan(0);
   expect(audit.outsideFrameResets).toBe(0);
