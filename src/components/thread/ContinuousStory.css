@@ -22,7 +22,7 @@
 .thread-passage h2 em { color: #c2e5ff; font-weight: 400; }
 .thread-passage__copy > p { margin-top: 2.5rem; color: #c1c8d0; font-size: clamp(1rem,1.5vw,1.3rem); line-height: 1.65; text-shadow: var(--scene-shadow); }
 .thread-passage__copy::before { content: ''; position: absolute; z-index: -1; inset: -5rem -3rem; pointer-events: none; background: radial-gradient(ellipse farthest-side at 20% 50%,#050709eb 35%,#050709ac 70%,transparent); }
-.thread-passage .thread-passage__skip { position: absolute; bottom: 4.5rem; left: var(--gutter); z-index: 2; margin: 0; opacity: var(--passage-skip,1); }
+.thread-passage .thread-passage__skip { position: absolute; bottom: 4.5rem; left: var(--gutter); z-index: 2; margin: 0; opacity: var(--passage-skip,1); visibility: var(--skip-visibility,visible); }
 .thread-passage__skip:focus-visible { opacity: 1; }
 .thread-passage__skip::before { content: ''; position: absolute; z-index: -1; inset: -2rem -2.5rem; pointer-events: none; border-radius: 50%; background: radial-gradient(ellipse,#050709df,transparent 72%); }
 

@@ -23,8 +23,9 @@ test('one middle canvas follows project anchors and a reversible scroll passage'
   await page.evaluate(() => document.getElementById('connections')!.scrollIntoView({ behavior: 'instant' }));
   await expect(canvas).toHaveAttribute('data-phase', 'connections');
   await expect.poll(async () => Number(await canvas.getAttribute('data-camera-z'))).toBeGreaterThan(9);
-  await page.getByRole('link', { name: 'Next · Trendyol Price Tracker' }).click();
-  await expect(page).toHaveURL(/#trendyol$/);
+  await page.getByRole('link', { name: 'Next · Baku RaceFlow' }).click();
+  await expect(page).toHaveURL(/#raceflow$/);
+  await expect(page.locator('#raceflow')).toBeInViewport();
   await expect(page.getByRole('slider', { name: 'Your target price', exact: true })).toBeAttached();
   await expect(canvas).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
@@ -42,8 +43,10 @@ test('middle content and the next-project link survive unavailable WebGL', async
   await expect(page.locator('.site-loader')).toHaveCount(0, { timeout: 20_000 });
   await expect(page.locator('.continuous-story')).toHaveAttribute('data-renderer', 'fallback');
   await expect(page.locator('.thread-passage__sticky')).not.toHaveCSS('position', 'sticky');
-  await page.getByRole('link', { name: 'Next · Trendyol Price Tracker' }).click();
-  await expect(page).toHaveURL(/#trendyol$/);
+  await page.getByRole('link', { name: 'Next · Baku RaceFlow' }).click();
+  await expect(page).toHaveURL(/#raceflow$/);
+  await expect(page.locator('#raceflow')).toBeInViewport();
+  await page.goto('/#trendyol');
   await page.getByRole('slider', { name: 'Your target price', exact: true }).fill('1300');
   await expect(page.locator('.signal-world__outcome')).toContainText('Waiting for your check.');
   await page.getByRole('button', { name: 'Check price', exact: true }).click();

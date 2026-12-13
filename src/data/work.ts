@@ -1,5 +1,7 @@
 import type { ProjectTheme } from '../types';
 
+export type DemoId = 'raceflow' | 'abb' | 'shadowops' | ProjectTheme;
+
 export interface Work {
   slug: string;
   title: string;
@@ -13,7 +15,7 @@ export interface Work {
   alt: string;
   repository: string;
   demo?: string;
-  scene?: ProjectTheme;
+  scene: DemoId;
 }
 
 export const selectedWork: readonly Work[] = [
@@ -29,6 +31,7 @@ export const selectedWork: readonly Work[] = [
     small: '/media/field/raceflow-small.webp',
     alt: 'Map of spectator routes to Sahil and Icherisheher in Baku RaceFlow',
     repository: 'baku-raceflow',
+    scene: 'raceflow',
   },
   {
     slug: 'abb-digital-documents',
@@ -42,6 +45,7 @@ export const selectedWork: readonly Work[] = [
     small: '/media/field/abb-small.webp',
     alt: 'The Azerbaijani document selection screen in the ABB prototype',
     repository: 'abb-digital-documents-demo',
+    scene: 'abb',
     demo: 'https://kamilkerimov.com/abb-digital-documents-demo/#/documents',
   },
   {
@@ -56,6 +60,7 @@ export const selectedWork: readonly Work[] = [
     small: '/media/field/shadowops-small.webp',
     alt: 'ShadowBank demo showing payment disputes in ShadowOps',
     repository: 'shadowops',
+    scene: 'shadowops',
     demo: 'https://shadowops-verified-demo.vercel.app/#interactive',
   },
   {

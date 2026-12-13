@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { jumpToScene } from '../utils/sceneNavigation';
 
-const sectionIds = ['top', 'work', 'journey', 'nar', 'connections', 'trendyol', 'blaster', 'contact'] as const;
+const sectionIds = ['top', 'work', 'journey', 'connections', 'raceflow', 'abb', 'shadowops', 'nar', 'trendyol', 'blaster', 'contact'] as const;
 interface OrientationAnchor { element: HTMLElement; progress: number }
 
 /** Preserve the current chapter when rotation replaces the viewport's layout. */

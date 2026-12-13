@@ -1,6 +1,79 @@
-import type { ProjectStory, ProjectTheme } from '../types';
+import type { ProjectStory } from '../types';
+import type { DemoId } from './work';
 
-export const projectStories: Record<ProjectTheme, ProjectStory> = {
+export const projectStories: Record<DemoId, ProjectStory> = {
+  raceflow: {
+    flow: ['Exit', 'Choose', 'Walk', 'Queue', 'Enter'],
+    contribution: 'I simulated the trip from the Baku Grand Prix to the metro for 3,000 spectators. I wanted to know what their arrival would mean for people making their usual journey home.',
+    decision: 'Could a longer walk for some fans shorten the queue for everyone else?',
+    chapters: [
+      {
+        label: 'Crowd',
+        title: 'Two groups share an entrance.',
+        detail: 'I modelled spectators walking from the circuit and regular passengers reaching the same turnstiles. That let me measure the wait for regular passengers separately.',
+      },
+      {
+        label: 'Routing',
+        title: 'Change the signs, keep the gates.',
+        detail: 'I kept four gates open at Sahil and two at Icherisheher. Then I compared sending fans to the nearest entrance with using signs to direct some of them farther away.',
+      },
+      {
+        label: 'Wait',
+        title: 'Look at the people who waited longest.',
+        detail: 'For each run I found the time within which 95% of regular passengers got through. Across runs, that figure averaged 8.69 minutes with the nearest entrance and 2.45 minutes with signs.',
+      },
+    ],
+    scope: 'An academic simulation. Baku’s published station totals cover whole days. I had to make assumptions about how many people would arrive each minute.',
+    check: 'Switch between the two routing plans. The measured wait changes while the six turnstiles stay in the same places.',
+  },
+  abb: {
+    flow: ['Choose', 'Configure', 'Preview', 'Send', 'Review'],
+    contribution: 'On a team at Baku Design Academy, I built the customer request in Azerbaijani and the reviewer’s desk in English. I could follow one document from both sides.',
+    decision: 'How can a customer tell what happened to a request after sending it?',
+    chapters: [
+      {
+        label: 'Request',
+        title: 'One order can cover several accounts.',
+        detail: 'The customer can choose a different language or currency for each account. I kept those choices when someone went back to change an earlier step.',
+      },
+      {
+        label: 'Preview',
+        title: 'Check the dates before sending.',
+        detail: 'I used the same selections to produce the preview and downloadable PDF. If someone changed the date range, the new dates carried through to both.',
+      },
+      {
+        label: 'Review',
+        title: 'See the answer in order history.',
+        detail: 'Our team could open the reviewer’s desk in a second tab, update a request and see the new status in the customer’s history.',
+      },
+    ],
+    scope: 'A team prototype for Baku Design Academy using sample records and simulated payments. Use the supplied accounts when trying the full demo.',
+    check: 'Choose a statement period, send the sample request and approve it as the reviewer. Check the period on the statement that comes back.',
+  },
+  shadowops: {
+    flow: ['Show', 'Record', 'Draft', 'Review', 'Run'],
+    contribution: 'I built and tested a tool that learns a browser task from a demonstration. A person checks the proposed steps before letting the browser repeat them.',
+    decision: 'What if the browser cannot tell whether the last change went through?',
+    chapters: [
+      {
+        label: 'Example',
+        title: 'Start with one dispute.',
+        detail: 'I used a payment dispute as an example of a repeated task. In the local tool, someone shows the browser how to handle one case and ShadowOps records the steps.',
+      },
+      {
+        label: 'Approval',
+        title: 'Read the plan before it runs.',
+        detail: 'AI turns the recording into a proposed sequence. I made approval a separate step so a person can inspect what the browser is about to do.',
+      },
+      {
+        label: 'Recovery',
+        title: 'A second attempt could repeat a change.',
+        detail: 'When the outcome is uncertain, the local workflow stops. The reviewer can check the record before deciding whether another attempt makes sense.',
+      },
+    ],
+    scope: 'The public demo uses fictional records. Recording a task, approving it and replaying it with Playwright are features of the local version.',
+    check: 'Open the public demo, review a sample dispute and ask the chat about the fictional transactions.',
+  },
   nar: {
     flow: ['Browse', 'Find', 'Choose', 'Save', 'Return'],
     contribution: 'For my final project at IT Brains Academy, I built a React storefront. I connected the catalogue, individual desserts and the basket so a customer could leave halfway through choosing and pick up later.',

@@ -39,6 +39,10 @@ export default function App() {
   const scenesReady = Number(heroReady) + Number(middleReady) + Number(closingReady);
 
   useEffect(() => {
+    if (!isLoading) window.dispatchEvent(new Event('portfolio:ready'));
+  }, [isLoading]);
+
+  useEffect(() => {
     const root = document.documentElement;
     root.dataset.experienceSection = activeSection.id;
 

@@ -1,0 +1,127 @@
+import { expect, test, type Page } from '@playwright/test';
+import { selectedWork, workPath } from '../../src/data/work';
+
+const viewer = (page: Page) => page.getByRole('dialog', { name: /image viewer/i });
+const ready = (page: Page) => expect(page.locator('.site')).toHaveAttribute('aria-busy', 'false', { timeout: 25000 });
+
+test('all six covers open the shared viewer, including single photographs with inactive arrows', async ({ page }) => {
+  test.setTimeout(90000);
+  for (const project of selectedWork) {
+    await page.goto(workPath(project));
+    const opener = page.locator('.cover > button');
+    await opener.click();
+    const dialog = viewer(page);
+    await expect(dialog).toBeVisible();
+    await expect(page.locator('.cover a[href^="/media/"]')).toHaveCount(0);
+    await expect.poll(() => dialog.locator('img').first().evaluate(e => (e as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    const single = !['nar','blaster'].includes(project.scene);
+    for (const name of ['Previous','Next']) {
+      const button = dialog.getByRole('button', { name, exact: true });
+      await expect(button).toBeVisible();
+      if (single) {
+        await expect(button).toBeDisabled();
+        await expect(button).toHaveCSS('cursor', 'not-allowed');
+      } else await expect(button).toBeEnabled();
+    }
+    await page.keyboard.press('ArrowRight');
+    await expect(dialog.locator('.media-lightbox__footer')).toContainText(single ? '01 / 01' : '02 / 03');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    await expect(page).toHaveURL(new RegExp(workPath(project) + '$'));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});
+
+test('Back closes a gallery before leaving the article and Forward restores its frame', async ({ page }) => {
+  await page.goto('/work/nar-patisserie/');
+  const opener = page.locator('.cover figcaption button');
+  await opener.click();
+  const dialog = viewer(page);
+  await dialog.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(dialog.locator('.media-lightbox__footer')).toContainText('02 / 03');
+  await page.goBack();
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+  await page.goForward();
+  await expect(dialog.locator('.media-lightbox__footer')).toContainText('02 / 03');
+  await page.reload();
+  await expect(dialog.locator('.media-lightbox__footer')).toContainText('02 / 03');
+  await dialog.getByRole('button', { name: 'Zoom in' }).click();
+  await expect(dialog.locator('output')).toHaveText('150%');
+  await dialog.getByRole('button', { name: 'Fit image' }).click();
+  await expect(dialog.locator('output')).toHaveText('100%');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(/\/work\/nar-patisserie\/$/);
+});
+
+test('browser and article navigation remember the selected work and active chapter', async ({ page }) => {
+  test.setTimeout(100000);
+  await page.goto('/#work');
+  await ready(page);
+  const work = page.locator('#work');
+  await work.getByRole('tab', { name: 'ShadowOps' }).click();
+  await work.getByRole('link', { name: 'Case study' }).click();
+  await expect(page).toHaveURL(/\/work\/shadowops\/$/);
+  await page.goBack();
+  await ready(page);
+  await expect(work).toBeInViewport();
+  await expect(work.getByRole('tab', { selected: true })).toHaveAccessibleName('ShadowOps');
+  await work.getByRole('link', { name: 'Try it here' }).click();
+  await expect(page).toHaveURL(/#shadowops$/);
+  await ready(page);
+  await expect(page.locator('#shadowops')).toBeInViewport();
+  await page.goBack();
+  await ready(page);
+  await expect(work).toBeInViewport();
+  await page.goForward();
+  await ready(page);
+  await expect(page.locator('#shadowops')).toBeInViewport();
+  await page.locator('#shadowops .lab__next').click();
+  await ready(page);
+  await page.locator('#nar .lab__head a').click();
+  await ready(page);
+  await expect(work.getByRole('tab', { selected: true })).toHaveAccessibleName('Nar Patisserie');
+  await work.getByRole('link', { name: 'Case study' }).click();
+  await page.locator('a[rel=next]').click();
+  await page.locator('header a[href$="#work"]').click();
+  await ready(page);
+  await expect(work.getByRole('tab', { selected: true })).toHaveAccessibleName('Trendyol Price Tracker');
+});
+
+test('the price explainer animates both directions and returns keyboard focus', async ({ page }) => {
+  await page.goto('/#trendyol');
+  await ready(page);
+  const toggle = page.locator('.signal-world__toggle');
+  const panel = page.locator('.signal-world__reveal');
+  await expect(toggle).toHaveAttribute('aria-expanded','false');
+  await expect(panel).toHaveCSS('height','0px');
+  await toggle.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded','true');
+  await expect.poll(() => panel.evaluate(e => e.clientHeight)).toBeGreaterThan(80);
+  await panel.getByRole('button').first().focus();
+  await page.keyboard.press('Escape');
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-expanded','false');
+  await expect(panel).toHaveCSS('height','0px');
+  expect(await panel.evaluate(e => getComputedStyle(e).transitionDuration)).not.toBe('0s');
+});
+
+test('details support Back, Forward and Escape without leaving the demo', async ({ page }) => {
+  await page.goto('/#abb');
+  await ready(page);
+  const opener = page.locator('#abb .project-build-trigger');
+  const dialog = page.locator('#abb-build-details');
+  await opener.click();
+  await expect(dialog).toBeVisible();
+  await page.goBack();
+  await expect(dialog).not.toBeVisible();
+  await expect(opener).toBeFocused();
+  await page.goForward();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).not.toBeVisible();
+  await expect(page).toHaveURL(/#abb$/);
+  await expect(page.locator('#abb')).toBeInViewport();
+});

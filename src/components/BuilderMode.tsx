@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type KeyboardEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useSound } from '../audio/SoundProvider';
 import { projectBuilds } from '../data/projectBuilds';
-import type { ProjectWorld } from '../types';
+import type { DemoId } from '../data/work';
 import './BuilderMode.css';
 
 export interface BuilderModeHudProps {
@@ -12,12 +12,15 @@ export interface BuilderModeHudProps {
 }
 
 export interface BuilderLayerPanelProps {
-  project: ProjectWorld;
+  project: { id: DemoId; title: string };
 }
 
 const sectionLabels: Record<string, string> = {
   top: 'Entry signal',
   work: 'Project index',
+  raceflow: 'RaceFlow · Simulation',
+  abb: 'ABB · Documents',
+  shadowops: 'ShadowOps · Review',
   nar: 'Nar · Interface',
   trendyol: 'Tracker · Automation',
   blaster: 'Blaster · Runtime',
@@ -50,7 +53,7 @@ export function BuilderModeHud({ enabled, onDisable, activeSection }: BuilderMod
   const { playSound } = useSound();
   const reduceMotion = useReducedMotion();
   const sectionKey = activeSection?.toLowerCase() ?? '';
-  const isProjectSection = sectionKey === 'nar' || sectionKey === 'trendyol' || sectionKey === 'blaster';
+  const isProjectSection = ['raceflow', 'abb', 'shadowops', 'nar', 'trendyol', 'blaster'].includes(sectionKey);
   const accent = isProjectSection
     ? sectionKey
     : 'system';
@@ -75,7 +78,7 @@ export function BuilderModeHud({ enabled, onDisable, activeSection }: BuilderMod
           </div>
           <div aria-live="polite" className="builder-hud__context">
             <span>{isProjectSection ? 'Inspecting' : 'Lens ready'}</span>
-            <strong>{isProjectSection ? getSectionLabel(activeSection) : 'Three project systems'}</strong>
+            <strong>{isProjectSection ? getSectionLabel(activeSection) : 'Six projects'}</strong>
           </div>
           <button
             aria-label="Turn off Builder mode"

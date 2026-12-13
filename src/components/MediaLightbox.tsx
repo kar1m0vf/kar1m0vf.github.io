@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { ProjectMedia } from '../types';
 import { setControlOverlayOpen } from '../utils/controlOverlay';
+import { rememberPosition } from '../utils/portfolioHistory';
 import { LightboxImage, type LightboxImageHandle } from './LightboxImage';
 
 interface MediaLightboxProps {
@@ -112,7 +113,7 @@ function ImageViewer({ activeIndex, media, onClose, onStep, onDisplayedChange, s
           return (
             <div aria-hidden={!current} className="media-lightbox__frame" data-current={current}
               data-photo-index={index} data-previous={index === display.previous} key={photo.src}>
-              <LightboxImage active={current} index={index} media={photo} onDisposed={handleDisposed}
+              <LightboxImage multiple={media.length > 1} active={current} index={index} media={photo} onDisposed={handleDisposed}
                 onFailed={handleFailed} onReady={handleReady} onStep={onStep} onZoomChange={setZoom}
                 ref={current ? imageRef : undefined} suppressClick={suppressClick} />
             </div>
@@ -122,13 +123,11 @@ function ImageViewer({ activeIndex, media, onClose, onStep, onDisplayedChange, s
       <div className="media-lightbox__footer">
         <span>{String(display.current + 1).padStart(2, '0')} / {String(media.length).padStart(2, '0')}</span>
         <strong aria-live="polite" aria-atomic="true">{shownMedia.caption}</strong>
-        {media.length > 1 ? (
-          <div>
-            <button onClick={() => onStep(-1)} type="button">Previous</button>
-            <button onClick={() => onStep(1)} type="button">Next</button>
-          </div>
-        ) : null}
-        <span className="sr-only" role="status">{failedIndex === activeIndex ? 'This image could not be loaded. Try another photo.' : ''}</span>
+        <div>
+          <button disabled={media.length < 2} onClick={() => onStep(-1)} type="button">Previous</button>
+          <button disabled={media.length < 2} onClick={() => onStep(1)} type="button">Next</button>
+        </div>
+        <span className="sr-only" role="status">{failedIndex === activeIndex ? 'This image could not be loaded.' : ''}</span>
       </div>
     </>
   );
@@ -140,6 +139,60 @@ export function MediaLightbox({ activeIndex, media, onChange, returnFocusRef }: 
   const suppressClickUntilRef = useRef(0);
   const [displayedIndex, setDisplayedIndex] = useState<number | null>(activeIndex);
   const isOpen = activeIndex !== null;
+  const reduced = useReducedMotion();
+  const id = media[0]?.src;
+  const closing = useRef(false);
+
+  // One history entry per viewer, regardless of how many frames are viewed.
+  // A back gesture closes the photo first. Forward restores the last frame.
+  useLayoutEffect(() => {
+    if (activeIndex === null || !id) return;
+    const state = history.state;
+    const current = state?.portfolioPhoto;
+    if (current?.id === id && current.index === activeIndex) return;
+    const next = { ...state, portfolioPhoto: { id, index: activeIndex } };
+    try {
+      if (current?.id === id) history.replaceState(next, '');
+      else {
+        if (document.querySelector('.site')) rememberPosition();
+        history.pushState({ ...history.state, portfolioPhoto: next.portfolioPhoto }, '');
+      }
+    } catch { /* Restricted browser history should not block the gallery. */ }
+  }, [activeIndex, id]);
+
+  useEffect(() => {
+    const resume = () => {
+      const photo = history.state?.portfolioPhoto;
+      if (photo && photo.id === id && media[photo.index]) onChange(photo.index);
+    };
+    if (!document.documentElement.dataset.siteLoading) resume();
+    const restore = (event: PopStateEvent) => {
+      const photo = event.state?.portfolioPhoto;
+      if (photo && photo.id === id && media[photo.index]) {
+        event.stopImmediatePropagation();
+        closing.current = false;
+        onChange(photo.index);
+      } else if (activeIndexRef.current !== null) {
+        event.stopImmediatePropagation();
+        closing.current = false;
+        onChange(null);
+      }
+    };
+    window.addEventListener('popstate', restore, true);
+    window.addEventListener('portfolio:ready', resume);
+    return () => {
+      window.removeEventListener('portfolio:ready', resume);
+      window.removeEventListener('popstate', restore, true);
+    };
+  }, [id, media, onChange]);
+
+  const close = useCallback(() => {
+    if (closing.current || activeIndexRef.current === null) return;
+    if (history.state?.portfolioPhoto?.id === id) {
+      closing.current = true;
+      history.back();
+    } else onChange(null);
+  }, [id, onChange]);
 
   useEffect(() => {
     activeIndexRef.current = activeIndex;
@@ -157,10 +210,10 @@ export function MediaLightbox({ activeIndex, media, onChange, returnFocusRef }: 
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
       const currentIndex = activeIndexRef.current;
       if (currentIndex === null) return;
-      if (event.key === 'Escape') onChange(null);
+      if (event.key === 'Escape') close();
       const image = dialog?.querySelector<HTMLElement>('.media-lightbox__frame[data-current="true"] .media-lightbox__image');
       const panning = image && image.dataset.zoom !== '1';
-      if (!panning && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+      if (media.length > 1 && !panning && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
         event.preventDefault();
         onChange((currentIndex + (event.key === 'ArrowLeft' ? -1 : 1) + media.length) % media.length);
       }
@@ -200,13 +253,14 @@ export function MediaLightbox({ activeIndex, media, onChange, returnFocusRef }: 
       });
       returnFocusRef.current?.focus({ preventScroll: true });
     };
-  }, [isOpen, media.length, onChange, returnFocusRef]);
+  }, [isOpen, media.length, onChange, returnFocusRef, close]);
 
   return createPortal(
     <AnimatePresence>
       {activeIndex !== null && media[activeIndex] ? (
         <motion.div
           animate={{ opacity: 1 }}
+          transition={{ duration: reduced ? 0 : .32, ease: [.25, .72, .2, 1] }}
           aria-label={`${media[displayedIndex ?? activeIndex]?.caption ?? media[activeIndex]?.caption ?? 'Project'} image viewer`}
           aria-modal="true"
           className="media-lightbox"
@@ -227,7 +281,7 @@ export function MediaLightbox({ activeIndex, media, onChange, returnFocusRef }: 
             const bounds = image?.getBoundingClientRect();
             if (bounds && event.clientX >= bounds.left && event.clientX <= bounds.right &&
                 event.clientY >= bounds.top && event.clientY <= bounds.bottom) return;
-            onChange(null);
+            close();
           }}
           ref={dialogRef}
           role="dialog"
@@ -235,9 +289,9 @@ export function MediaLightbox({ activeIndex, media, onChange, returnFocusRef }: 
           <ImageViewer
             activeIndex={activeIndex}
             media={media}
-            onClose={() => onChange(null)}
+            onClose={close}
             onDisplayedChange={setDisplayedIndex}
-            onStep={(direction) => onChange((activeIndex + direction + media.length) % media.length)}
+            onStep={(direction) => { if (media.length > 1) onChange((activeIndex + direction + media.length) % media.length); }}
             suppressClick={() => { suppressClickUntilRef.current = performance.now() + 350; }}
           />
         </motion.div>

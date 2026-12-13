@@ -1,0 +1,14 @@
+/* Article navigation keeps the outgoing page until its replacement is ready. */
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) { animation: portfolio-page-out .36s ease both; }
+  ::view-transition-new(root) { animation: portfolio-page-in .48s cubic-bezier(.18,.74,.22,1) both; }
+  @keyframes portfolio-page-out { to { opacity: 0; transform: translateY(-.65rem); } }
+  @keyframes portfolio-page-in { from { opacity: 0; transform: translateY(.75rem); } }
+  @supports not (view-transition-name: none) {
+    body > main:has(>article) { animation: portfolio-page-in .42s ease-out both; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; }
+}

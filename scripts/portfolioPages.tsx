@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { Plugin } from 'vite';
 import { LoaderIdentity } from '../src/components/LoaderIdentity';
 import { selectedWork, repositoryUrl, workPath, type Work } from '../src/data/work';
+import { projectWorlds } from '../src/data/projects';
+import type { ProjectMedia } from '../src/types';
 import { caseNotes } from '../src/data/caseNotes';
 
 const origin = 'https://kamilkerimov.com';
@@ -44,9 +46,27 @@ function RaceComparison() {
   );
 }
 
-function articlePage(work: Work, index: number, stylesheet: string) {
+function galleryFor(work: Work): readonly ProjectMedia[] {
+  const captures = projectWorlds.find(project => project.id === work.scene)?.media;
+  if (captures?.length) {
+    // The cover is the gameplay frame, while the game demo starts with its menu.
+    const first = captures.find(photo => photo.src === work.cover);
+    return first ? [first, ...captures.filter(photo => photo !== first)] : captures;
+  }
+  return [{
+    alt: work.alt, caption: work.title, width: 1400,
+    height: work.scene === 'raceflow' ? 890 : 875,
+    src: work.cover, srcSet: `${work.small} 680w, ${work.cover} 1400w`, avifSrcSet: '',
+  }];
+}
+
+function articlePage(work: Work, index: number, stylesheet: string, script: string) {
   const notes = caseNotes[work.slug];
   if (!notes) throw new Error(`No case study for ${work.slug}`);
+  const photos = galleryFor(work);
+  const cover = photos[0]!;
+  const allProjects = '/?project=' + encodeURIComponent(work.slug) + '#work';
+  const previous = selectedWork[(index + selectedWork.length - 1) % selectedWork.length]!;
   const next = selectedWork[(index + 1) % selectedWork.length]!;
   const title = `${work.title} — ${work.field} by ${name}`;
   const canonical = origin + workPath(work);
@@ -81,7 +101,7 @@ function articlePage(work: Work, index: number, stylesheet: string) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }} />
       </head>
       <body>
-        <header><a className="name" href="/">{name}</a><a href="/#work">All projects</a><a href="/#contact">Contact ↗</a></header>
+        <header><a className="name" href="/">{name}</a><a href={allProjects}>All projects</a><a href="/#contact">Contact ↗</a></header>
         <main>
           <article>
             <div className="intro">
@@ -95,10 +115,12 @@ function articlePage(work: Work, index: number, stylesheet: string) {
               </nav>
             </div>
             <figure className="cover">
-              <a href={work.cover}><img src={work.cover} srcSet={`${work.small} 680w, ${work.cover} 1400w`} sizes="(min-width: 1100px) 56vw, 92vw" alt={work.alt} /></a>
+              <button type="button" data-view-photo="" aria-haspopup="dialog" aria-label={'Open full view of ' + work.title} disabled>
+                <img src={cover.src} srcSet={cover.srcSet} sizes="(min-width: 1100px) 56vw, 92vw" alt={work.alt} width={cover.width} height={cover.height} />
+              </button>
               <figcaption>
                 {work.slug === 'baku-raceflow' ? <span>Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></span> : <span>{work.field}</span>}
-                <a href={work.cover}>Full size ↗</a>
+                <button type="button" data-view-photo="" aria-haspopup="dialog" disabled>Full size <span aria-hidden="true">⤢</span></button>
               </figcaption>
             </figure>
             <section className="reading">
@@ -116,9 +138,14 @@ function articlePage(work: Work, index: number, stylesheet: string) {
               </div>
             </section>
           </article>
-          <a href={workPath(next)} className="next"><span className="label">Next project</span><span>{next.title} ↗</span></a>
+          <div className="adjacent">
+            <a href={workPath(previous)} rel="prev" className="next"><span className="label">Previous project</span><span>← {previous.title}</span></a>
+            <a href={workPath(next)} rel="next" className="next"><span className="label">Next project</span><span>{next.title} →</span></a>
+          </div>
         </main>
-        <footer><a href="/#work">← All projects</a>{contact}</footer>
+        <footer><a href={allProjects}>← All projects</a>{contact}</footer>
+        <div id="reader-gallery" data-photos={JSON.stringify(photos)} />
+        <script type="module" src={script} />
       </body>
     </html>
   );
@@ -132,7 +159,7 @@ ${['/', ...selectedWork.map(workPath)].map(path => `  <url><loc>${origin}${path}
 }
 
 // Share the actual HTML between local development and GitHub Pages. Each article
-// is readable without downloading the WebGL bundle or starting a React app.
+// is readable without JavaScript. The standalone viewer shares no WebGL code.
 export function portfolioPages(): Plugin {
   return {
     name: 'portfolio-pages',
@@ -148,7 +175,7 @@ export function portfolioPages(): Plugin {
       return html.replace('<div id="root"></div>', initialPage);
     },
     configureServer(server) {
-      server.middlewares.use((req, res, next) => {
+      server.middlewares.use(async (req, res, next) => {
         const path = req.url?.split('?')[0];
         if (path === '/sitemap.xml') {
           res.setHeader('Content-Type', 'application/xml');
@@ -157,7 +184,10 @@ export function portfolioPages(): Plugin {
         const index = selectedWork.findIndex(work => workPath(work) === path);
         if (index < 0) return next();
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        res.end(articlePage(selectedWork[index]!, index, '/src/reader.css'));
+        try {
+          const page = articlePage(selectedWork[index]!, index, '/src/reader.css', '/src/reader.tsx');
+          res.end(await server.transformIndexHtml(path!, page));
+        } catch (error) { next(error); }
       });
     },
     generateBundle: {
@@ -165,8 +195,10 @@ export function portfolioPages(): Plugin {
       handler(_, bundle) {
         const css = Object.keys(bundle).find(key => /\/reader-[\w-]+\.css$/.test(key));
         if (!css) this.error('Missing reader stylesheet');
+        const script = Object.values(bundle).find(file => file.type === 'chunk' && file.isEntry && file.name === 'gallery');
+        if (!script) this.error('Missing reader gallery');
         selectedWork.forEach((work, index) => {
-          this.emitFile({ type: 'asset', fileName: workPath(work).slice(1) + 'index.html', source: articlePage(work, index, '/' + css) });
+          this.emitFile({ type: 'asset', fileName: workPath(work).slice(1) + 'index.html', source: articlePage(work, index, '/' + css, '/' + script.fileName) });
         });
         this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap() });
       },

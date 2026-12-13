@@ -1,0 +1,89 @@
+import { useId, useRef, useState } from 'react';
+import { useInView } from 'motion/react';
+import './RaceDemo.css';
+
+// Schematic paths. The dots illustrate directions, not measured passenger counts.
+const routes = [
+  'M346 149 L405 90 Q410 85 417 85 H483 Q495 85 495 73 V46',
+  'M346 149 H276 Q269 149 264 144 L241 121 Q236 116 229 116 H151 Q144 116 139 121 L79 181',
+];
+
+function RouteDiagram({ signs }: { signs: boolean }) {
+  const prefix = useId();
+  const diagram = useRef<SVGSVGElement>(null);
+  const visible = useInView(diagram);
+  const shore = 'M0 240 H186 Q232 240 292 205 L441 125 Q463 113 503 113 H560';
+
+  return (
+    <svg className="race-demo__diagram" viewBox="0 0 560 224" ref={diagram}
+      data-moving={visible} data-signs={signs} role="img"
+      aria-label={'Metro routing diagram. Sahil has four gates and Icherisheher has two. ' +
+        (signs ? 'Signs direct some spectators to Icherisheher.' : 'The nearest entrance is at Sahil.')}>
+      <defs>
+        <pattern id={prefix + 'streets'} width="101" height="70" patternUnits="userSpaceOnUse" patternTransform="rotate(-26)">
+          <path d="M0 0H101V70H0ZM0 29H101M44 0V70M68 29V70M22 0V29" stroke="#ffffff24" fill="none" />
+          <path d="M47 3h50v23H47zM3 32h38v34H3zM72 32h26v15H72z" fill="#ffffff08" />
+        </pattern>
+        <radialGradient id={prefix + 'light'}>
+          <stop stopColor="white" stopOpacity=".35" />
+          <stop offset="1" stopColor="white" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={prefix + 'metal'} x2=".28" y2="1">
+          <stop stopColor="#fff" />
+          <stop offset=".58" stopColor="#858585" />
+          <stop offset="1" stopColor="#eee" />
+        </linearGradient>
+      </defs>
+      <path d={shore + ' V0 H0Z'} fill={'url(#' + prefix + 'streets)'} />
+      <path d={shore} stroke="#ffffff66" fill="none" />
+      <path d={shore} transform="translate(0 6)" stroke="#ffffff35" fill="none" />
+      <g fill="none" strokeLinecap="round">
+        {routes.map((path, index) => (
+          <g key={path} className="race-demo__route" opacity={index && !signs ? .22 : 1}>
+            <path d={path} stroke="#050505" strokeWidth="10" />
+            <path d={path} stroke="#aaa" strokeWidth="2" />
+            <path className="race-demo__stream" d={path} stroke="white" strokeWidth="6"
+              opacity={index && !signs ? 0 : 1} strokeDasharray={signs ? '1 39' : '1 19'} />
+          </g>
+        ))}
+      </g>
+      {['Sahil', 'Icherisheher'].map((station, index) => (
+        <g key={station} transform={index ? 'translate(79 181)' : 'translate(495 46)'}>
+          <circle className="race-demo__light" r="68" fill={'url(#' + prefix + 'light)'} opacity={index && !signs ? 0 : 1} />
+          <circle r="25" stroke="#ffffff80" fill="none" />
+          <circle r="20" fill={'url(#' + prefix + 'metal)'} />
+          <text y="8" textAnchor="middle" fill="#090909" fontWeight="750">M</text>
+          <g transform={index ? 'translate(36 7)' : 'translate(-36 7)'} textAnchor={index ? 'start' : 'end'}>
+            <text fill="#fff">{station}</text>
+            <text className="race-demo__gates" y="-24" fill="#d1d1d1">{index ? '2' : '4'} gates</text>
+          </g>
+        </g>
+      ))}
+      <path d="M346 137l12 12-12 12-12-12z" fill="white" stroke="black" strokeWidth="3" />
+      <text x="372" y="188" fill="#fff">Race exit</text>
+    </svg>
+  );
+}
+
+export function RaceDemo() {
+  const [signs, setSigns] = useState(false);
+  const group = useId();
+
+  return (
+    <div className="race-demo">
+      <div role="radiogroup" aria-label="Direct spectators" className="race-demo__routes">
+        {['Nearest entrance', 'Fixed signs'].map((label, index) => (
+          <label key={label}>
+            <input type="radio" name={group} checked={signs === Boolean(index)} onChange={() => setSigns(Boolean(index))} />
+            <span>{label}</span>
+          </label>
+        ))}
+      </div>
+      <RouteDiagram signs={signs} />
+      <div className="race-demo__reading" aria-live="polite" aria-atomic="true">
+        <span key={String(signs)}>{signs ? '2.45' : '8.69'} <small>min</small></span>
+        <div>Regular passengers’ wait<small>Simulated 95th percentile, averaged across runs</small></div>
+      </div>
+    </div>
+  );
+}

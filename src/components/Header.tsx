@@ -6,16 +6,19 @@ import { ArrowIcon } from './Icons';
 const navigation = [
   { label: 'Work', href: '#work' },
   { label: 'About', href: '#journey' },
-  { label: 'Demos', href: '#nar' },
+  { label: 'Demos', href: '#raceflow' },
   { label: 'Contact', href: '#contact' },
 ] as const;
 
 const navigationBySection: Record<SiteSectionId, (typeof navigation)[number]['href'] | null> = {
   top: null,
   work: '#work',
-  nar: '#nar',
-  trendyol: '#nar',
-  blaster: '#nar',
+  raceflow: '#raceflow',
+  abb: '#raceflow',
+  shadowops: '#raceflow',
+  nar: '#raceflow',
+  trendyol: '#raceflow',
+  blaster: '#raceflow',
   journey: '#journey',
   contact: '#contact',
 };
@@ -88,9 +91,15 @@ export function Header({ activeSection }: { activeSection: SiteSectionId }) {
       }
     };
 
+    const close = () => setMenuOpen(false);
+    const desktop = matchMedia('(min-width: 901px)');
+    desktop.addEventListener('change', close);
+    window.addEventListener('popstate', close);
     if (main) main.inert = true;
     window.addEventListener('keydown', trapFocus);
     return () => {
+      desktop.removeEventListener('change', close);
+      window.removeEventListener('popstate', close);
       window.cancelAnimationFrame(focusFrame);
       window.removeEventListener('keydown', trapFocus);
       if (main) main.inert = previousInert;
@@ -100,7 +109,7 @@ export function Header({ activeSection }: { activeSection: SiteSectionId }) {
 
   return (
     <header className={`site-header${menuOpen ? ' is-open' : ''}`}>
-      <a aria-label="Kamil Kerimov — home" className="wordmark" href="#top">
+      <a aria-label="Kamil Kerimov — home" className="wordmark" href="#top" onClick={() => setMenuOpen(false)}>
         <ContrastText>Kamil Kerimov</ContrastText>
       </a>
       <button
@@ -136,7 +145,7 @@ export function Header({ activeSection }: { activeSection: SiteSectionId }) {
           </a>
         ))}
       </nav>
-      <a className="header-cta" href="#contact">
+      <a className="header-cta" href="#contact" onClick={() => setMenuOpen(false)}>
         <ContrastText>Let’s talk</ContrastText> <ArrowIcon />
       </a>
     </header>

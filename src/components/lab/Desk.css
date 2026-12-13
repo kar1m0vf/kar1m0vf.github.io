@@ -1,0 +1,121 @@
+.sample-desk {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+  align-items: center;
+  color: #f8f8f8;
+  text-align: left;
+  width: 100%;
+  gap: 4%;
+  font: 480 1rem/1.45 'Manrope Variable', sans-serif;
+}
+.sample-desk__figure {
+  width: 100%;
+  height: auto;
+  max-height: 18rem;
+  margin: auto;
+  background: radial-gradient(closest-side, #ffffff1a, transparent);
+}
+.sample-desk__label, .sample-desk__plan li::before {
+  font: .69rem/1.45 var(--instrument, monospace);
+  text-transform: uppercase;
+  letter-spacing: .075em;
+  color: #c4c4c4;
+}
+.sample-desk .sample-desk__title {
+  margin: .5rem 0 1rem;
+  font-size: clamp(1.42rem,5.25cqi,2.22rem);
+  font-weight: 510;
+  line-height: 1.1;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+  color: white;
+}
+.sample-desk .sample-desk__note {
+  color: #d4d4d4;
+  font-size: .95rem;
+  line-height: 1.5;
+  max-width: 34ch;
+  text-wrap: pretty;
+}
+.sample-desk__choice, .sample-desk__actions { display: flex; gap: .65rem; }
+/* The largest step sets the height, so approval and reset stay under the pointer. */
+.sample-desk__steps { display: grid; align-items: center; }
+.sample-desk__steps > div { grid-area: 1 / 1; min-width: 0; }
+.sample-desk__steps > div[inert], .sample-desk__actions button[inert] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.sample-desk__actions button:first-child { min-width: min(54%, 8.5rem); }
+.sample-desk__actions button span { display: block; }
+.sample-desk__actions { margin-top: 1.35rem; align-items: center; }
+.sample-desk__plan { counter-reset: stage; }
+.sample-desk__plan li {
+  counter-increment: stage;
+  border-bottom: 1px solid #fff3;
+  color: #ebebeb;
+  font-size: .9rem;
+  padding-block: .4rem;
+}
+.sample-desk__plan li::before { content: counter(stage,decimal-leading-zero); margin-right: 1rem; }
+.sample-desk .sample-desk__copy button {
+  cursor: pointer;
+  min-height: 44px;
+  padding: .5rem min(2.25cqi,.95rem);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #ffffff61;
+  color: #ccc;
+  font: 550 .89rem/1.2 'Manrope Variable', sans-serif;
+  letter-spacing: -.025em;
+}
+.sample-desk .sample-desk__choice button { flex: 1; padding-inline: .1rem; }
+.sample-desk .sample-desk__copy button:is([aria-pressed="true"], :hover) {
+  color: white;
+  border-color: white;
+  background-color: #ffffff0e;
+}
+.sample-desk .sample-desk__actions button:first-child {
+  background: #f1f1f1;
+  color: #0b0b0b;
+  padding-inline: 1.1rem;
+  border: 1px solid transparent;
+}
+.sample-desk .sample-desk__actions button:first-child:hover { background: #d2d2d2; }
+.sample-desk .sample-desk__copy button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+@container (max-width: 480px) {
+  .sample-desk__figure, .sample-desk__copy { grid-column: 1 / -1; }
+  .sample-desk__figure { height: min(44cqi, 9.25rem); }
+  .sample-desk__copy { margin: 0 auto; max-width: 22rem; width: 100%; }
+  .sample-desk .sample-desk__title { margin: .35rem 0 .75rem; }
+  .sample-desk__actions { margin-top: 1rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sample-desk .sample-desk__copy button {
+    transition: background-color .24s, border-color .24s, color .24s, opacity .26s, visibility .26s;
+  }
+  .sample-desk__steps > div {
+    transition: opacity .32s .1s, transform .44s .06s cubic-bezier(.22,1,.36,1), visibility .32s;
+  }
+  .sample-desk__steps > div[inert] {
+    transform: translateY(.4rem);
+    transition: opacity .15s, transform .24s, visibility .15s;
+  }
+  .sample-desk__actions button span, .sample-desk__period { animation: desk-copy .34s ease-out; }
+  .sample-desk__sheet, .sample-desk__iris, .sample-desk__pupil {
+    transition: transform .74s cubic-bezier(.19,1,.22,1);
+  }
+  .sample-desk__stamp { animation: desk-stamp .45s both; transform-origin: center; transform-box: fill-box; }
+  .sample-desk__scan { animation: desk-scan 1s ease-out both; }
+}
+@keyframes desk-copy { from { opacity: .35; transform: translateY(3px); } }
+@keyframes desk-scan {
+  from { opacity: 0; }
+  30%, 75% { opacity: .95; }
+  to { transform: translateY(177px); opacity: 0; }
+}
+@keyframes desk-stamp {
+  from { transform: rotate(-24deg) scale(1.65); opacity: 0; }
+  to { transform: rotate(0) scale(1); opacity: 1; }
+}

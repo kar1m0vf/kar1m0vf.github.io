@@ -1,18 +1,19 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useReducedMotion } from 'motion/react';
 import { useSound } from '../audio/SoundProvider';
 import { projectStories } from '../data/projectStories';
 import { selectedWork, workPath } from '../data/work';
-import type { ProjectWorld } from '../types';
+import type { DemoId } from '../data/work';
 import { isControlOverlayOpen, isSceneTransitionActive, setControlOverlayOpen } from '../utils/controlOverlay';
+import { rememberPosition } from '../utils/portfolioHistory';
 import { focusWithoutScrolling } from '../utils/sceneNavigation';
 import { ArrowIcon, CloseIcon } from './Icons';
 import { ProjectProcess } from './ProjectProcess';
 import { OverlayScrollArea } from './OverlayScrollArea';
 import './ProjectBuildDetails.css';
 
-export function ProjectBuildDetails({ project }: { project: ProjectWorld }) {
+export function ProjectBuildDetails({ project }: { project: { id: DemoId; title: string; index: string; stack: readonly string[] } }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeTimerRef = useRef<number | undefined>(undefined);
@@ -35,25 +36,40 @@ export function ProjectBuildDetails({ project }: { project: ProjectWorld }) {
     };
   }, []);
 
-  const openDetails = () => {
+  const openDetails = (restore = false) => {
     const dialog = dialogRef.current;
+    if (restore && dialog?.open && dialog.dataset.state === 'closing') {
+      window.clearTimeout(closeTimerRef.current);
+      dialog.dataset.state = 'open';
+      return;
+    }
     if (!dialog || dialog.open || isControlOverlayOpen() || isSceneTransitionActive()
       || document.querySelector('dialog[open], [aria-modal="true"]')) return;
     window.clearTimeout(closeTimerRef.current);
     outsidePointerRef.current = false;
     dialog.dataset.state = 'open';
     dialog.showModal();
+    if (!restore) {
+      try {
+        rememberPosition();
+        history.pushState({ ...history.state, portfolioDetails: project.id }, '');
+      } catch { /* The controls still work when history is restricted. */ }
+    }
     const body = dialog.querySelector<HTMLElement>('.project-build__body');
     if (body) body.scrollTop = 0;
     setControlOverlayOpen(true);
     setIsOpen(true);
     dialog.querySelector<HTMLElement>('.project-build__intro h2')?.focus({ preventScroll: true });
-    playSound('open');
+    if (!restore) playSound('open');
   };
 
   const closeDetails = () => {
     const dialog = dialogRef.current;
     if (!dialog?.open || dialog.dataset.state === 'closing') return;
+    if (history.state?.portfolioDetails === project.id) {
+      history.back();
+      return;
+    }
     playSound('close');
     const surface = dialog.querySelector<HTMLElement>('.project-build__surface');
     if (surface) {
@@ -69,6 +85,27 @@ export function ProjectBuildDetails({ project }: { project: ProjectWorld }) {
       closeTimerRef.current = window.setTimeout(() => dialog.close(), 320);
     }
   };
+
+  // Back closes this overlay without navigating away from the underlying demo.
+  const restoreDetails = useEffectEvent((event?: PopStateEvent) => {
+    if (history.state?.portfolioDetails === project.id) {
+      event?.stopImmediatePropagation();
+      openDetails(true);
+    } else if (dialogRef.current?.dataset.state === 'open' && dialogRef.current.open) {
+      event?.stopImmediatePropagation();
+      closeDetails();
+    }
+  });
+  useEffect(() => {
+    const resume = () => restoreDetails();
+    const navigate = (event: PopStateEvent) => restoreDetails(event);
+    window.addEventListener('popstate', navigate, true);
+    window.addEventListener('portfolio:ready', resume);
+    return () => {
+      window.removeEventListener('popstate', navigate, true);
+      window.removeEventListener('portfolio:ready', resume);
+    };
+  }, []);
 
   const handleClose = () => {
     if (dialogRef.current?.open) return;
@@ -97,13 +134,13 @@ export function ProjectBuildDetails({ project }: { project: ProjectWorld }) {
   return (
     <>
       <button aria-controls={dialogId} aria-expanded={isOpen} aria-haspopup="dialog"
-        className="project-build-trigger" onClick={openDetails}
+        className="project-build-trigger" onClick={() => openDetails()}
         ref={triggerRef} type="button">
         <span>See how I built it</span><ArrowIcon />
       </button>
       {createPortal(
         <dialog aria-labelledby={`${dialogId}-title`} aria-describedby={`${dialogId}-project`}
-          className="project-build" data-project-theme={project.theme} id={dialogId} ref={dialogRef}
+          className="project-build" data-project-theme={project.id} id={dialogId} ref={dialogRef}
           onCancel={(event) => { event.preventDefault(); closeDetails(); }}
           onClose={handleClose} onKeyDown={trapFocus}
           onPointerDown={(event) => { outsidePointerRef.current = event.target === event.currentTarget; }}

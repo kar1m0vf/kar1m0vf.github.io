@@ -8,6 +8,7 @@ export interface LightboxImageHandle {
 }
 
 interface LightboxImageProps {
+  multiple: boolean;
   active: boolean;
   index: number;
   media: ProjectMedia;
@@ -20,13 +21,13 @@ interface LightboxImageProps {
 }
 
 export const LightboxImage = forwardRef<LightboxImageHandle, LightboxImageProps>(function LightboxImage({
-  active, index, media, onDisposed, onFailed, onReady, onStep, onZoomChange, suppressClick,
+  active, multiple, index, media, onDisposed, onFailed, onReady, onStep, onZoomChange, suppressClick,
 }, ref) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const captureRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ pointer: number; x: number; y: number; left: number; top: number } | null>(null);
   const gestureRef = useRef<{ pointer: number; x: number; y: number; fitted: boolean; moved: boolean } | null>(null);
-  const anchorRef = useRef<{ x: number; y: number } | null>(null);
+  const anchorRef = useRef<{ x: number; y: number; rect?: DOMRect } | null>(null);
   const decodeVersionRef = useRef(0);
   const readyRef = useRef(false);
   const wasActiveRef = useRef(active);
@@ -58,6 +59,18 @@ export const LightboxImage = forwardRef<LightboxImageHandle, LightboxImageProps>
     viewport.scrollLeft = anchor.x * imageWidth + Math.max(0, (size.width - imageWidth) / 2) - size.width / 2;
     viewport.scrollTop = anchor.y * imageHeight + Math.max(0, (size.height - imageHeight) / 2) - size.height / 2;
     anchorRef.current = null;
+    // Animate the pixels, not the scrollable dimensions. Native panning and the
+    // zoom anchor are already in their final positions throughout the transition.
+    const capture = captureRef.current;
+    if (!capture || !anchor.rect || typeof capture.animate !== 'function') return;
+    capture.getAnimations().forEach(animation => animation.cancel());
+    const next = capture.getBoundingClientRect();
+    if (!next.width) return;
+    const from = anchor.rect;
+    capture.animate([
+      { transform: `translate(${from.left - next.left}px,${from.top - next.top}px) scale(${from.width / next.width})` },
+      { transform: 'none' },
+    ], { duration: 280, easing: 'cubic-bezier(.22,1,.36,1)' });
   }, [imageWidth, imageHeight, size.width, size.height]);
 
   useLayoutEffect(() => {
@@ -114,6 +127,8 @@ export const LightboxImage = forwardRef<LightboxImageHandle, LightboxImageProps>
     const next = Math.max(1, Math.min(4, value));
     if (next === zoom || !viewport || !imageWidth || !imageHeight) return;
     anchorRef.current = {
+      ...(captureRef.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? { rect: captureRef.current.getBoundingClientRect() } : {}),
       x: (viewport.scrollLeft + size.width / 2 - Math.max(0, (size.width - imageWidth) / 2)) / imageWidth,
       y: (viewport.scrollTop + size.height / 2 - Math.max(0, (size.height - imageHeight) / 2)) / imageHeight,
     };
@@ -173,7 +188,7 @@ export const LightboxImage = forwardRef<LightboxImageHandle, LightboxImageProps>
     const dy = event.clientY - gesture.y;
     if (gesture.moved || Math.hypot(dx, dy) > 8) suppressClick();
     const threshold = Math.max(40, Math.min(80, size.width * .15));
-    const swiped = gesture.fitted && zoom === 1 && Math.abs(dx) >= threshold && Math.abs(dx) > Math.abs(dy) * 1.25;
+    const swiped = multiple && gesture.fitted && zoom === 1 && Math.abs(dx) >= threshold && Math.abs(dx) > Math.abs(dy) * 1.25;
     endPointer(event);
     if (swiped) onStep(dx < 0 ? 1 : -1);
   };
@@ -186,7 +201,9 @@ export const LightboxImage = forwardRef<LightboxImageHandle, LightboxImageProps>
 
   return (
     <div
-      aria-label={zoom === 1
+      aria-label={!multiple
+        ? (zoom === 1 ? 'Project image. Enlarge with the zoom controls to explore.' : 'Enlarged project image. Scroll or drag to explore.')
+        : zoom === 1
         ? 'Project image. Swipe left or right to change photos. Enlarge with the zoom controls to explore.'
         : 'Enlarged project image. Scroll or drag to explore. Use Previous and Next to change photos.'}
       className="media-lightbox__image"

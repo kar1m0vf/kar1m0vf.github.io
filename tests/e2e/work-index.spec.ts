@@ -99,7 +99,7 @@ test.describe('Static project pages', () => {
       await expect(page.getByRole('link', { name: /GitHub/ })).toHaveAttribute('href', repositoryUrl(project));
       const nextProject = selectedWork[(index + 1) % selectedWork.length]!;
       await expect(page.getByRole('link', { name: /Next project/i })).toHaveAttribute('href', workPath(nextProject));
-      await expect(page.locator('header a[href="/#work"]')).toBeVisible();
+      await expect(page.locator('header a[href="/?project=' + project.slug + '#work"]')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
     }
   });

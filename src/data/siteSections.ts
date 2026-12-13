@@ -1,6 +1,9 @@
 export type SiteSectionId =
   | 'top'
   | 'work'
+  | 'raceflow'
+  | 'abb'
+  | 'shadowops'
   | 'nar'
   | 'trendyol'
   | 'blaster'
@@ -41,7 +44,7 @@ export const siteSections = [
     href: '#work',
     id: 'work',
     index: '02',
-    keywords: ['work', 'portfolio', 'projects', 'raceflow', 'abb', 'shadowops'],
+    keywords: ['work', 'portfolio', 'projects'],
     label: 'Work',
     theme: 'blue',
   },
@@ -55,37 +58,64 @@ export const siteSections = [
     theme: 'blue',
   },
   {
-    control: { accent: 'nar', index: '04', label: 'Nar Patisserie' },
+    control: { accent: 'neutral', index: '04', label: 'Baku RaceFlow' },
+    href: '#raceflow',
+    id: 'raceflow',
+    index: '04',
+    keywords: ['raceflow', 'metro', 'simulation'],
+    label: 'RaceFlow',
+    theme: 'blue',
+  },
+  {
+    control: { accent: 'neutral', index: '05', label: 'ABB Digital Documents' },
+    href: '#abb',
+    id: 'abb',
+    index: '05',
+    keywords: ['abb', 'banking', 'documents'],
+    label: 'ABB',
+    theme: 'blue',
+  },
+  {
+    control: { accent: 'neutral', index: '06', label: 'ShadowOps' },
+    href: '#shadowops',
+    id: 'shadowops',
+    index: '06',
+    keywords: ['shadowops', 'automation', 'playwright'],
+    label: 'ShadowOps',
+    theme: 'blue',
+  },
+  {
+    control: { accent: 'nar', index: '07', label: 'Nar Patisserie' },
     href: '#nar',
     id: 'nar',
-    index: '04',
+    index: '07',
     keywords: ['frontend', 'react', 'storefront', 'interface'],
     label: 'Nar',
     theme: 'nar',
   },
   {
-    control: { accent: 'tracker', index: '05', label: 'Price Tracker' },
+    control: { accent: 'tracker', index: '08', label: 'Price Tracker' },
     href: '#trendyol',
     id: 'trendyol',
-    index: '05',
+    index: '08',
     keywords: ['python', 'automation', 'telegram', 'signal'],
     label: 'Trendyol',
     theme: 'trendyol',
   },
   {
-    control: { accent: 'blaster', index: '06', label: 'Blaster' },
+    control: { accent: 'blaster', index: '09', label: 'Blaster' },
     href: '#blaster',
     id: 'blaster',
-    index: '06',
+    index: '09',
     keywords: ['pygame', 'runtime', 'game', 'testing'],
     label: 'Blaster',
     theme: 'blaster',
   },
   {
-    control: { accent: 'neutral', index: '07', label: 'Contact' },
+    control: { accent: 'neutral', index: '10', label: 'Contact' },
     href: '#contact',
     id: 'contact',
-    index: '07',
+    index: '10',
     keywords: ['email', 'telegram', 'github', 'linkedin'],
     label: 'Contact',
     theme: 'blue',

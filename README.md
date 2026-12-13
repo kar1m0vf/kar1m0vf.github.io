@@ -42,8 +42,18 @@ npm run lhci
 - Rotate the layered K by dragging, tapping or pressing Enter. Reduced motion keeps the piece still. The opening and gallery have SVG and screenshot alternatives when WebGL is unavailable.
 - Select a project at `/#work` using its name, the arrow controls, keyboard or a horizontal swipe. The sculpture links to its case study. The original screenshots, implementation choices and links to source material are on the project pages.
 - Open `/#journey` to read about working with the team at Baku Design Academy, volunteering during race events, studying IT and life outside software. The old `/#method` deep link still works.
-- Try the three interactive demos on the homepage. Nar remembers a favourite, Trendyol evaluates a price alert with illustrative data, and Mini Blaster is a 15-second adaptation of the desktop game. These demos do not submit orders or send notifications.
+- Scroll through the glass and steel tunnel at `/#connections` or skip directly to the first demo. Six full-screen scenes follow in project order. **Next** advances through them and **All projects** returns to the selected work.
+- Open a case study cover or **Full size** to view images in the shared gallery. For a single image, **Previous** and **Next** stay visible and disabled. Browser Back closes the viewer first and Forward restores the last image. Returning from an article restores the previous chapter and project selection.
 - Open K Control with the floating K or Ctrl/Cmd+K to navigate, switch sound and enable Builder Mode. Escape dismisses the panel or pauses the game. Local storage preferences are optional.
+
+| Demo | Action |
+| --- | --- |
+| `/#raceflow` | Compare how two routes for 3,000 race fans affect simulated metro waits. |
+| `/#abb` | Request a statement, then review the period and approve or edit it. |
+| `/#shadowops` | Reject an automation or run it and check the record after an uncertain result. |
+| `/#nar` | Inspect a cake's ingredients and save a favourite. |
+| `/#trendyol` | Test a price alert during quiet hours with sample data. |
+| `/#blaster` | Play a 15-second round of Mini Blaster. |
 
 ## Loading and rendering
 
@@ -55,4 +65,6 @@ The six models share one scene and a small set of materials. Their geometry is i
 
 ## Local preview
 
-Run `npm run build` followed by `npm run preview -- --port 4182` and open `http://127.0.0.1:4182/`. The build produces a complete preview including article URLs and sitemap. The local review branch does not publish to GitHub Pages by itself.
+Run `npm run build` followed by `npm run preview -- --port 4182` and open [the local site](http://127.0.0.1:4182/). The build includes article URLs and the sitemap. The local review branch does not publish to GitHub Pages by itself.
+
+For the December 14, 2026 review, `main` remains at `5385f0e`. Commit `aba025e` preserves the monochrome gallery before the six-demo sequence. Rebuild after switching versions.

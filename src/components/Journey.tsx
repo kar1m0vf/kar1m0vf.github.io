@@ -1,5 +1,6 @@
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { ArrowIcon } from './Icons';
+import { rememberSelection, restoreSelection } from '../utils/portfolioHistory';
 import './JourneyStory.css';
 
 const moments = [
@@ -60,7 +61,17 @@ function BakuClock() {
 }
 
 export function Journey() {
-  const [active, setActive] = useState(0);
+  const readStory = () => moments[history.state?.portfolioStory] ? Number(history.state.portfolioStory) : 0;
+  const [active, setActive] = useState(readStory);
+  useEffect(() => {
+    const restore = () => setActive(readStory());
+    window.addEventListener(restoreSelection, restore);
+    return () => window.removeEventListener(restoreSelection, restore);
+  }, []);
+  const choose = (index: number) => {
+    rememberSelection({ portfolioStory: index });
+    setActive(index);
+  };
 
   const navigate = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const count = moments.length;
@@ -73,7 +84,7 @@ export function Journey() {
       default: return;
     }
     event.preventDefault();
-    setActive(next);
+    choose(next);
     document.getElementById(`journey-tab-${next}`)?.focus({ preventScroll: true });
   };
 
@@ -115,7 +126,7 @@ export function Journey() {
               aria-selected={index === active}
               id={`journey-tab-${index}`}
               key={label}
-              onClick={() => setActive(index)}
+              onClick={() => choose(index)}
               onKeyDown={(event) => navigate(event, index)}
               role="tab"
               tabIndex={index === active ? 0 : -1}
@@ -130,6 +141,7 @@ export function Journey() {
           {moments.map((moment, index) => (
             <div
               aria-labelledby={`journey-tab-${index}`}
+              aria-hidden={index !== active}
               inert={index !== active}
               id={`journey-story-${index}`}
               key={moment.label}

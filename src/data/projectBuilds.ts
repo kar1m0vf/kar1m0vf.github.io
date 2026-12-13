@@ -1,7 +1,171 @@
-import type { ProjectBuildStory, ProjectTheme } from '../types';
+import type { ProjectBuildStory } from '../types';
+import type { DemoId } from './work';
+
+const raceReport = {
+  label: 'Read the experiment report (RU)',
+  href: 'https://github.com/kar1m0vf/baku-raceflow/blob/main/reports/lw10.md',
+};
+const abbDemo = {
+  label: 'Explore the prototype',
+  href: 'https://github.com/kar1m0vf/abb-digital-documents-demo',
+};
+const shadowNotes = {
+  label: 'Read the implementation notes',
+  href: 'https://github.com/kar1m0vf/shadowops/blob/main/docs/PRODUCT_FOUNDATION.md',
+};
 
 // Builder-only notes describe verified public implementation and tooling.
-export const projectBuilds: Record<ProjectTheme, ProjectBuildStory> = {
+export const projectBuilds: Record<DemoId, ProjectBuildStory> = {
+  raceflow: {
+    title: 'What happens to the regular metro queue after a race?',
+    layers: [
+      {
+        name: 'Demand',
+        label: 'Arrivals · Walking time',
+        detail: 'The model follows 3,000 spectators from the circuit to the metro. Regular passengers join the same station queues.',
+        points: [
+          'Baku station data gives daily totals.',
+          'Minute-by-minute arrivals are hypothetical.',
+          'Studies in Boston and Beijing informed the traffic and gate timing assumptions.',
+        ],
+        proof: 'The report distinguishes the two passenger groups when measuring waiting time.',
+        stack: [
+          { name: 'Python', purpose: 'Model arrivals and walking times.' },
+          { name: 'SimPy', purpose: 'Run the sequence of events for each passenger.' },
+        ],
+        source: raceReport,
+      },
+      {
+        name: 'Routing',
+        label: 'Signs · Stations · Gates',
+        detail: 'The experiments vary the advice spectators receive and the number of turnstiles available at each station.',
+        points: [
+          'Nearest entrance directs spectators to Sahil.',
+          'Fixed signs send some spectators to Icherisheher.',
+          'Changing the split of six gates tests capacity at each station.',
+        ],
+        proof: 'The experiment compares 27 combinations of routing and gate capacity.',
+        stack: [
+          { name: 'Python', purpose: 'Compare routing plans across gate configurations.' },
+          { name: 'SimPy', purpose: 'Simulate passenger queues at the turnstiles.' },
+        ],
+        source: raceReport,
+      },
+      {
+        name: 'Results',
+        label: 'Regular passengers · 95th percentile',
+        detail: 'Each run gives a wait time that 95% of regular passengers stayed within. The comparison uses the mean of those values across runs.',
+        points: [
+          'Four gates at Sahil and two at Icherisheher stay open in both examples.',
+          'The nearest entrance plan gives 8.69 minutes.',
+          'Fixed signs bring that figure to 2.45 minutes in the model.',
+        ],
+        proof: 'With signs, the four and two split also outperformed an even split for regular passengers.',
+        stack: [{ name: 'Python', purpose: 'Analyse the simulated waits by passenger group.' }],
+        source: raceReport,
+      },
+    ],
+  },
+  abb: {
+    title: 'One statement request across two interfaces.',
+    layers: [
+      {
+        name: 'Request',
+        label: 'Accounts · Language · Currency',
+        detail: 'The seven-step customer flow in Azerbaijani supports multiple accounts in a single request.',
+        points: [
+          'Each account can use its own language and currency.',
+          'Earlier selections survive a return to a previous step.',
+          'The academy prototype uses sample accounts and simulated payments.',
+        ],
+        proof: 'Select two accounts, set different options and revisit the previous step to check both selections.',
+        stack: [
+          { name: 'Figma', purpose: 'Design the request interface.' },
+          { name: 'JavaScript', purpose: 'Keep track of choices for each account.' },
+        ],
+        source: {
+          label: 'See the sample accounts',
+          href: 'https://github.com/kar1m0vf/abb-digital-documents-demo/blob/main/DEMO_DATA.md',
+        },
+      },
+      {
+        name: 'Preview',
+        label: 'Selection · Dates · PDF',
+        detail: 'The preview and the downloaded statement both use the choices made in the form.',
+        points: [
+          'The customer specifies the period covered by the statement.',
+          'The preview shows that date range.',
+          'The PDF uses the same account selection and dates.',
+        ],
+        proof: 'Change the period in the full prototype and compare the preview with the PDF.',
+        stack: [{ name: 'JavaScript', purpose: 'Supply the selected statement details to both views.' }],
+        source: abbDemo,
+      },
+      {
+        name: 'Review',
+        label: 'Reviewer · Status · History',
+        detail: 'The team could run the English review desk and the customer interface in separate tabs to follow the same request.',
+        points: [
+          'The reviewer updates the status of a submitted request.',
+          'Customer order history reflects the decision.',
+          'The public prototype runs in the browser.',
+        ],
+        proof: 'Update a request at the review desk and check its status in the customer tab.',
+        stack: [
+          { name: 'JavaScript', purpose: 'Show the request status in both interfaces.' },
+          { name: 'Spring Boot', purpose: 'An existing project adapted for the optional local backend.' },
+        ],
+        source: abbDemo,
+      },
+    ],
+  },
+  shadowops: {
+    title: 'A browser workflow that waits for approval.',
+    layers: [
+      {
+        name: 'Record',
+        label: 'Example · Browser actions',
+        detail: 'The local version records a task as someone demonstrates it in the browser. A payment dispute provides a concrete example.',
+        points: [
+          'A person shows how to review a dispute.',
+          'The recording supplies the steps for a proposed workflow.',
+          'The public example uses fictional transactions.',
+        ],
+        proof: 'The public demo lets visitors inspect a dispute and ask about sample records in chat.',
+        stack: [{ name: 'Browser recording', purpose: 'Capture the demonstrated steps in the local version.' }],
+        source: {
+          label: 'Inspect the project',
+          href: 'https://github.com/kar1m0vf/shadowops',
+        },
+      },
+      {
+        name: 'Review',
+        label: 'Draft · Inspection · Approval',
+        detail: 'AI proposes a repeatable sequence based on the recording. The reviewer can inspect what each step would do before authorising a run.',
+        points: [
+          'A demonstration supplies the input to the draft.',
+          'The reviewer sees the proposed actions.',
+          'Execution requires a separate approval in the local tool.',
+        ],
+        proof: 'The implementation notes describe the boundary between preparing a plan and running it.',
+        stack: [{ name: 'AI', purpose: 'Turn the recorded example into a proposed sequence.' }],
+        source: shadowNotes,
+      },
+      {
+        name: 'Replay',
+        label: 'Execution · Uncertain outcomes',
+        detail: 'Repeating an action after an unclear result could apply the same change twice. The local workflow pauses for a person to check what happened.',
+        points: [
+          'Playwright replays approved steps locally.',
+          'An uncertain outcome stops the run.',
+          'The reviewer checks the affected record before retrying.',
+        ],
+        proof: 'The recovery path leaves the retry decision to the reviewer.',
+        stack: [{ name: 'Playwright', purpose: 'Replay the approved workflow in a browser.' }],
+        source: shadowNotes,
+      },
+    ],
+  },
   nar: {
     title: 'A shopping intent that survives the route.',
     layers: [

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { beginEntryHandoff, finishEntryHandoff } from '../utils/entryHandoff';
+import { savedPlace } from '../utils/portfolioHistory';
 import { jumpToScene } from '../utils/sceneNavigation';
 import { GalleryPreloads } from './ProjectVisuals';
 import { loadMiniBlasterAssets } from './blaster/assets';
@@ -71,6 +72,12 @@ export function SiteLoader({ scenesReady, onComplete }: SiteLoaderProps) {
     // Resolve a deep link while the loader is still opaque, not after revealing Hero.
     let id = 'top';
     try { id = decodeURIComponent(location.hash.slice(1)) || 'top'; } catch { /* Use Start. */ }
+    const place = savedPlace();
+    const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    if (place && (navigation?.type === 'back_forward' || history.state?.portfolioPhoto || history.state?.portfolioDetails)) {
+      jumpToScene(place);
+      return;
+    }
     const destination = document.getElementById(id);
     if (destination) jumpToScene({ element: destination });
     if (id === 'top' && !reduceMotion && threadRef.current) {

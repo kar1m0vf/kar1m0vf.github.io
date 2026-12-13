@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { controlOverlayEvent } from '../utils/controlOverlay';
 import { destinationTop, focusScene, jumpToScene, sceneNavigationEvent, type SceneDestination } from '../utils/sceneNavigation';
+import { rememberPosition, restoreSelection, savedPlace } from '../utils/portfolioHistory';
+import { selectedWork } from '../data/work';
 import './SceneNavigation.css';
 
 const fadeDuration = 380;
@@ -23,6 +25,13 @@ export function SceneNavigation() {
     let previousInert = false;
     let watchdog = 0;
     let visitId = 0;
+    const search = new URLSearchParams(location.search);
+    const fromArticle = search.get('project');
+    if (fromArticle && selectedWork.some(work => work.slug === fromArticle)) {
+      search.delete('project');
+      const url = location.pathname + (search.size ? '?' + search : '') + location.hash;
+      history.replaceState({ ...history.state, portfolioWork: fromArticle }, '', url);
+    }
     const animations = new Set<Animation>();
     const timers = new Set<number>();
     const paintWaits = new Set<() => void>();
@@ -67,7 +76,7 @@ export function SceneNavigation() {
         paintWaits.delete(complete);
         resolve();
       };
-      const timeout = later(complete, 96);
+      const timeout = later(complete, 180);
       paintWaits.add(complete);
       // Let React, scroll-linked styles, and the canvas paint the new position
       // before uncovering it. The timeout also handles background tabs.
@@ -96,10 +105,16 @@ export function SceneNavigation() {
       const commit = () => {
         if (committed) return;
         if (pending) { destination = pending; pending = null; }
-        if (destination.history !== 'none' && destination.hash && location.hash !== destination.hash) {
-          history.replaceState({ ...history.state, portfolioScroll: window.scrollY }, '');
-          history.pushState(null, '', destination.hash);
+        if (destination.history !== 'none' && destination.hash) {
+          if (location.hash !== destination.hash || Math.abs(destinationTop(destination) - scrollY) > 2) {
+            rememberPosition();
+            history.pushState({
+              portfolioWork: destination.work ?? history.state?.portfolioWork,
+              portfolioStory: history.state?.portfolioStory,
+            }, '', destination.hash);
+          }
         }
+        window.dispatchEvent(new Event(restoreSelection));
         jumpToScene(destination);
         committed = true;
       };
@@ -152,20 +167,34 @@ export function SceneNavigation() {
       const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
       if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
       const url = new URL(link.href, location.href);
-      if (url.origin !== location.origin || url.pathname !== location.pathname || url.search !== location.search || !url.hash) return;
+      if (url.origin !== location.origin) return;
+      if (url.pathname.startsWith('/work/')) {
+        rememberPosition();
+        return;
+      }
+      if (url.pathname !== location.pathname || url.search !== location.search || !url.hash) return;
       let id: string;
       try { id = decodeURIComponent(url.hash.slice(1)); } catch { return; }
       const element = document.getElementById(id);
       if (!element) return;
       event.preventDefault();
-      void visit({ element, hash: url.hash, immediate: link.classList.contains('skip-link') });
+      void visit({ element, hash: url.hash, ...(link.dataset.work ? { work: link.dataset.work } : {}), immediate: link.classList.contains('skip-link') });
     };
     const onPopState = (event: PopStateEvent) => {
+      if (event.state?.portfolioPhoto || event.state?.portfolioDetails) return;
+      // Dialog history is handled by the viewer. The chapter underneath may
+      // have changed height while it was open (for example on rotation).
+      if (document.querySelector('.project-build[open][data-state="open"], body.k-control-open .media-lightbox')) return;
+      document.querySelector('#k-control-dialog[open]')?.dispatchEvent(new Event('cancel', { cancelable: true }));
+      const place = savedPlace();
+      if (place) {
+        void visit({ ...place, history: 'none' });
+        return;
+      }
       let id = 'top';
       try { id = decodeURIComponent(location.hash.slice(1)) || 'top'; } catch { /* Fall back to Start. */ }
       const element = document.getElementById(id);
-      if (element) void visit({ element, history: 'none',
-        ...(typeof event.state?.portfolioScroll === 'number' ? { top: event.state.portfolioScroll } : {}) });
+      if (element) void visit({ element, history: 'none' });
     };
     document.addEventListener('click', onClick);
     window.addEventListener(sceneNavigationEvent, onRequest);

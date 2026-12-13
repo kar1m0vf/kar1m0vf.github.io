@@ -52,6 +52,7 @@ describe('chapter transition continuity', () => {
       },
     });
     vi.stubGlobal('window', browser);
+    vi.stubGlobal('location', new URL('https://kamilkerimov.com/'));
     vi.stubGlobal('innerHeight', 800);
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
     vi.stubGlobal('document', Object.assign(new EventTarget(), {

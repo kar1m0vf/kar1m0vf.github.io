@@ -10,7 +10,7 @@ interface ResponsiveImageProps {
 export function ResponsiveImage({ className, eager = false, media, sizes }: ResponsiveImageProps) {
   return (
     <picture>
-      <source srcSet={media.avifSrcSet} sizes={sizes} type="image/avif" />
+      {media.avifSrcSet && <source srcSet={media.avifSrcSet} sizes={sizes} type="image/avif" />}
       <source srcSet={media.srcSet} sizes={sizes} type="image/webp" />
       <img
         alt={media.alt}

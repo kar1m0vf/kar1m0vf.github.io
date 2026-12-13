@@ -5,6 +5,7 @@ export const sceneFrameEvent = 'portfolio:scene-frame';
 export interface SceneDestination {
   element: HTMLElement;
   hash?: string;
+  work?: string;
   progress?: number;
   top?: number;
   focusSelector?: string;

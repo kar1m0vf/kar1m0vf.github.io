@@ -42,7 +42,7 @@ test.describe('Kamil Kerimov portfolio', () => {
     const menuButton = page.getByRole('button', { name: 'Open navigation' });
     if (await menuButton.isVisible()) await menuButton.click();
     const primaryNav = page.getByRole('navigation', { name: 'Primary navigation' });
-    await expect(primaryNav.getByRole('link', { name: 'Demos', exact: true })).toHaveAttribute('href', '#nar');
+    await expect(primaryNav.getByRole('link', { name: 'Demos', exact: true })).toHaveAttribute('href', '#raceflow');
     await primaryNav.getByRole('link', { name: 'About', exact: true }).click();
     await expect(page).toHaveURL(/#journey$/);
     const journey = page.locator('#journey');

@@ -35,8 +35,8 @@ export function Contact({ onReady }: { onReady?: () => void }) {
     <footer className="closing-story" id="contact" ref={root}>
       <motion.div className="closing-story__sculpture" aria-hidden="true" style={{ opacity: reduced ? 1 : sculptureOpacity }}><ThreadSculpture framing="closing" onReady={onReady} progress={progress} reduced={reduced} /></motion.div>
       <div className="section-shell closing-story__inner">
-        <p className="story-label">The next chapter</p>
-        <h2>What could<br />we <em>make next?</em></h2>
+        <p className="story-label">Contact　/　Baku</p>
+        <h2>Let’s work<br /><em>together.</em></h2>
         <p className="closing-story__invitation">Building a React product or automating work with Python?<br />Tell me what your team is working on.</p>
         <div className="closing-story__actions">
           <a aria-label="Email Kamil Kerimov" className="closing-story__primary" href={`mailto:${CONTACT_EMAIL}`}>Let’s talk<ArrowIcon /></a>

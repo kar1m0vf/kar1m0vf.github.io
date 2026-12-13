@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import type { PriceObservatoryConfig, TrackerHandoffState, TrackerSignalResult } from '../types';
 import { useSound } from '../audio/SoundProvider';
@@ -37,6 +37,20 @@ export function PriceObservatory({
   const [selectedGate, setSelectedGate] = useState(0);
   const [running, setRunning] = useState(false);
   const [completedCheck, setCompletedCheck] = useState<CompletedCheck | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const detailsId = useId();
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const detailsRef = useRef<HTMLDivElement>(null);
+  const showDetails = useCallback(() => {
+    const panel = detailsRef.current;
+    const toggle = toggleRef.current;
+    if (!expanded || !panel || !toggle) return;
+    const { top, bottom } = toggle.getBoundingClientRect();
+    // Follow the disclosure only while the visitor is still at the trigger.
+    if (top < 0 || bottom > innerHeight + 1 || panel.getBoundingClientRect().bottom <= innerHeight - 20) return;
+    panel.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'instant' : 'smooth' });
+  }, [expanded, reduceMotion]);
+  useLayoutEffect(() => { if (reduceMotion) showDetails(); }, [reduceMotion, showDetails]);
   const rangeStyle = (value: number): CSSProperties & { '--range-progress': string } => ({
     '--range-progress': `${(value - config.simulation.min) / (config.simulation.max - config.simulation.min) * 100}%`,
   });
@@ -99,7 +113,7 @@ export function PriceObservatory({
         : completedCheck.outcome === 'held'
           ? { key: 'held', title: 'Quiet hours are on.', reason: 'The price matches. Your alert would wait until 07:00.' }
           : { key: 'released', title: 'Your price is here.', reason: 'The price matches. You would receive an alert in Telegram.' }
-      : { key: 'idle', title: 'Waiting for your check.', reason: 'Set the price and target, then press Check price.' };
+      : { key: 'idle', title: 'Waiting for your check.', reason: 'Change either price to test the alert.' };
 
   const checkStepStatus = (index: number) => {
     if (checkStatus === 'idle' || index > stepIndex) return 'pending';
@@ -142,48 +156,42 @@ export function PriceObservatory({
     <div className={`signal-world${running ? ' is-running' : ''}`} data-handoff={handoffStatus}
       data-outcome={completedCheck?.outcome ?? checkStatus} data-check-status={checkStatus} data-signal-position={position}>
       <div className="signal-world__constellation">
-        <div className="signal-world__observation">
-          <label className="signal-world__price-control">
-            <span>Current price</span>
-            <output>{formatPrice(currentPrice)}</output>
-            <span className="signal-world__range" style={rangeStyle(currentPrice)}>
-              <input aria-label="Illustrative current price" disabled={running}
-                max={config.simulation.max} min={config.simulation.min} step={config.simulation.step}
-                type="range" value={currentPrice} onChange={(event) => {
-                  setCurrentPrice(Number(event.currentTarget.value)); resetSignal(); setSelectedGate(1);
-                }} />
-            </span>
-            <span className="signal-world__range-limits" aria-hidden="true">
-              <span>{formatPrice(config.simulation.min)}</span><span>{formatPrice(config.simulation.max)}</span>
-            </span>
-          </label>
-          <PriceHistoryChart currentPrice={currentPrice} targetPrice={targetPrice}
-            previousPrice={config.simulation.previousPrice} min={config.simulation.min} max={config.simulation.max} />
-        </div>
-
-        <div className="signal-world__rule-island">
-          <label className="signal-world__target price-target-control">
-            <span>Your target <strong>{formatPrice(targetPrice)}</strong></span>
-            <span className="signal-world__range" style={rangeStyle(targetPrice)}>
-              <input aria-label="Your target price" disabled={running} max={config.simulation.max}
-                min={config.simulation.min} step={config.simulation.step} type="range" value={targetPrice}
-                onChange={(event) => { setTargetPrice(Number(event.currentTarget.value)); resetSignal(); setSelectedGate(1); }} />
-            </span>
-            <span className="signal-world__range-limits" aria-hidden="true">
-              <span>{formatPrice(config.simulation.min)}</span><span>{formatPrice(config.simulation.max)}</span>
-            </span>
-          </label>
-          <button aria-pressed={quietHours} className="signal-world__quiet" disabled={running} type="button"
-            onClick={() => { playSound('select'); setQuietHours((enabled) => !enabled); resetSignal(); setSelectedGate(2); }}>
-            <span>Quiet hours</span>
-            <strong>{quietHours ? '23:00—07:00 · ON' : 'OFF'}</strong>
-            <i aria-hidden="true" />
+        <PriceHistoryChart currentPrice={currentPrice} targetPrice={targetPrice}
+          previousPrice={config.simulation.previousPrice} min={config.simulation.min} max={config.simulation.max} />
+        <label className="signal-world__price-control">
+          <span>Current price</span>
+          <span className="signal-world__amount">{formatPrice(currentPrice)}</span>
+          <span className="signal-world__range" style={rangeStyle(currentPrice)}>
+            <input aria-label="Illustrative current price" aria-valuetext={formatPrice(currentPrice)} disabled={running}
+              max={config.simulation.max} min={config.simulation.min} step={config.simulation.step}
+              type="range" value={currentPrice} onChange={(event) => {
+                setCurrentPrice(Number(event.currentTarget.value)); resetSignal(); setSelectedGate(1);
+              }} />
+          </span>
+        </label>
+        <label className="signal-world__target price-target-control">
+          <span>Your target</span>
+          <span className="signal-world__amount">{formatPrice(targetPrice)}</span>
+          <span className="signal-world__range" style={rangeStyle(targetPrice)}>
+            <input aria-label="Your target price" aria-valuetext={formatPrice(targetPrice)} disabled={running} max={config.simulation.max}
+              min={config.simulation.min} step={config.simulation.step} type="range" value={targetPrice}
+              onChange={(event) => { setTargetPrice(Number(event.currentTarget.value)); resetSignal(); setSelectedGate(1); }} />
+          </span>
+        </label>
+        <button aria-pressed={quietHours} className="signal-world__quiet" disabled={running} type="button"
+          onClick={() => { playSound('select'); setQuietHours((enabled) => !enabled); resetSignal(); setSelectedGate(2); }}>
+          <span>Quiet hours</span>
+          <strong key={String(quietHours)}>{quietHours ? '23:00—07:00 · ON' : 'OFF'}</strong>
+          <i aria-hidden="true" />
+        </button>
+        <div className="signal-world__launch">
+          <button className="signal-world__run" disabled={running || handoffStatus === 'pending'} onClick={runSignal} type="button">
+            <span key={checkStatus}>{running ? 'Checking…' : completedCheck ? 'Check again' : 'Check price'}</span>
+            <ArrowRightIcon />
           </button>
         </div>
-
         <div className="signal-world__delivery">
           <div className="signal-world__outcome">
-            <span className="price-notice-label"><TelegramIcon />Telegram preview · no real message is sent</span>
             <ol className="signal-world__check-steps" aria-label="Price check progress">
               {checkSteps.map((step, index) => <li key={step.label} data-status={checkStepStatus(index)}
                 aria-current={running && index === stepIndex ? 'step' : undefined}
@@ -191,41 +199,49 @@ export function PriceObservatory({
             </ol>
             <div className="signal-world__check-copy" role="status" aria-atomic="true">
               <motion.div animate={{ opacity: 1, y: 0 }} initial={reduceMotion ? false : { opacity: 0, y: 6 }}
-                key={preview.key} transition={{ duration: reduceMotion ? 0 : .16 }}>
+                key={preview.key} transition={{ duration: reduceMotion ? 0 : .28, ease: [.22, 1, .36, 1] }}>
                 <strong>{preview.title}</strong>
                 <p>{preview.reason}</p>
               </motion.div>
             </div>
+            <span className="price-notice-label"><TelegramIcon />Telegram preview · no real message is sent</span>
           </div>
         </div>
-
-        <div className="signal-world__launch">
-          <button className="signal-world__run" disabled={running || handoffStatus === 'pending'} onClick={runSignal} type="button">
-            <span>{running ? 'Checking…' : completedCheck ? 'Check again' : 'Check price'}</span>
-            <ArrowRightIcon />
-          </button>
-          <p>{running ? 'A quick check of the price and your rules.' : completedCheck ? 'Adjust the settings to try another check.' : config.instruction}</p>
+      </div>
+      <div className="signal-world__details" ref={detailsRef} onKeyDown={event => {
+        if (event.key !== 'Escape' || !expanded) return;
+        event.stopPropagation();
+        event.preventDefault();
+        toggleRef.current?.focus({ preventScroll: true });
+        setExpanded(false);
+      }}>
+        <button type="button" className="signal-world__toggle" ref={toggleRef}
+          aria-expanded={expanded} aria-controls={detailsId}
+          onClick={() => { playSound(expanded ? 'toggle-off' : 'toggle-on'); setExpanded(!expanded); }}>
+          <span>Under the hood</span><strong>Three engineering choices</strong><DisclosureIcon />
+        </button>
+        <div className="signal-world__reveal" id={detailsId} inert={!expanded}
+          onTransitionEnd={event => {
+            if (event.target === event.currentTarget && event.propertyName === 'grid-template-rows') showDetails();
+          }}>
+          <div className="signal-world__notes">
+            <ol aria-label="Price signal decisions" className="signal-world__stations">
+              {config.gates.map((gate, index) => (
+                <li className={selectedGate === index ? 'is-selected' : ''} data-status={gateStatus(index)} key={gate.id}>
+                  <button aria-pressed={selectedGate === index} disabled={running} onClick={() => chooseGate(index)} type="button">
+                    <span>{String(index + 1).padStart(2, '0')}</span><strong>{gate.label}</strong>
+                  </button>
+                  <p>{gate.detail}</p>
+                  <em>{gate.id === 'memory' ? 'History +1' : gate.id === 'rule'
+                    ? `${formatPrice(currentPrice)} ${targetMatched ? '≤' : '>'} ${formatPrice(targetPrice)}`
+                    : `${config.simulation.time} · ${quietHours ? 'wait' : 'open'}`}</em>
+                </li>
+              ))}
+            </ol>
+            <ul>{config.facts.map((fact) => <li key={fact.label}><strong>{fact.label}</strong><p>{fact.detail}</p></li>)}</ul>
+          </div>
         </div>
       </div>
-
-      <div className="signal-world__caption"><span aria-hidden="true" className="signal-world__beacon" />{config.sampleLabel}</div>
-      <details className="signal-world__details">
-        <summary><span>Under the hood</span><strong>Three engineering choices</strong><DisclosureIcon /></summary>
-        <ol aria-label="Price signal decisions" className="signal-world__stations">
-          {config.gates.map((gate, index) => (
-            <li className={selectedGate === index ? 'is-selected' : ''} data-status={gateStatus(index)} key={gate.id}>
-              <button aria-pressed={selectedGate === index} disabled={running} onClick={() => chooseGate(index)} type="button">
-                <span>{String(index + 1).padStart(2, '0')}</span><strong>{gate.label}</strong>
-              </button>
-              <p>{gate.detail}</p>
-              <em>{gate.id === 'memory' ? 'History +1' : gate.id === 'rule'
-                ? `${formatPrice(currentPrice)} ${targetMatched ? '≤' : '>'} ${formatPrice(targetPrice)}`
-                : `${config.simulation.time} · ${quietHours ? 'wait' : 'open'}`}</em>
-            </li>
-          ))}
-        </ol>
-        <ul>{config.facts.map((fact) => <li key={fact.label}><strong>{fact.label}</strong><p>{fact.detail}</p></li>)}</ul>
-      </details>
     </div>
   );
 }

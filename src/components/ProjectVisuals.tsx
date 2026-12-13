@@ -15,7 +15,7 @@ import { ResponsiveImage } from './ResponsiveImage';
 import { MediaLightbox } from './MediaLightbox';
 import MiniBlaster from './blaster/MiniBlaster';
 
-const narPreviewSizes = '(min-width: 960px) 36vw, 86vw';
+const narPreviewSizes = '(min-width: 960px) 38vw, 90vw';
 
 // The page already contains the first Nar tab and all the Blaster thumbnails.
 // Only prime the other tabs and the larger full-screen views behind the intro.
@@ -63,18 +63,15 @@ function MediaTrigger({ className = '', eager = false, media, onOpen, sizes }: M
 const narStages = [
   {
     label: 'Discover',
-    headline: 'Start with the cake.',
-    detail: 'The first photograph leads straight to the menu.',
+    detail: 'From the featured cake to the full menu in one click.',
   },
   {
     label: 'Narrow',
-    headline: 'Search by taste.',
-    detail: 'Type an ingredient, filter by category and compare prices within the results.',
+    detail: 'Search by ingredient and compare prices.',
   },
   {
     label: 'Choose',
-    headline: 'Keep your shortlist.',
-    detail: 'Check the ingredients and portion size, then save the cake or add it to your basket.',
+    detail: 'Check the portion size or save the cake for later.',
   },
 ] as const;
 
@@ -86,6 +83,7 @@ function NarVisual({ project }: { project: ProjectWorld }) {
   });
   const toggleCake = () => {
     const next = !savedCake;
+    playSound(next ? 'toggle-on' : 'toggle-off');
     setSavedCake(next);
     try { if (next) localStorage.setItem('portfolio:nar-favourite:v1', 'chocolate'); else localStorage.removeItem('portfolio:nar-favourite:v1'); } catch { /* The demo also works without storage. */ }
   };
@@ -137,7 +135,7 @@ function NarVisual({ project }: { project: ProjectWorld }) {
                 initial={reduceMotion ? false : { opacity: 0, y: 18, scale: 0.97 }}
                 key={activeMedia.src}
                 role="tabpanel"
-                transition={{ duration: reduceMotion ? 0 : 0.52, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: reduceMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
               >
                 <MediaTrigger
                   className="nar-world__media"
@@ -177,14 +175,14 @@ function NarVisual({ project }: { project: ProjectWorld }) {
           <AnimatePresence initial={false} mode="wait">
             <motion.div animate={{ opacity: 1, y: 0 }} exit={{ opacity: reduceMotion ? 1 : 0 }}
               initial={reduceMotion ? false : { opacity: 0, y: 8 }} key={activeStage.label}>
-              <strong>{activeStage.headline}</strong>
               <p>{activeStage.detail}</p>
             </motion.div>
           </AnimatePresence>
         </div>
         <div className="nar-world__truth">
-          <div><strong>Found a favourite?</strong><p>This small demo remembers your choice when you refresh.</p></div>
-          <button aria-pressed={savedCake} className="nar-save-choice" onClick={toggleCake} type="button"><HeartIcon filled={savedCake} />{savedCake ? 'Chocolate cake saved' : 'Save chocolate cake'}</button>
+          <button aria-pressed={savedCake} className="nar-save-choice" onClick={toggleCake} type="button">
+            <HeartIcon filled={savedCake} /><span key={String(savedCake)}>{savedCake ? 'Chocolate cake saved' : 'Save chocolate cake'}</span>
+          </button>
         </div>
       </div>
 
@@ -223,14 +221,7 @@ function BlasterVisual({
         <MiniBlaster inboundSignal={inboundLabel} />
 
         <div className="blaster-evidence">
-          <header className="blaster-evidence__heading">
-            <div>
-              <span>The original Blaster</span>
-              <strong>There’s a bigger game behind this one.</strong>
-            </div>
-            <p>Explore the original desktop game: waves, bosses, and a Windows release.</p>
-          </header>
-          <div className="blaster-evidence__grid">
+          <div aria-label="Original desktop game screenshots" role="group" className="blaster-evidence__grid">
             {project.media.map((media, index) => (
               <MediaTrigger
                 className="blaster-evidence__shot"
@@ -240,7 +231,7 @@ function BlasterVisual({
                   openerRef.current = trigger;
                   setLightboxIndex(index);
                 }}
-                sizes="(min-width: 901px) 30vw, 84vw"
+                sizes="96px"
               />
             ))}
           </div>

@@ -148,3 +148,17 @@ body.k-control-open { overflow: hidden; }
   .k-control__switch { border-color: ButtonText; }
   .k-control__switch span { background: ButtonText; }
 }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (transition-behavior: allow-discrete) {
+    .k-control, .k-control::backdrop {
+      opacity: 0;
+      transition: opacity .22s ease, transform .28s cubic-bezier(.2,.72,.22,1), display .28s allow-discrete, overlay .28s allow-discrete;
+    }
+    .k-control { transform: translateY(.7rem); }
+    .k-control[open], .k-control[open]::backdrop { animation: none; opacity: 1; transform: none; }
+    @starting-style {
+      .k-control[open], .k-control[open]::backdrop { opacity: 0; }
+      .k-control[open] { transform: translateY(.7rem); }
+    }
+  }
+}

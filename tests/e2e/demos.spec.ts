@@ -1,0 +1,54 @@
+import { test, expect } from '@playwright/test';
+import { selectedWork } from '../../src/data/work';
+
+test('six consecutive demos share the sculpture index and article destinations', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#raceflow');
+  await expect(page.locator('.site')).toHaveAttribute('aria-busy', 'false', { timeout: 25000 });
+  const sections = page.locator('.lab');
+  await expect(sections).toHaveCount(6);
+  const height = page.viewportSize()!.height;
+  for (const [index, work] of selectedWork.entries()) {
+    const section = sections.nth(index);
+    await expect(section).toHaveAttribute('id', work.scene);
+    await expect(section.getByRole('heading', { name: work.title, level: 2 })).toBeAttached();
+    await expect(section.locator('.lab__stage')).toBeVisible();
+    expect((await section.boundingBox())!.height).toBeGreaterThanOrEqual(height - 1);
+    await expect(section.locator('.lab__next')).toHaveAttribute('href', '#' + (selectedWork[index+1]?.scene ?? 'contact'));
+    const article = await page.request.get('/work/' + work.slug + '/');
+    expect(await article.text()).toContain('href="/#' + work.scene + '"');
+  }
+  const race = page.locator('#raceflow');
+  await expect(race).toBeInViewport();
+  await expect(race).toContainText('8.69');
+  await race.getByRole('radio', { name: 'Fixed signs' }).check();
+  await expect(race).toContainText('2.45');
+  await race.locator('.lab__next').click();
+  const abb = page.locator('#abb');
+  await expect(abb).toBeInViewport();
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click();
+  await click('90 days');
+  await click('Send request');
+  await click('Edit period');
+  await expect(abb.getByRole('button', { name: '90 days' })).toHaveAttribute('aria-pressed','true');
+  await click('Send request');
+  await click('Approve');
+  await expect(abb.locator('.sample-desk__steps > [aria-hidden=false]')).toContainText('Statement ready');
+  await expect(abb.locator('.sample-desk__steps > [aria-hidden=false]')).toContainText('90-day');
+  await abb.locator('.lab__next').click();
+  const shadow = page.locator('#shadowops');
+  await expect(shadow).toBeInViewport();
+  await click('Approve & run');
+  await expect(shadow.locator('.sample-desk__steps > [aria-hidden=false]')).toContainText('Did the flag save?');
+  await click('Check record');
+  await expect(shadow.locator('.sample-desk__steps > [aria-hidden=false]')).toContainText('Flag confirmed');
+  await shadow.getByRole('button', { name: 'Start over' }).click();
+  await click('Reject');
+  await expect(shadow.locator('.sample-desk__steps > [aria-hidden=false]')).toContainText('Plan rejected');
+  await shadow.locator('.project-build-trigger').click();
+  await expect(page.locator('#shadowops-build-details')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#shadowops-build-details')).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+});

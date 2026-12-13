@@ -5,7 +5,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react';
+import type { ReactNode } from 'react';
 import type {
   FocusEvent as ReactFocusEvent,
   KeyboardEvent as ReactKeyboardEvent,
@@ -45,6 +46,20 @@ const movementKeys = new Set(['arrowleft', 'arrowright', 'arrowup', 'arrowdown',
 
 const formatScore = (score: number) => String(score).padStart(5, '0');
 const formatTime = (milliseconds: number) => `${(milliseconds / 1_000).toFixed(1)}s`;
+
+function PhaseOverlay({ phase, children }: { phase: GamePhase; children: ReactNode }) {
+  const present = useIsPresent();
+  const reduced = useReducedMotion();
+  return (
+    <motion.div className="mini-blaster__overlay" data-overlay={phase} inert={!present}
+      initial={reduced ? false : { opacity: 0, y: 5 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: reduced ? 0 : present ? .26 : .16, ease: [.22, 1, .36, 1] }}>
+      {children}
+    </motion.div>
+  );
+}
 
 export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) {
   const { playSound } = useSound();
@@ -497,12 +512,17 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
         tabIndex={0}
       >
         <canvas aria-hidden="true" className="mini-blaster__canvas" ref={canvasRef} />
-        {phase === 'ready' ? <div aria-hidden="true" className="mini-blaster__attract"><div /><svg fill="none" viewBox="0 0 1000 500" preserveAspectRatio="none"><path d="M-40 -30C60 210 200 80 420 210C520 270 560 220 500 260" /></svg><img alt="" src="/media/blaster/mini/player.webp" /></div> : null}
+        <AnimatePresence initial={false}>
+          {phase === 'ready' && <motion.div aria-hidden="true" className="mini-blaster__attract"
+            exit={{ opacity: 0 }} transition={{ duration: reducedEffects ? 0 : .2 }}>
+            <div /><svg fill="none" viewBox="0 0 1000 500" preserveAspectRatio="none"><path d="M-40 -30C60 210 200 80 420 210C520 270 560 220 500 260" /></svg><img alt="" src="/media/blaster/mini/player.webp" />
+          </motion.div>}
+        </AnimatePresence>
         <span aria-hidden="true" className="mini-blaster__scanlines" />
         <span aria-hidden="true" className="mini-blaster__wave">{hud.wave}</span>
 
-        {phase !== 'running' ? (
-          <div className="mini-blaster__overlay">
+        <AnimatePresence initial={false}>
+          {phase !== 'running' && <PhaseOverlay key={phase} phase={phase}>
             {phase === 'ready' ? (
               <>
                 <span>15 seconds. Your best shot.</span>
@@ -550,8 +570,8 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
                 <button onClick={() => void startRun()} type="button">Try again</button>
               </>
             ) : null}
-          </div>
-        ) : null}
+          </PhaseOverlay>}
+        </AnimatePresence>
       </div>
 
       <p className="mini-blaster__instructions" id={instructionsId}>
@@ -560,13 +580,13 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
       </p>
 
       <div className="mini-blaster__controls">
-        <button disabled={phase === 'loading'} onClick={handlePrimaryAction} type="button">
+        <button disabled={phase === 'loading'} onClick={handlePrimaryAction} title={primaryLabel} type="button">
           {phase === 'running' ? <PauseIcon /> : <PlayIcon />}
-          {primaryLabel}
+          <span className="mini-blaster__sr">{primaryLabel}</span>
         </button>
-        <button disabled={phase === 'loading' || phase === 'ready'} onClick={restartRun} type="button">
+        <button disabled={phase === 'loading' || phase === 'ready'} onClick={restartRun} title="Restart" type="button">
           <RestartIcon />
-          Restart
+          <span className="mini-blaster__sr">Restart</span>
         </button>
       </div>
 

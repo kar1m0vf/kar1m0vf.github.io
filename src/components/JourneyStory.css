@@ -98,8 +98,15 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .life-story__tabs > span { transition: transform .38s cubic-bezier(.24, .7, .22, 1); }
-  .life-story__panels [role='tabpanel']:not([inert]) { animation: story-arrive .35s ease-out; }
-  @keyframes story-arrive { from { opacity: .55; transform: translateY(.45rem); } }
+  .life-story__tabs button { transition: color .25s; }
+  .life-story__panels [role='tabpanel'] {
+    transition: opacity .32s .15s, transform .48s .1s cubic-bezier(.2,.8,.2,1), visibility 0s .1s;
+  }
+  .life-story__panels [inert] {
+    transform: translateY(.5rem);
+    opacity: 0;
+    transition: opacity .16s, visibility 0s .16s;
+  }
 }
 @media (min-width: 1537px) {
   .life-story__scenery { mask-image: linear-gradient(transparent, #000 19%, #000 81%, transparent), linear-gradient(90deg, transparent, #000 13%, #000 80%, transparent); }

@@ -7,25 +7,21 @@ import {
 import { createCollection } from './collection';
 import { createThreadLight } from './threadLight';
 import { createThreadComposer, createThreadRenderer } from './threadRenderer';
-import { createThreadCore, createThreadGlass } from './threadMaterial';
+import { createGlassPassage } from './GlassPassage';
 import { advancePassage, passageTrajectory } from './passageTrajectory';
-import { RoundThread, THREAD_RADIUS } from './RoundThread';
 import { TunnelCurve } from './TunnelCurve';
 import { SceneLayout } from './SceneLayout';
 import { SceneBufferResize } from './SceneBufferResize';
-import { sampleSceneTheme, sceneThemes, type ThemeBlend, type SceneTheme } from '../../data/sceneThemes';
+import { selectedWork } from '../../data/work';
 
 interface Options { reduced: boolean; onReady: () => void; onUnavailable: () => void }
-interface Pose { shape: number; x: number; y: number; scale: number; angle: number; camera: number; visibility: number }
-interface Stop { at: number; pose: Pose; phase: string }
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 const ease = (n: number) => { const t = clamp(n); return t * t * (3 - 2 * t); };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const curve = (points: number[][]) => new CatmullRomCurve3(points.map(([x, y, z]) => new Vector3(x, y, z)), false, 'centripetal');
-const poseKeys = ['shape', 'x', 'y', 'scale', 'angle', 'camera', 'visibility'] as const;
 const viewHeight = 2 * 9.3 * Math.tan(19 * Math.PI / 180);
 
-// Open ends stay open in every pose: one mesh can flow from loop to frame to helix.
+// Open ends stay open in every pose: one mesh can flow from loop to frame to portal.
 export function createMiddleCurves() {
   const strand = curve([[-4, 5, -1], [0, 2, 0], [1, 0, 0.4], [-0.5, -2, 0], [4, -5, -1]]);
   const loop = curve([
@@ -71,29 +67,17 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
   scene.add(collection.root);
   let galleryProgress = 0;
   let galleryVisible = false;
-  const paths = createMiddleCurves();
-  const segments = host.clientWidth < 768 ? 420 : 640;
-  const cable = new RoundThread(paths.map(path => ({
-    path, radius: THREAD_RADIUS, extension: 160,
-    ...(path instanceof TunnelCurve ? { sample: (count: number) => path.sampleSpine(count) } : {}),
-  })), segments);
-  const poseWeights = paths.map(() => 0);
-  const glass = createThreadGlass();
-  const coreMaterial = createThreadCore();
-  const shell = new Mesh(cable.shell, glass);
-  const core = new Mesh(cable.core, coreMaterial);
-  shell.frustumCulled = false; core.frustumCulled = false;
+  const passage = createGlassPassage();
   const group = new Group();
-  group.add(shell, core); scene.add(group);
-  const key = new PointLight(0xb9dfff, 65, 28, 2);
-  const blue = new PointLight(0x2878ff, 45, 22, 2);
-  key.position.set(-2, 5, 6); blue.position.set(4, -2, 3);
-  scene.add(key, blue);
-  const beadGeometry = new SphereGeometry(0.042, 12, 8);
-  const beadMaterial = new MeshBasicMaterial({ color: new Color('#c9eeff').multiplyScalar(5), toneMapped: false });
-  const beads = Array.from({ length: 3 }, () => { const bead = new Mesh(beadGeometry, beadMaterial); group.add(bead); return bead; });
+  group.add(passage.root);
+  scene.add(group);
+  const key = new PointLight(0xffffff, 65, 28, 2);
+  const rim = new PointLight(0xffffff, 45, 22, 2);
+  key.position.set(-2, 5, 6); rim.position.set(4, -2, 3);
+  scene.add(key, rim);
+  const lightGeometry = new SphereGeometry(0.042, 12, 8);
   const focalMaterial = new MeshBasicMaterial({ color: new Color('#c9eeff').multiplyScalar(3), toneMapped: false, fog: false });
-  const focalPoint = new Mesh(beadGeometry, focalMaterial);
+  const focalPoint = new Mesh(lightGeometry, focalMaterial);
   focalPoint.position.set(0, 0, -68);
   group.add(focalPoint);
   // One small texture, created once. The halo sits at the real depth of the
@@ -115,23 +99,6 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
   const halo = new Sprite(haloMaterial);
   halo.position.copy(focalPoint.position);
   group.add(halo);
-  const tint = new Color();
-  const tintTargets = [
-    { material: glass.color, tone: 'glass', strength: 1 },
-    { material: glass.emissive, tone: 'emissive', strength: 1 },
-    { material: coreMaterial.color, tone: 'core', strength: 3.4 },
-    { material: key.color, tone: 'key', strength: 1 },
-    { material: blue.color, tone: 'rim', strength: 1 },
-    { material: haloMaterial.color, tone: 'halo', strength: 1 },
-    { material: beadMaterial.color, tone: 'bead', strength: 5 },
-    { material: focalMaterial.color, tone: 'bead', strength: 3 },
-  ].map(({ material, tone, strength }) => ({
-    material, strength,
-    colors: Object.fromEntries(Object.entries(sceneThemes).map(([theme, palette]) =>
-      [theme, new Color(palette[tone as keyof typeof palette])])) as Record<SceneTheme, Color>,
-  }));
-  let themeBlend: ThemeBlend = { from: 'blue', to: 'blue', progress: 1 };
-  let snapTint = true;
   const { composer, bloom, output } = createThreadComposer(renderer, scene, camera);
 
   let width = 1;
@@ -145,134 +112,101 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
   let unavailable = false;
   let disposed = false;
   let playing = false;
-  let signalPosition = 2;
-  let signalRunning = false;
-  let signalPulse = .56;
-  let narSaved = false;
   let passageProgress = 0;
   let passageTarget = 0;
   let passageEnabled = false;
   let passageInView = false;
-  let passageHelix: Pose;
-  let passageSignal: Pose;
   let phase = 'arrival';
   const passageElement = root.querySelector<HTMLElement>('#connections');
   const stageElement = host.parentElement ?? host;
-  const trackerElement = root.querySelector<HTMLElement>('#trendyol');
-  const narElement = root.querySelector<HTMLElement>('.nar-world');
-  const signalElement = root.querySelector<HTMLElement>('.signal-world');
+  const firstLab = root.querySelector<HTMLElement>('#raceflow');
   const gallery = root.querySelector<HTMLElement>('[data-selection]');
-  const layout = new SceneLayout(root, ['#work', '#nar', '#connections', '#trendyol', '#blaster', '#journey',
-    '.work-index__stage', '.nar-world__stage', '.signal-world__constellation',
-    '.mini-blaster__arena', '.thread-passage__sticky', '.life-story__place']);
+  const modelSlots = selectedWork.map(work => '#' + work.scene + ' .lab__object');
+  const layout = new SceneLayout(root, ['#work', '#connections', '#blaster', '#journey', '#raceflow',
+    '.work-index__stage', '.thread-passage__sticky', ...modelSlots]);
   const properties = new Map<string, string>();
   const setProperty = (element: HTMLElement, name: string, value: string) => {
     if (properties.get(name) === value) return;
     properties.set(name, value);
     element.style.setProperty(name, value);
   };
-  let target: Pose = { shape: 1, x: 0.74, y: 0.4, scale: 1, angle: 0, camera: 9.3, visibility: 1 };
-  let current = { ...target };
   let firstMeasure = true;
   let firstRender = true;
   const pointer = new Vector2();
   const pointerSoft = new Vector2();
+  const mounts = modelSlots.map(() => ({ x: 0, y: 0, scale: 0, rotation: 0 }));
+  const showcase = { x: 0, y: 0, scale: 1 };
+  let labVisible = false;
+  let portalY = 0;
+  let portalX = 0;
+  let portalScale = 1;
+  let tunnelFade = 0;
+  let demoWidth = 0;
+  let demoLeft = 0;
+  let cropped = false;
+  let projectionDirty = true;
 
-  // A scroll changes coordinates, not layout. Only dirty content/size changes
-  // enter the DOM-reading batch; the remaining work uses cached document bounds.
+  // Pin the shared scene to the page. Each sculpture has a natural place in
+  // its own chapter, even while two chapters are visible at the same time.
   const measure = () => {
     needsMeasure = false;
-    if (disposed) return;
     const scroll = window.scrollY;
-    const phone = width < 960;
     layout.refresh(scroll);
     const bounds = (selector: string) => layout.bounds(selector, scroll);
     const work = bounds('#work');
-    const nar = bounds('#nar');
+    const pageEnd = bounds('#blaster');
     const passage = bounds('#connections');
-    const tracker = bounds('#trendyol');
-    const blaster = bounds('#blaster');
-    const journey = bounds('#journey');
-    if (!work || !nar || !passage || !tracker || !blaster || !journey) return;
-    themeBlend = sampleSceneTheme(scroll + height * .42, [
-      { at: nar.top + scroll, theme: 'nar' },
-      { at: nar.top + nar.height + scroll, theme: 'blue' },
-      { at: tracker.top + scroll, theme: 'trendyol' },
-      { at: blaster.top + scroll, theme: 'blaster' },
-      { at: blaster.top + blaster.height + scroll, theme: 'blue' },
-    ], height * .45);
-    const anchored = (selector: string, shape: number, size = 1, span = 4.6): Pose => {
-      const rect = bounds(selector);
-      if (!rect) return { shape, x: 0.72, y: 0.5, scale: 1, angle: 0, camera: 9.3, visibility: 1 };
-      return { shape, x: (rect.left + rect.width / 2) / width, y: (rect.top + rect.height / 2) / height,
-        scale: rect.width / width * viewHeight * camera.aspect / span * size, angle: 0, camera: 9.3, visibility: 1 };
+    const start = bounds('#raceflow');
+    const frame = bounds('.work-index__stage');
+    if (!work || !pageEnd || !passage || !start || !frame) return;
+    const originY = Math.min(Math.max(0, work.top), pageEnd.top + pageEnd.height - height);
+    const world = viewHeight / height;
+    const anchor = (box: typeof frame, target: typeof showcase, span: number) => {
+      if (!box) return;
+      target.x = (box.left + box.width / 2 - width / 2) * world;
+      target.y = (height / 2 + originY - box.top - box.height / 2) * world;
+      target.scale = box.width * world / span;
     };
-    const showcase = anchored('.work-index__stage', 1, 1, 4.58);
-    // The sticky layer enters the viewport with its parent. Positions in the
-    // gallery use the canvas origin while it is still below the top edge.
-    showcase.y -= Math.max(0, work.top) / height;
     galleryProgress = clamp(work.top / height);
-    galleryVisible = work.top + work.height > height * .18;
+    galleryVisible = work.top + work.height > 0;
     collection.select(Number(gallery?.dataset.selection) || 0, firstMeasure || options.reduced || !galleryVisible);
-    const windowFrame = anchored('.nar-world__stage', 2, phone ? .98 : .86);
-    windowFrame.y -= phone ? .03 : .05;
-    windowFrame.angle = [-.12, .06, .18][Number(narElement?.dataset.step) || 0]!;
-    const signal = anchored('.signal-world__constellation', 4, phone ? 1.15 : 1, 12);
-    if (phone) { signal.angle = -.95; signal.scale *= 2; }
-    const arcade = anchored('.mini-blaster__arena', 5, 1.02);
-    if (!phone) arcade.y -= .025;
-    const passageSticky = bounds('.thread-passage__sticky');
-    const compact = height < 650;
-    const helix: Pose = { shape: 3, x: compact ? .74 : phone ? .54 : .72, y: compact ? .5 : phone ? .72 : .52,
-      scale: compact ? Math.min(.8, width / height * .35) : phone ? .5 : Math.min(1.14, width / height * .7), angle: 0, camera: 9.3, visibility: 1 };
-    helix.y += (passageSticky?.top ?? 0) / height;
-    const exit = anchored('.life-story__place', 6, 0.8);
-    // Journey has a quieter trailing strand at the outside edge of the composition.
-    exit.x = phone ? 1.12 : 1.05; exit.scale = phone ? 0.65 : 0.9;
-    exit.y = (journey.top + Math.min(journey.height * 0.45, height * 0.8)) / height;
-    const top = (rect: { top: number }) => rect.top + scroll;
+    anchor(frame, showcase, 4.58);
+
     const travel = Math.max(0, passage.height - height);
-    const stops: Stop[] = [
-      { at: top(work) - height, pose: showcase, phase: 'gallery' },
-      { at: top(journey) - height * .25, pose: showcase, phase: 'gallery' },
-      { at: top(journey), pose: exit, phase: 'about' },
-      { at: top(journey) + Math.max(0, journey.height - height), pose: exit, phase: 'about' },
-      { at: top(nar) + height * 0.04, pose: windowFrame, phase: 'frame' },
-      { at: top(passage) - height * 0.8, pose: windowFrame, phase: 'frame' },
-      { at: top(passage), pose: helix, phase: 'connections' },
-      { at: top(passage) + travel, pose: signal, phase: 'signal' },
-      { at: top(tracker) + height * 0.08, pose: signal, phase: 'signal' },
-      { at: top(blaster) - height * 0.8, pose: signal, phase: 'signal' },
-      { at: top(blaster) + height * 0.06, pose: arcade, phase: 'play' },
-    ].sort((left, right) => left.at - right.at);
-    const index = stops.findIndex((stop) => stop.at > scroll);
-    const next = stops[index < 0 ? stops.length - 1 : index]!;
-    const prev = stops[index < 0 ? stops.length - 1 : Math.max(0, index - 1)]!;
-    const t = ease((scroll - prev.at) / Math.max(1, next.at - prev.at));
-    target = { shape: mix(prev.pose.shape, next.pose.shape, t), x: mix(prev.pose.x, next.pose.x, t),
-      y: mix(prev.pose.y, next.pose.y, t), scale: mix(prev.pose.scale, next.pose.scale, t),
-      angle: mix(prev.pose.angle, next.pose.angle, t), camera: mix(prev.pose.camera, next.pose.camera, t), visibility: 1 };
-    phase = t < 0.5 ? prev.phase : next.phase;
-    passageTarget = clamp((scroll - top(passage)) / Math.max(1, travel));
+    passageTarget = clamp(-passage.top / Math.max(1, travel));
     passageEnabled = !options.reduced && travel > 1;
-    passageInView = scroll >= top(passage) && scroll < top(passage) + travel;
-    // Finish an unseen handoff when a scrollbar jump skips the whole passage;
-    // its delayed camera must never replace an unrelated visible project.
-    if (passage.top >= height || passage.top + passage.height <= 0) passageProgress = passageTarget;
-    passageHelix = helix;
-    passageSignal = signal;
-    if (narElement) {
-      setProperty(narElement, '--nar-drift', (clamp((height - nar.top) / (height + nar.height)) - .5).toFixed(4));
-      narSaved = narElement.dataset.saved === 'true';
+    passageInView = passage.top <= 0 && passage.top + travel > 0;
+    if (firstMeasure || options.reduced || passage.top >= height || passage.top + passage.height <= 0) {
+      passageProgress = passageTarget;
     }
-    signalPosition = Number(signalElement?.dataset.signalPosition ?? 2);
-    signalRunning = signalElement?.classList.contains('is-running') ?? false;
-    if (options.reduced) { target.shape = Math.round(target.shape); target.camera = 9.3; }
-    // Direct anchor navigation should land in its final composition immediately.
-    if (firstMeasure || options.reduced) {
-      current = { ...target }; passageProgress = passageTarget; firstMeasure = false; snapTint = true;
+    const compact = height < 650 && width > height;
+    const phone = width < 960;
+    portalX = compact ? .74 : phone ? .54 : .72;
+    portalY = (compact ? .5 : phone ? .65 : .52) + (bounds('.thread-passage__sticky')?.top ?? 0) / height;
+    portalScale = compact ? Math.min(.8, width / height * .35) : phone ? Math.min(.5, width / height * 1.08) : Math.min(1.1, width / height * .615);
+    tunnelFade = ease(1 - passage.top / height);
+    labVisible = start.top < height;
+    const firstObject = bounds(modelSlots[0]!);
+    if (firstObject) {
+      demoWidth = Math.min(width, Math.max(240, Math.ceil(firstObject.width * 1.65)));
+      demoLeft = Math.round(Math.max(0, Math.min(width - demoWidth, firstObject.left + (firstObject.width - demoWidth) / 2)));
     }
+    phase = galleryVisible ? 'gallery' : 'about';
+    modelSlots.forEach((selector, i) => {
+      const slot = bounds(selector);
+      const model = mounts[i]!;
+      model.scale = 0;
+      if (!slot || slot.top > height + slot.width || slot.top + slot.height < -slot.width) return;
+      anchor(slot, model, phone ? 4.55 : 4.14);
+      // Align the face to the viewer, then rotate as the object sails past.
+      const offset = (slot.top + slot.height / 2) / height - (phone ? .23 : .34);
+      model.rotation = -Math.atan2(model.x, 9.3) - (options.reduced ? 0 : offset * 1.95);
+      if (slot.top < height && slot.top + slot.height > 0) phase = selectedWork[i]!.scene;
+    });
+    const drift = options.reduced ? 0 : clamp((height - start.top) / (pageEnd.top - start.top + height));
+    setProperty(stageElement, '--land-shift', (drift * -14).toFixed(2) + '%');
     playing = Boolean(root.querySelector('.mini-blaster[data-phase="running"]'));
+    firstMeasure = false;
   };
 
   const render = (time: number) => {
@@ -283,95 +217,71 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     lastTime = time;
     if (!options.reduced && !playing) elapsed += dt;
     const damp = options.reduced || playing ? 1 : 1 - Math.exp(-dt * 10);
-    const tintDamp = snapTint || options.reduced || playing ? 1 : 1 - Math.exp(-dt * 6);
-    for (const entry of tintTargets) {
-      tint.copy(entry.colors[themeBlend.from]).lerp(entry.colors[themeBlend.to], themeBlend.progress).multiplyScalar(entry.strength);
-      entry.material.lerp(tint, tintDamp);
-    }
-    snapTint = false;
-    const threadColor = `#${glass.color.getHexString()}`;
-    if (canvas.dataset.threadColor !== threadColor) canvas.dataset.threadColor = threadColor;
-    for (const key of poseKeys) current[key] = mix(current[key], target[key], damp);
+    pointerSoft.lerp(pointer, damp * .45);
     passageProgress = options.reduced ? passageTarget : advancePassage(passageProgress, passageTarget, dt);
-    const trip = passageTrajectory(passageProgress, passageHelix?.scale ?? 1);
+    const trip = passageTrajectory(passageProgress, portalScale);
     const traversing = passageEnabled && (passageInView || (passageProgress > 0 && passageProgress < 1));
-    if (traversing) {
-      // One displayed progress drives the whole handoff. Switch camera spaces
-      // atomically in the hidden interval, never by morphing an interior helix.
-      Object.assign(current, trip.field ? passageSignal : passageHelix);
-      if (!trip.field) {
-        current.x = mix(passageHelix.x, .5, trip.centered);
-        current.y = mix(passageHelix.y, .5, trip.centered);
-        current.angle = -.2 * trip.centered;
-      }
-      current.camera = trip.camera;
-      current.visibility = trip.visibility;
+    const entering = traversing && !trip.field;
+    const showTunnel = entering || (!traversing && tunnelFade > 0 && !labVisible && !galleryVisible);
+    const showLabs = labVisible && !entering;
+    // The six objects share a vertical strip. Keep the same pixel density and
+    // projection while skipping bloom and compositing over the rest of the page.
+    const nextCrop = showLabs && demoWidth > 0 && demoWidth < width;
+    if (cropped !== nextCrop || projectionDirty) {
+      cropped = nextCrop;
+      projectionDirty = false;
+      const drawWidth = cropped ? demoWidth : width;
+      const left = cropped ? demoLeft : 0;
+      canvas.style.width = (100 * drawWidth / width) + '%';
+      canvas.style.left = (100 * left / width) + '%';
+      canvas.style.maskImage = cropped ? 'linear-gradient(90deg, transparent, black 12% 88%, transparent)' : 'none';
+      camera.setViewOffset(width, height, left, 0, drawWidth, height);
+      bufferResize.request(drawWidth, height);
     }
-    const renderPhase = traversing ? trip.phase : phase;
+    const renderPhase = traversing ? trip.phase : showTunnel ? 'connections' : phase;
     if (canvas.dataset.phase !== renderPhase) canvas.dataset.phase = renderPhase;
-    // Animated custom properties inherit. Limit each to the subtree that
-    // consumes it instead of invalidating every project during the passage.
-    if (trackerElement) {
-      setProperty(trackerElement, '--tracker-reveal', (passageEnabled ? trip.reveal : 1).toFixed(4));
-      setProperty(trackerElement, '--tracker-events', passageEnabled && trip.reveal < .1 ? 'none' : 'auto');
+    if (firstLab) {
+      setProperty(firstLab, '--demo-reveal', (passageEnabled ? trip.reveal : 1).toFixed(4));
+      setProperty(firstLab, '--demo-events', passageEnabled && trip.reveal < .1 ? 'none' : 'auto');
     }
     setProperty(stageElement, '--passage-light', (traversing ? trip.light : 0).toFixed(4));
+    setProperty(stageElement, '--land-visibility', (showLabs ? (traversing ? trip.reveal : 1) : showTunnel ? tunnelFade * .52 : 0).toFixed(3));
     if (passageElement) {
       setProperty(passageElement, '--passage-copy', (passageEnabled ? trip.copy : 1).toFixed(4));
-      setProperty(passageElement, '--passage-skip', (passageEnabled ? 1 - ease((passageProgress - .78) / .22) : 1).toFixed(4));
+      setProperty(passageElement, '--skip-visibility', passageEnabled && passageProgress > .71 ? 'hidden' : 'visible');
+      setProperty(passageElement, '--passage-skip', (passageEnabled ? 1 - ease((passageProgress - .46) / .24) : 1).toFixed(4));
     }
-    pointerSoft.lerp(pointer, damp * 0.45);
-    const lower = Math.min(paths.length - 1, Math.floor(current.shape));
-    const upper = Math.min(paths.length - 1, lower + 1);
-    const blend = current.shape - lower;
-    poseWeights.fill(0);
-    poseWeights[lower] = 1 - blend;
-    poseWeights[upper] = (poseWeights[upper] ?? 0) + blend;
-    if (!galleryVisible) cable.update(poseWeights);
-    camera.position.set(0, 0, current.camera);
-    group.position.set((current.x - 0.5) * viewHeight * camera.aspect, (0.5 - current.y) * viewHeight, 0);
-    group.scale.setScalar(current.scale);
-    collection.root.visible = galleryVisible;
-    group.visible = !galleryVisible;
-    key.intensity = galleryVisible ? 31 : 65;
-    blue.intensity = galleryVisible ? 16 : 45;
+    const z = entering ? trip.camera : 9.3;
+    camera.position.set(0, 0, z);
+    group.visible = showTunnel;
+    collection.root.visible = galleryVisible || showLabs;
     if (galleryVisible) {
-      collection.root.position.copy(group.position);
-      collection.root.scale.copy(group.scale);
+      collection.root.position.set(showcase.x, showcase.y, 0);
+      collection.root.scale.setScalar(showcase.scale);
       collection.update(dt, options.reduced ? 0 : elapsed, pointerSoft.x, pointerSoft.y, options.reduced ? 0 : -galleryProgress * 2);
-      key.color.setScalar(1);
-      blue.color.setScalar(1);
+    } else if (showLabs) {
+      collection.displayDemos(mounts, options.reduced ? 0 : elapsed, pointerSoft.x, pointerSoft.y);
     }
-    const tunnel = Math.max(0, 1 - Math.abs(current.shape - 3));
-    const approach = ease((9.3 - current.camera) / Math.max(1, 9.3 + 60 * current.scale));
-    focalPoint.visible = halo.visible = tunnel > 0.01;
-    focalPoint.scale.setScalar(tunnel * mix(2.8, 4.2, approach));
-    halo.scale.setScalar(mix(4.5, 8, approach));
-    haloMaterial.opacity = tunnel * mix(.3, .55, approach);
-    // The same light carries over the hidden camera reset into Trendyol.
-    // It lives outside the fading canvas and never covers the scene with white.
-    const opacity = current.visibility.toFixed(3);
-    const depth = current.camera.toFixed(2);
-    setProperty(canvas, 'opacity', opacity);
-    if (canvas.dataset.cameraZ !== depth) canvas.dataset.cameraZ = depth;
-    // Keep illumination with the viewer inside the long tube.
-    key.position.z = mix(6, current.camera + 2, tunnel);
-    blue.position.z = mix(3, current.camera - 2, tunnel);
-    // Aim the mouth at the viewer while it sits beside/below the copy. The axis
-    // straightens as the entrance centers, keeping its light visible throughout.
-    group.rotation.set(pointerSoft.y * 0.06 * (1 - tunnel) + Math.atan2(group.position.y, 9.3) * tunnel,
-      pointerSoft.x * 0.1 * (1 - tunnel) - Math.atan2(group.position.x, 9.3) * tunnel,
-      current.angle + (options.reduced ? 0 : Math.sin(elapsed * 0.24) * 0.025 * (1 - tunnel)));
-    const signalWeight = Math.max(0, 1 - Math.abs(current.shape - 4));
-    const pulseTarget = [.04, .14, .38, .42, .72][Math.max(0, Math.min(4, signalPosition + 1))]!;
-    signalPulse = mix(signalPulse, pulseTarget, options.reduced ? 1 : 1 - Math.exp(-dt * 6));
-    beads.forEach((bead, index) => {
-      const t = signalWeight > .98 ? (index === 0 ? signalPulse : index === 1 ? .17 : .64)
-        : (elapsed * 0.04 + index / 3 + 0.08) % 1;
-      bead.scale.setScalar(signalWeight > .98 ? (index === 0 ? (signalRunning ? 2.8 : 1.8) : .6) : narSaved && lower === 2 ? 1.6 : 1);
-      cable.getPointAt(t, bead.position);
-    });
-    bloom.strength = galleryVisible ? .1 : 0.28 + tunnel * 0.1;
+    key.intensity = showTunnel ? 16 : 31;
+    rim.intensity = showTunnel ? 8 : 16;
+    key.position.z = showTunnel ? z + 2 : 6;
+    rim.position.z = showTunnel ? z - 2 : 3;
+    bloom.strength = showTunnel ? .105 : .1;
+    if (showTunnel) {
+      const center = entering ? trip.centered : 0;
+      const x = mix(portalX, .5, center), y = mix(portalY, .5, center);
+      group.position.set((x - .5) * viewHeight * camera.aspect, (.5 - y) * viewHeight, 0);
+      group.scale.setScalar(portalScale);
+      group.rotation.set(Math.atan2(group.position.y, 9.3), -Math.atan2(group.position.x, 9.3), -.2 * center);
+      const approach = ease((9.3 - z) / (9.3 + 60 * portalScale));
+      focalPoint.scale.setScalar(mix(2.8, 4.2, approach));
+      halo.scale.setScalar(mix(4.5, 8, approach));
+      haloMaterial.opacity = mix(.3, .55, approach);
+      passage.update(options.reduced ? 0 : elapsed, approach);
+    }
+    const opacity = traversing ? trip.visibility : showTunnel ? tunnelFade : 1;
+    setProperty(canvas, 'opacity', opacity.toFixed(3));
+    if (canvas.dataset.cameraZ !== z.toFixed(2)) canvas.dataset.cameraZ = z.toFixed(2);
     try {
       bufferResize.flush((nextWidth, nextHeight) => {
         renderer.setSize(nextWidth, nextHeight, false);
@@ -382,7 +292,7 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     catch { fail(); return; }
     reportSceneFrame(host);
     if (firstRender) { firstRender = false; options.onReady(); }
-    if (visible && !options.reduced && !playing && document.documentElement.dataset.siteLoading !== 'true') frameId = requestAnimationFrame(render);
+    if (!frameId && visible && (showTunnel || collection.root.visible || traversing) && !options.reduced && !playing && document.documentElement.dataset.siteLoading !== 'true') frameId = requestAnimationFrame(render);
   };
   const schedule = () => {
     if (!frameId && !disposed && !unavailable && compiled && (visible || firstRender) && !document.hidden && !isSceneRenderingSuspended()) frameId = requestAnimationFrame(render);
@@ -401,8 +311,7 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
         lastTime = 0;
       }
       width = nextWidth; height = nextHeight;
-      camera.aspect = width / height; camera.updateProjectionMatrix();
-      bufferResize.request(width, height);
+      projectionDirty = true;
     }
     invalidateLayout();
   };
@@ -421,7 +330,7 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
   resizeObserver.observe(host);
   const layoutObserver = new ResizeObserver(invalidateLayout);
   layoutObserver.observe(root);
-  root.querySelectorAll('#work, .project, #connections, #journey, .work-index__stage').forEach((element) => layoutObserver.observe(element));
+  root.querySelectorAll('#work, .lab, #connections, #journey, .work-index__stage, .lab__object').forEach((element) => layoutObserver.observe(element));
   const observer = new IntersectionObserver(entries => {
     visible = entries.at(-1)?.isIntersecting ?? false;
     lastTime = 0;
@@ -459,12 +368,17 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     window.removeEventListener(controlOverlayEvent, visibility);
     window.removeEventListener(sceneJumpEvent, jump);
     canvas.removeEventListener('webglcontextlost', contextLost);
+    stageElement.style.removeProperty('--land-shift');
+    stageElement.style.removeProperty('--land-visibility');
     collection.dispose();
-    shell.geometry.dispose(); core.geometry.dispose(); glass.dispose(); coreMaterial.dispose();
-    beadGeometry.dispose(); beadMaterial.dispose(); focalMaterial.dispose(); haloMaterial.dispose(); haloTexture.dispose();
+    passage.dispose();
+    passageElement?.style.removeProperty('--skip-visibility');
+    passageElement?.style.removeProperty('--passage-copy');
+    passageElement?.style.removeProperty('--passage-skip');
+    lightGeometry.dispose(); focalMaterial.dispose(); haloMaterial.dispose(); haloTexture.dispose();
     stageElement.style.removeProperty('--passage-light');
-    trackerElement?.style.removeProperty('--tracker-reveal');
-    trackerElement?.style.removeProperty('--tracker-events');
+    firstLab?.style.removeProperty('--demo-reveal');
+    firstLab?.style.removeProperty('--demo-events');
     environment.dispose(); bloom.dispose(); output.dispose(); composer.dispose();
     renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
   };

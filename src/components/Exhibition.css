@@ -21,7 +21,7 @@
   background: white;
   clip-path: polygon(0 0,26% 0,26% 24%,50% 0,85% 0,39% 47%,100% 100%,62% 100%,24% 65%,24% 100%,0 100%);
 }
-@media (min-width: 960px) {
+@media (min-width: 901px) {
   .site-header .site-nav a { font: .73rem var(--instrument); text-transform: uppercase; letter-spacing: .055em; }
 }
 .exhibit-land {
@@ -212,7 +212,7 @@
   .entry-rotate span { bottom: -13%; }
 }
 @media (max-width:767px) {
-  html:not([data-experience-section=top]) .k-control__trigger {
+  html .k-control__trigger {
     top: max(1.13rem, env(safe-area-inset-top));
     right: calc(var(--gutter) + 3.25rem);
     left: auto;
@@ -224,3 +224,25 @@
 }
 .life-story h2 em, .closing-story h2 em, .thread-passage h2 em { color: #c8c8c8; }
 .experience-rail { filter: grayscale(1); }
+@media (max-width: 900px) {
+  .site-header .site-nav { background: linear-gradient(#080808ed,#080808d9), url('/media/field/obsidian.webp') center / cover; }
+  .site-header .site-nav a {
+    font: 500 min(13vw,9svh)/1.2 'Manrope Variable',sans-serif;
+    letter-spacing: -.065em;
+    transform: translateY(.75rem);
+    transition: transform .38s cubic-bezier(.2,.74,.2,1), opacity .28s;
+    opacity: 0;
+  }
+  .site-header.is-open .site-nav a { opacity: 1; transform: none; }
+  .site-header.is-open .site-nav a:nth-child(2) { transition-delay: .035s; }
+  .site-header.is-open .site-nav a:nth-child(3) { transition-delay: .07s; }
+  .site-header.is-open .site-nav a:nth-child(4) { transition-delay: .105s; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .closing-story__primary, .closing-story__email-copy, .closing-story__profiles a, .story-link {
+    transition: color .24s, border-color .24s, background-color .24s, opacity .24s;
+  }
+  .closing-story__primary svg, .closing-story__profiles svg { transition: transform .3s; }
+  .closing-story__primary:hover svg, .closing-story__profiles a:hover svg:last-child { transform: translate(2px,-2px); }
+  .closing-story__email-status:not(:empty) { animation: exhibit-in .3s both; }
+}

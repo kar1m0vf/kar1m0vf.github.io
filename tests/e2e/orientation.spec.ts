@@ -73,7 +73,7 @@ test('short landscape keeps hero actions, profile links and overlay controls usa
   await expect(close).toBeInViewport();
   await close.click();
   await travel(page, 0);
-  const skip = page.getByRole('link', { name: 'Next · Trendyol Price Tracker', exact: true });
+  const skip = page.getByRole('link', { name: 'Next · Baku RaceFlow', exact: true });
   await expect(skip).toBeInViewport();
   const triggerBounds = await page.getByRole('button', { name: 'Open K Control', exact: true }).boundingBox();
   const skipBounds = await skip.boundingBox();
@@ -84,7 +84,9 @@ test('short landscape keeps hero actions, profile links and overlay controls usa
     || triggerBounds!.y > skipBounds!.y + skipBounds!.height;
   expect(separate, 'K Control must not overlap the skip link').toBe(true);
   await skip.click();
-  await expect(page).toHaveURL(/#trendyol$/);
+  await expect(page).toHaveURL(/#raceflow$/);
+  await page.locator('#raceflow').getByRole('radio', { name: 'Fixed signs' }).check();
+  await expect(page.locator('#raceflow')).toContainText('2.45');
   await page.locator('#trendyol .project-build-trigger').click();
   await expect(page.locator('#trendyol-build-details').getByRole('button', { name: 'Close project details', exact: true })).toBeInViewport();
   await page.keyboard.press('Escape');

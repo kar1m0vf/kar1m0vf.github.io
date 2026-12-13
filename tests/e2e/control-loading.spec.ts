@@ -78,12 +78,12 @@ test('loader waits for the linked project image, then reveals that chapter', asy
   await expect(page.locator('.continuous-story')).toHaveAttribute('data-renderer', 'ready');
 });
 
-test('K Control routes through all seven chapters and preserves keyboard focus', async ({ page }) => {
+test('K Control routes through all ten chapters and preserves keyboard focus', async ({ page }) => {
   await ready(page, '#nar');
   await trigger(page).focus();
   await page.keyboard.press('Control+k');
   const destinations = dialog(page).getByRole('navigation', { name: 'K Control destinations' });
-  await expect(destinations.getByRole('link')).toHaveCount(7);
+  await expect(destinations.getByRole('link')).toHaveCount(10);
   await expect(destinations.getByRole('link', { name: 'All projects' })).toHaveAttribute('href', '#work');
   await expect(destinations.getByRole('link', { name: 'About', exact: true })).toHaveAttribute('href', '#journey');
   await expect(destinations.getByRole('link', { name: 'Nar Patisserie', exact: true })).toBeFocused();

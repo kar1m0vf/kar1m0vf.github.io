@@ -48,6 +48,19 @@ export function createCollection() {
         form.scale.setScalar(.0001 + weight ** .77);
       });
     },
+    displayDemos(slots: { x: number; y: number; scale: number; rotation: number }[], elapsed: number, x: number, y: number) {
+      root.position.set(0, 0, 0);
+      root.scale.setScalar(1);
+      forms.forEach((form, index) => {
+        const slot = slots[index];
+        form.visible = Boolean(slot?.scale);
+        if (!slot || !form.visible) return;
+        form.position.set(slot.x, slot.y + slot.scale * .065 * Math.sin(elapsed), 0);
+        form.scale.setScalar(slot.scale);
+        form.rotation.set(Math.atan2(slot.y, 9.3) + y * .15,
+          slot.rotation + Math.sin(elapsed * .49) * .26 + x * .28, Math.sin(elapsed * .55) * .042);
+      });
+    },
     dispose: () => disposeSculptures(root, kit),
   };
 }

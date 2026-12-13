@@ -28,7 +28,7 @@ export function PriceHistoryChart({ currentPrice, targetPrice, previousPrice, mi
   }).join(' ');
   const areaPath = `${pricePath} L${plot.right},${plot.bottom} L${plot.left},${plot.bottom} Z`;
   const targetPath = `M${plot.left},${priceY(targetPrice).toFixed(2)} H${plot.right}`;
-  const transition = { duration: reduceMotion ? 0 : .25 };
+  const transition = { duration: reduceMotion ? 0 : .23, ease: 'easeOut' as const };
 
   return (
     <figure className="price-history-chart">
@@ -44,7 +44,7 @@ export function PriceHistoryChart({ currentPrice, targetPrice, previousPrice, mi
         aria-labelledby={`${chartId}-title`} aria-describedby={`${chartId}-description`}>
         <title id={`${chartId}-title`}>Illustrative price history</title>
         <desc id={`${chartId}-description`}>
-          Seven example price checks in Turkish lira (₺). The orange line shows price, ending at {formatPrice(currentPrice)}.
+          Seven example price checks in Turkish lira (₺). The solid line shows price, ending at {formatPrice(currentPrice)}.
           The dashed line shows your target of {formatPrice(targetPrice)}.
         </desc>
         <defs>
