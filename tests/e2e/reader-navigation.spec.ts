@@ -124,7 +124,12 @@ test('the heading arrow returns to the exact entry point and keeps the soundtrac
   await expect(heading).toBeFocused();
   const back = page.getByRole('link', { name: 'Back', exact: true });
   await expect(back).toBeVisible();
-  expect((await back.boundingBox())!.x).toBeLessThan((await heading.boundingBox())!.x);
+  const firstLine = await heading.evaluate(element => {
+    const text = document.createRange();
+    text.selectNodeContents(element);
+    return text.getClientRects()[0]!.left;
+  });
+  expect((await back.boundingBox())!.x).toBeLessThan(firstLine);
   await expect(page.getByRole('navigation', { name: 'Professional profiles' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Let’s talk.' })).toHaveCount(0);
   await page.locator('a[rel=next]').click();
@@ -150,6 +155,16 @@ test('a direct case study is interactive even when the 3D modules are blocked', 
   });
   await page.goto('/work/abb-digital-documents/');
   await expect(page.getByRole('button', { name: 'Background music' })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const lines = await page.getByRole('heading', { level: 1 }).evaluate(element => {
+    const text = document.createRange();
+    text.selectNodeContents(element);
+    const start = element.getBoundingClientRect().left;
+    return Array.from(text.getClientRects(), rect => rect.left - start);
+  });
+  expect(lines.length).toBeGreaterThan(1);
+  expect(lines[0]).toBeGreaterThan(40);
+  expect(lines[1]).toBe(0);
   await expect(page.locator('.cover > button')).toBeEnabled();
   await expect(page.locator('.site-loader, .portfolio-home')).toHaveCount(0);
   expect(sceneRequests).toBe(0);

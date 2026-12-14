@@ -47,33 +47,31 @@
     letter-spacing: -.067em;
     text-wrap: balance;
   }
-  .case-heading {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: start;
-    column-gap: clamp(.65rem, 1.6vw, 1.25rem);
-    row-gap: clamp(.75rem, 2vw, 1.6rem);
-    margin-bottom: clamp(1.25rem, 2.6vw, 2rem);
+  .case-heading { margin-bottom: clamp(1.25rem, 2.6vw, 2rem); }
+  .case-heading .label { margin-bottom: clamp(.75rem, 2vw, 1.6rem); }
+  .case-title-row {
+    display: flow-root;
+    font-size: clamp(3.25rem, 5.6vw, 6.1rem);
+    line-height: 1.02;
   }
-  .case-heading .label { grid-column: 2; }
-  .case-heading h1 { text-wrap: initial; }
+  .case-title-row h1 { font-size: inherit; text-wrap: initial; overflow-wrap: anywhere; }
   .case-back {
+    position: relative;
+    float: inline-start;
     display: grid;
     place-items: center;
-    width: clamp(44px, 4.5vw, 64px);
-    aspect-ratio: 1;
-    margin-top: clamp(.15rem, .8vw, .72rem);
-    border: 1px solid #ffffff5c;
-    border-radius: 50%;
-    background: #08080863;
-    color: #fff;
+    width: clamp(44px, .62em, 58px);
+    height: 1lh;
+    margin-inline: -.15rem clamp(.35rem, .7vw, .7rem);
+    color: #d1d1d1;
   }
-  .case-back svg { width: 50%; }
-  .case-back:is(:hover, :focus-visible) {
-    border-color: #fff;
-    background: #f3f3f3;
-    color: #0a0a0a;
+  .case-back::after {
+    content: '';
+    position: absolute;
+    inset: -5px 0 0;
   }
+  .case-back svg { width: clamp(1.58rem, .51em, 2.55rem); }
+  .case-back:is(:hover, :focus-visible) { color: #fff; }
 
   .label {
     display: flex;
@@ -91,7 +89,6 @@
     flex: none;
     background: repeating-linear-gradient(115deg, transparent 0 3px, currentColor 3px 4px);
   }
-  h1 { font-size: clamp(3.25rem, 5.6vw, 6.1rem); margin: 0; overflow-wrap: anywhere; }
   .lead { max-width: 32rem; font-size: clamp(1.05rem,1.35vw,1.25rem); color: #d2d2d4; text-wrap: pretty; }
   .case-project-links { display: flex; align-items: center; gap: .5rem 1.4rem; flex-wrap: wrap; margin-top: 2rem; }
   .case-project-links a, .proof { display: inline-block; padding: .75rem 0; border-bottom: 1px solid #ffffff70; font-size: .92rem; font-weight: 540; }
@@ -186,7 +183,7 @@
     .reading > div:first-child { position: static; margin-bottom: 3rem; }
     .case-intro { padding: 2.75rem 0 0; }
     .lead { max-width: 40rem; }
-    h1 { font-size: clamp(2.45rem, 10.7vw, 6.5rem); }
+    .case-title-row { font-size: clamp(2.45rem, 10.7vw, 6.5rem); }
   }
 
   @media (max-width: 540px) {

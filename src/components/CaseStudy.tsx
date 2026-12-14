@@ -55,10 +55,12 @@ function CaseStudyArticle({ work, headingRef, interactive = false, openPhoto }: 
           <div className="case-intro">
             <div className="case-heading">
               <span className="label">{work.field}　/　{work.tech}</span>
-              <a aria-label="Back" className="case-back" data-case-back="" href={workIndexPath(work)} title="Back">
-                <ChevronLeftIcon />
-              </a>
-              <h1 id="case-study-title" ref={headingRef}>{work.title}</h1>
+              <div className="case-title-row">
+                <a aria-label="Back" className="case-back" data-case-back="" href={workIndexPath(work)} title="Back">
+                  <ChevronLeftIcon />
+                </a>
+                <h1 id="case-study-title" ref={headingRef}>{work.title}</h1>
+              </div>
             </div>
             <p className="lead">{work.description}</p>
             <nav aria-label="Project links" className="case-project-links">
