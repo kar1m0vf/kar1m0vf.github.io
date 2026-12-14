@@ -90,7 +90,7 @@
   .race-demo__routes span { transition: color .24s, background .24s; }
   .race-demo__light, .race-demo__route { transition: opacity .56s cubic-bezier(.22,1,.36,1); }
   .race-demo__stream { transition: opacity .38s, stroke-dasharray .5s; }
-  .race-demo__diagram[data-moving=true] .race-demo__stream { animation: race-walk 4.8s linear; }
+  .race-demo__diagram[data-moving=true] .race-demo__stream { animation: race-walk 4.8s linear infinite; }
   .race-demo__diagram[data-moving=true][data-signs=true] .race-demo__stream { animation-name: race-split; }
   .race-demo__reading > span, .race-demo__reading > div > span { animation: race-reading .4s ease-out; }
   .race-demo__reading > i { transition: transform .8s cubic-bezier(.2,.7,.2,1); }
