@@ -11,6 +11,7 @@
     "dev": "vite --host 127.0.0.1",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview --host 127.0.0.1",
+    "perf:motion": "node scripts/measure-motion.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "optimize:media": "node ./scripts/optimize-media.mjs",
     "playwright:install": "node ./scripts/install-playwright.mjs",

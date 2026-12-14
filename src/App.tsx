@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BuilderModeHud } from './components/BuilderMode';
 import { Contact } from './components/Contact';
 import { ExperienceRail } from './components/ExperienceRail';
@@ -12,7 +12,6 @@ import { SiteLoader } from './components/SiteLoader';
 import { SceneNavigation } from './components/SceneNavigation';
 import { WorkSequence } from './components/WorkSequence';
 import { MiddleThread } from './components/thread/MiddleThread';
-import { siteSections } from './data/siteSections';
 import { useActiveSection } from './hooks/useActiveSection';
 import { useOrientationAnchor } from './hooks/useOrientationAnchor';
 
@@ -31,7 +30,6 @@ export default function App() {
   const [builderMode, setBuilderMode] = useState(readBuilderPreference);
   const activeSectionId = useActiveSection(isLoading);
   useOrientationAnchor(isLoading);
-  const activeSection = siteSections.find((section) => section.id === activeSectionId) ?? siteSections[0];
   const handleHeroReady = useCallback(() => setHeroReady(true), []);
   const handleMiddleReady = useCallback(() => setMiddleReady(true), []);
   const handleClosingReady = useCallback(() => setClosingReady(true), []);
@@ -44,20 +42,25 @@ export default function App() {
 
   useEffect(() => {
     const root = document.documentElement;
-    root.dataset.experienceSection = activeSection.id;
-
-    return () => {
-      delete root.dataset.experienceSection;
-    };
-  }, [activeSection]);
-
-  useEffect(() => {
-    const root = document.documentElement;
     root.dataset.builderMode = builderMode ? 'true' : 'false';
     try { window.localStorage.setItem(builderPreferenceKey, String(builderMode)); }
     catch { /* The setting still works when storage is unavailable. */ }
     return () => { delete root.dataset.builderMode; };
   }, [builderMode]);
+
+  // Navigation and loader updates can reuse all of the mounted demos and their
+  // dialogs. Each scene still receives its own interaction and context updates.
+  const story = useMemo(() => (
+    <main id="main-content">
+      <Hero onReady={handleHeroReady} />
+      <MiddleThread onReady={handleMiddleReady}>
+        <WorkIndex />
+        <Journey />
+        <WorkSequence builderMode={builderMode} />
+      </MiddleThread>
+      <Contact onReady={handleClosingReady} />
+    </main>
+  ), [builderMode, handleHeroReady, handleMiddleReady, handleClosingReady]);
 
   return (
     <>
@@ -77,15 +80,7 @@ export default function App() {
           enabled={builderMode}
           onDisable={() => setBuilderMode(false)}
         />
-        <main id="main-content">
-          <Hero onReady={handleHeroReady} />
-          <MiddleThread onReady={handleMiddleReady}>
-            <WorkIndex />
-            <Journey />
-            <WorkSequence builderMode={builderMode} />
-          </MiddleThread>
-          <Contact onReady={handleClosingReady} />
-        </main>
+        {story}
       </div>
     </>
   );

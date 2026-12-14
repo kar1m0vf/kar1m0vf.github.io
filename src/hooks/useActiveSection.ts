@@ -16,24 +16,33 @@ export function useActiveSection(disabled = false) {
 
     if (sectionElements.length === 0) return;
 
+    const { dataset } = document.documentElement;
+    let lastId: SiteSectionId | undefined;
     const updateActiveSection = () => {
       const viewportMarker = window.innerHeight * activationPoint;
-      const containingMarker = sectionElements.find(({ element }) => {
+      // The tunnel sits between chapters. Track the nearest heading during
+      // the same pass so the gap never requires a second set of layout reads.
+      let nearest = Infinity;
+      let id: SiteSectionId = 'top';
+      let theme = 'blue';
+      for (const { element, section } of sectionElements) {
         const bounds = element.getBoundingClientRect();
-        return bounds.top <= viewportMarker && bounds.bottom > viewportMarker;
-      });
-
-      const nextSection = containingMarker?.section
-        ?? sectionElements.reduce((closest, candidate) => {
-          const closestDistance = Math.abs(closest.element.getBoundingClientRect().top - viewportMarker);
-          const candidateDistance = Math.abs(candidate.element.getBoundingClientRect().top - viewportMarker);
-          return candidateDistance < closestDistance ? candidate : closest;
-        }).section;
-
-      setActiveId((current) => (current === nextSection.id ? current : nextSection.id));
-      // Navigation still highlights the nearest chapter in a gap, while its
-      // colour returns to blue outside the actual project boundaries.
-      document.documentElement.dataset.experienceTheme = containingMarker?.section.theme ?? 'blue';
+        if (bounds.top <= viewportMarker && bounds.bottom > viewportMarker) {
+          id = section.id;
+          theme = section.theme;
+          break;
+        }
+        const distance = Math.abs(bounds.top - viewportMarker);
+        if (distance < nearest) {
+          nearest = distance;
+          id = section.id;
+        }
+      }
+      if (dataset.experienceTheme !== theme) dataset.experienceTheme = theme;
+      if (lastId === id) return;
+      lastId = id;
+      dataset.experienceSection = id;
+      setActiveId(id);
     };
 
     const observer = new IntersectionObserver(updateActiveSection, {
@@ -46,7 +55,8 @@ export function useActiveSection(disabled = false) {
 
     return () => {
       observer.disconnect();
-      delete document.documentElement.dataset.experienceTheme;
+      delete dataset.experienceTheme;
+      delete dataset.experienceSection;
     };
   }, [disabled]);
 

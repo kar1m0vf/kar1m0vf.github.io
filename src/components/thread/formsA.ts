@@ -3,7 +3,7 @@ import {
   SphereGeometry, TorusGeometry, type BufferGeometry, type Material,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { batchSculpture } from './batchSculpture';
 import type { SculptureKit } from './sculptureKit';
 
 const turn = Math.PI * 2;
@@ -209,29 +209,7 @@ function optic({ silver, chrome, graphite, dark, glass, glow }: SculptureKit) {
   return g;
 }
 
-/** Bake the fixed transforms into one mesh per finish. The parent animates the
- * whole assembly, so the fine hardware adds no per-frame matrix updates. */
 export function createFormA(index: number, kit: SculptureKit): Group {
   const model = index === 0 ? metro(kit) : index === 1 ? bank(kit) : optic(kit);
-  model.updateMatrixWorld();
-  const batches = new Map<Material, BufferGeometry[]>();
-  model.traverse(child => {
-    if (!(child instanceof Mesh)) return;
-    const source: BufferGeometry = child.geometry;
-    // The bevelled shapes are triangle soups. Index just those pieces so
-    // the many rings and cylinders can keep their shared vertices.
-    if (!source.index) {
-      source.setIndex(Array.from({ length: source.getAttribute('position').count }, (_, i) => i));
-    }
-    source.applyMatrix4(child.matrixWorld);
-    const material: Material = child.material;
-    if (!batches.has(material)) batches.set(material, []);
-    batches.get(material)!.push(source);
-  });
-  const group = new Group();
-  batches.forEach((geometries, material) => {
-    group.add(new Mesh(mergeGeometries(geometries), material));
-  });
-  // collection.ts centers and normalizes the finished sculpture with the rest.
-  return group;
+  return batchSculpture(model, 'vertices');
 }

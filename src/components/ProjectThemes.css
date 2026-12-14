@@ -1,14 +1,6 @@
-/* Project colours follow each chapter; editorial overlays use restrained accents. */
-@property --experience-accent {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #82bfff;
-}
-
-:root { --experience-accent: #82bfff; --theme-accent: var(--experience-accent); transition: --experience-accent 850ms cubic-bezier(.22,1,.36,1); }
-:root[data-experience-theme='nar'] { --experience-accent: var(--nar); }
-:root[data-experience-theme='trendyol'] { --experience-accent: var(--trendyol); }
-:root[data-experience-theme='blaster'] { --experience-accent: var(--blaster); }
+/* Animate the active marker locally. Interpolating an inherited accent on
+   :root would recompute the palette across the entire story on every frame. */
+:root { --experience-accent: #ededee; --theme-accent: var(--experience-accent); }
 .project--nar, .project-build[data-project-theme='nar'] { --theme-accent: var(--nar); }
 .project--trendyol, .project-build[data-project-theme='trendyol'] { --theme-accent: var(--trendyol); }
 .project--blaster, .project-build[data-project-theme='blaster'] { --theme-accent: var(--blaster); }
@@ -105,8 +97,4 @@
   .continuous-story .blaster-evidence__heading span { color: var(--theme-soft); }
   .continuous-story .blaster-evidence { border-color: var(--theme-faint); }
   .blaster-evidence__shot { border-color: var(--theme-line); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root { transition: none; }
 }

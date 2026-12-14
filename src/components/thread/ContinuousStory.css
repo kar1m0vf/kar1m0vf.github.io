@@ -2,7 +2,7 @@
 .continuous-story { position: relative; isolation: isolate; background: #050709; --scene-shadow: 0 2px 5px #020408,0 0 22px #020408cc; }
 .continuity-layer { position: absolute; z-index: 0; inset: 0; pointer-events: none; overflow: clip; }
 .continuity-stage { position: sticky; top: 0; height: 100svh; height: 100dvh; overflow: hidden; background: radial-gradient(ellipse at 78% 50%,#10377528,transparent 65%); }
-.continuity-stage::after { content: ''; position: absolute; inset: -20%; pointer-events: none; background: radial-gradient(ellipse at center,#9ad4ed70 0%,#4c96d24d 12%,#2457992e 32%,transparent 66%); opacity: var(--passage-light,0); transform: scale(calc(.65 + var(--passage-light,0) * .6)); }
+.continuity-stage::after { content: ''; position: absolute; inset: -20%; pointer-events: none; background: radial-gradient(ellipse at center,#c9c9c970 0%,#8b8b8b4d 12%,#5151512e 32%,transparent 66%); opacity: var(--passage-light,0); transform: scale(calc(.65 + var(--passage-light,0) * .6)); }
 .continuity-canvas,.continuity-canvas canvas,.continuity-fallback { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .continuity-fallback { opacity: .65; }
 .continuous-story[data-renderer='ready'] .continuity-fallback { visibility: hidden; }

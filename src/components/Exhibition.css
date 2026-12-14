@@ -137,7 +137,7 @@
 .thread-story__profiles a:hover { color: #fff; }
 .thread-story__profiles svg { width: .95rem; }
 .continuous-story,.continuity-stage { background: #080808; }
-.continuity-layer { filter: grayscale(1); }
+.continuity-fallback { filter: grayscale(1); }
 .closing-story__sculpture,.thread-sculpture__fallback,.scene-transition { filter: grayscale(1); }
 .thread-story .thread-sculpture__fallback { visibility: hidden; }
 .thread-story .thread-sculpture[data-renderer=fallback] .thread-sculpture__fallback { visibility: visible; }

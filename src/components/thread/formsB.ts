@@ -1,9 +1,10 @@
 import {
-  Box3, CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, Group, Mesh, Path,
+  CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, Group, Mesh, Path,
   Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, type BufferGeometry, type Material,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { ParametricGeometry } from 'three/addons/geometries/ParametricGeometry.js';
+import { batchSculpture } from './batchSculpture';
 import type { SculptureKit } from './sculptureKit';
 
 const tau = Math.PI * 2;
@@ -216,11 +217,5 @@ function controller(k: SculptureKit) {
 
 export function createFormB(index: number, kit: SculptureKit): Group {
   const model = index === 3 ? cake(kit) : index === 4 ? tag(kit) : controller(kit);
-  const bounds = new Box3().setFromObject(model, true);
-  const size = bounds.getSize(new Vector3());
-  model.position.sub(bounds.getCenter(new Vector3()));
-  const pivot = new Group();
-  pivot.add(model);
-  pivot.scale.setScalar(4 / Math.max(size.x, size.y, size.z));
-  return pivot;
+  return batchSculpture(model, 'parts');
 }

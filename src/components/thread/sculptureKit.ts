@@ -62,10 +62,24 @@ export function createMonogram() {
     depth, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 4, steps: 1,
   });
   const body = cut(.107,.021);
+  // ExtrudeGeometry emits a face and bevel group for each of the three cuts.
+  // Draw all faces together, then all bevels, without changing their geometry.
+  const groups = body.groups.slice();
+  const indices: number[] = [];
+  body.clearGroups();
+  for (const finish of [0, 1]) {
+    const begin = indices.length;
+    for (const group of groups) {
+      if (group.materialIndex !== finish) continue;
+      for (let i = 0; i < group.count; i++) indices.push(group.start + i);
+    }
+    body.addGroup(begin, indices.length - begin, finish);
+  }
+  body.setIndex(indices);
   const edge = cut(.014,.008);
   for (let i = 0; i < 7; i++) {
     const slice = new Group();
-    const slab = new Mesh(body, [i === 6 ? kit.glass : kit.graphite, i % 2 ? kit.graphite : kit.chrome]);
+    const slab = new Mesh(body, i % 2 ? kit.graphite : [i === 6 ? kit.glass : kit.graphite, kit.chrome]);
     const rim = new Mesh(edge, i === 4 ? kit.glow : kit.chrome);
     rim.position.z = -.047;
     slice.add(slab, rim);

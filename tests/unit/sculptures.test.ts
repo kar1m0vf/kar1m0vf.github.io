@@ -6,11 +6,17 @@ import { selectedWork } from '../../src/data/work';
 
 function checkGeometry(root: Object3D, name: string) {
   let meshes = 0;
+  let calls = 0;
+  let triangles = 0;
+  const finishes = new Set();
   root.traverse(node => {
     if (!(node instanceof Mesh)) return;
     meshes++;
     const { geometry } = node;
     const position = geometry.getAttribute('position');
+    calls += Array.isArray(node.material) ? geometry.groups.length : 1;
+    triangles += (geometry.index?.count ?? position.count) / 3;
+    finishes.add(node.material);
     expect(position.count, name).toBeGreaterThanOrEqual(3);
     expect(position.array.every(Number.isFinite), name).toBe(true);
     expect(geometry.getAttribute('normal').array.every(Number.isFinite), name).toBe(true);
@@ -22,6 +28,7 @@ function checkGeometry(root: Object3D, name: string) {
     }
   });
   expect(meshes, name).toBeGreaterThan(0);
+  return { calls, triangles, finishes: finishes.size };
 }
 
 describe('3D exhibition', () => {
@@ -32,7 +39,17 @@ describe('3D exhibition', () => {
       expect(collection.root.children).toHaveLength(selectedWork.length);
       collection.root.children.forEach((form, index) => {
         const name = selectedWork[index]!.title;
-        checkGeometry(form, name);
+        const stats = checkGeometry(form, name);
+        expect(stats.calls, name).toBe(stats.finishes);
+        expect(stats.calls, name).toBeLessThanOrEqual(7);
+        // Baselines before batching. Reused parts must keep their own transforms.
+        expect(stats.triangles, name).toBe([13080, 14868, 16912, 17340, 10988, 16220][index]);
+        const actual = new Box3().setFromObject(form, true);
+        const dimensions = actual.getSize(new Vector3()).toArray();
+        const original = [
+          [3.38475, 3.33191, 2.49670], [2.29802, 3.93516, 1.68773], [3.62514, 2.56655, 2.09299],
+        ][index - 3];
+        original?.forEach((value, i) => expect(dimensions[i], name).toBeCloseTo(value, 4));
         const bounds = new Box3().setFromObject(form);
         const size = bounds.getSize(new Vector3()).toArray();
         expect(Math.min(...size), name).toBeGreaterThan(0);
@@ -66,7 +83,9 @@ describe('3D exhibition', () => {
   it('keeps the opening monogram centred and finite through the reveal and scroll', () => {
     const mark = createMonogram();
     try {
-      checkGeometry(mark.root, 'K');
+      const stats = checkGeometry(mark.root, 'K');
+      expect(stats.calls).toBeLessThanOrEqual(19);
+      expect(stats.triangles).toBe(3772);
       const letter = mark.root.children.find(child => !(child instanceof InstancedMesh))!;
       for (const [progress, unfold] of [[0, 0], [0, .5], [0, 1], [.5, 1], [1, 1]] as const) {
         mark.pose(2, -.5, .5, progress, unfold);

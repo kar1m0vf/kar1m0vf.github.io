@@ -57,7 +57,7 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
   renderer.setPixelRatio(pixelRatio);
   host.appendChild(canvas);
   const scene = new Scene();
-  scene.fog = new Fog(0x050709, 22, 82);
+  scene.fog = new Fog(0x070707, 22, 82);
   const camera = new PerspectiveCamera(38, 1, 0.1, 90);
   camera.position.z = 9.3;
   const environment = createThreadLight(renderer);
@@ -76,7 +76,7 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
   key.position.set(-2, 5, 6); rim.position.set(4, -2, 3);
   scene.add(key, rim);
   const lightGeometry = new SphereGeometry(0.042, 12, 8);
-  const focalMaterial = new MeshBasicMaterial({ color: new Color('#c9eeff').multiplyScalar(3), toneMapped: false, fog: false });
+  const focalMaterial = new MeshBasicMaterial({ color: new Color('#e8e8e8').multiplyScalar(3), toneMapped: false, fog: false });
   const focalPoint = new Mesh(lightGeometry, focalMaterial);
   focalPoint.position.set(0, 0, -68);
   group.add(focalPoint);
@@ -94,7 +94,7 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     haloContext.fillStyle = gradient; haloContext.fillRect(0, 0, 128, 128);
   }
   const haloTexture = new CanvasTexture(haloCanvas);
-  const haloMaterial = new SpriteMaterial({ map: haloTexture, color: '#67b3ff',
+  const haloMaterial = new SpriteMaterial({ map: haloTexture, color: '#a8a8a8',
     blending: AdditiveBlending, depthWrite: false, fog: false, toneMapped: false });
   const halo = new Sprite(haloMaterial);
   halo.position.copy(focalPoint.position);
@@ -143,8 +143,14 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
   let tunnelFade = 0;
   let demoWidth = 0;
   let demoLeft = 0;
-  let cropped = false;
+  let galleryWidth = 0;
+  let galleryLeft = 0;
+  let modelsInView = false;
+  let galleryInView = false;
+  let crop: 'gallery' | 'labs' | 'full' | null = null;
   let projectionDirty = true;
+  let cropWidth = 0;
+  let cropLeft = 0;
 
   // Pin the shared scene to the page. Each sculpture has a natural place in
   // its own chapter, even while two chapters are visible at the same time.
@@ -171,6 +177,12 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     galleryVisible = work.top + work.height > 0;
     collection.select(Number(gallery?.dataset.selection) || 0, firstMeasure || options.reduced || !galleryVisible);
     anchor(frame, showcase, 4.58);
+    // The middle canvas can already intersect the viewport while its first
+    // object is still below it. Include the halo when testing the frame.
+    const margin = frame.width * .25;
+    galleryInView = frame.top < height + margin && frame.top + frame.height > -margin;
+    galleryWidth = Math.min(width, Math.ceil(frame.width * 1.68));
+    galleryLeft = Math.round(Math.max(0, Math.min(width - galleryWidth, frame.left + (frame.width - galleryWidth) * .5)));
 
     const travel = Math.max(0, passage.height - height);
     passageTarget = clamp(-passage.top / Math.max(1, travel));
@@ -192,11 +204,13 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
       demoLeft = Math.round(Math.max(0, Math.min(width - demoWidth, firstObject.left + (firstObject.width - demoWidth) / 2)));
     }
     phase = galleryVisible ? 'gallery' : 'about';
+    modelsInView = false;
     modelSlots.forEach((selector, i) => {
       const slot = bounds(selector);
       const model = mounts[i]!;
       model.scale = 0;
-      if (!slot || slot.top > height + slot.width || slot.top + slot.height < -slot.width) return;
+      if (!slot || slot.top > height + slot.width * .3 || slot.top + slot.height < -slot.width * .3) return;
+      modelsInView = true;
       anchor(slot, model, phone ? 4.55 : 4.14);
       // Align the face to the viewer, then rotate as the object sails past.
       const offset = (slot.top + slot.height / 2) / height - (phone ? .23 : .34);
@@ -222,22 +236,12 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     const trip = passageTrajectory(passageProgress, portalScale);
     const traversing = passageEnabled && (passageInView || (passageProgress > 0 && passageProgress < 1));
     const entering = traversing && !trip.field;
-    const showTunnel = entering || (!traversing && tunnelFade > 0 && !labVisible && !galleryVisible);
+    const showTunnel = entering || (!traversing && tunnelFade >= .0005 && !labVisible && !galleryVisible);
     const showLabs = labVisible && !entering;
     // The six objects share a vertical strip. Keep the same pixel density and
     // projection while skipping bloom and compositing over the rest of the page.
-    const nextCrop = showLabs && demoWidth > 0 && demoWidth < width;
-    if (cropped !== nextCrop || projectionDirty) {
-      cropped = nextCrop;
-      projectionDirty = false;
-      const drawWidth = cropped ? demoWidth : width;
-      const left = cropped ? demoLeft : 0;
-      canvas.style.width = (100 * drawWidth / width) + '%';
-      canvas.style.left = (100 * left / width) + '%';
-      canvas.style.maskImage = cropped ? 'linear-gradient(90deg, transparent, black 12% 88%, transparent)' : 'none';
-      camera.setViewOffset(width, height, left, 0, drawWidth, height);
-      bufferResize.request(drawWidth, height);
-    }
+    const nextCrop = showLabs && demoWidth > 0 && demoWidth < width ? 'labs'
+      : galleryVisible && galleryWidth > 0 && galleryWidth < width ? 'gallery' : 'full';
     const renderPhase = traversing ? trip.phase : showTunnel ? 'connections' : phase;
     if (canvas.dataset.phase !== renderPhase) canvas.dataset.phase = renderPhase;
     if (firstLab) {
@@ -251,7 +255,33 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
       setProperty(passageElement, '--skip-visibility', passageEnabled && passageProgress > .71 ? 'hidden' : 'visible');
       setProperty(passageElement, '--passage-skip', (passageEnabled ? 1 - ease((passageProgress - .46) / .24) : 1).toFixed(4));
     }
+    const drawGallery = galleryVisible && galleryInView;
+    const drawDemos = showLabs && modelsInView;
+    const empty = (!drawGallery && !showTunnel && !drawDemos) || (traversing && trip.visibility === 0);
     const z = entering ? trip.camera : 9.3;
+    if (canvas.dataset.cameraZ !== z.toFixed(2)) canvas.dataset.cameraZ = z.toFixed(2);
+    // One real frame is required during loading to compile shaders and warm
+    // targets. After that, scrolling through the biography needs no GPU work.
+    if (empty && !firstRender) {
+      setProperty(canvas, 'opacity', '0');
+      reportSceneFrame(host);
+      if (passageProgress !== passageTarget && !options.reduced && !playing) schedule();
+      else lastTime = 0;
+      return;
+    }
+    const drawWidth = nextCrop === 'gallery' ? galleryWidth : nextCrop === 'labs' ? demoWidth : width;
+    const left = nextCrop === 'gallery' ? galleryLeft : nextCrop === 'labs' ? demoLeft : 0;
+    if (crop !== nextCrop || projectionDirty || cropWidth !== drawWidth || cropLeft !== left) {
+      crop = nextCrop;
+      projectionDirty = false;
+      cropWidth = drawWidth;
+      cropLeft = left;
+      canvas.style.width = (100 * drawWidth / width) + '%';
+      canvas.style.left = (100 * left / width) + '%';
+      canvas.style.maskImage = crop === 'full' ? 'none' : 'linear-gradient(90deg, transparent, black 12% 88%, transparent)';
+      camera.setViewOffset(width, height, left, 0, drawWidth, height);
+      bufferResize.request(drawWidth, height);
+    }
     camera.position.set(0, 0, z);
     group.visible = showTunnel;
     collection.root.visible = galleryVisible || showLabs;
@@ -279,9 +309,8 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
       haloMaterial.opacity = mix(.3, .55, approach);
       passage.update(options.reduced ? 0 : elapsed, approach);
     }
-    const opacity = traversing ? trip.visibility : showTunnel ? tunnelFade : 1;
+    const opacity = empty ? 0 : traversing ? trip.visibility : showTunnel ? tunnelFade : 1;
     setProperty(canvas, 'opacity', opacity.toFixed(3));
-    if (canvas.dataset.cameraZ !== z.toFixed(2)) canvas.dataset.cameraZ = z.toFixed(2);
     try {
       bufferResize.flush((nextWidth, nextHeight) => {
         renderer.setSize(nextWidth, nextHeight, false);
