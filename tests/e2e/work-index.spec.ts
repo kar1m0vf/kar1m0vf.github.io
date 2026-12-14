@@ -96,10 +96,13 @@ test.describe('Static project pages', () => {
         '@type': 'Article', url: canonical, headline: project.title,
         author: { name: 'Kamil Kerimov' }, about: { codeRepository: repositoryUrl(project) },
       });
-      await expect(page.getByRole('link', { name: /GitHub/ })).toHaveAttribute('href', repositoryUrl(project));
+      await expect(page.getByRole('navigation', { name: 'Project links' }).getByRole('link', { name: /GitHub/ }))
+        .toHaveAttribute('href', repositoryUrl(project));
       const nextProject = selectedWork[(index + 1) % selectedWork.length]!;
       await expect(page.getByRole('link', { name: /Next project/i })).toHaveAttribute('href', workPath(nextProject));
       await expect(page.locator('header a[href="/?project=' + project.slug + '#work"]')).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Back', exact: true })).toHaveAttribute('href', '/?project=' + project.slug + '#work');
+      await expect(page.getByRole('navigation', { name: 'Professional profiles' })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
     }
   });

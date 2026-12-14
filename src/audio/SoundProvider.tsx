@@ -93,7 +93,7 @@ export function SoundProvider({ children }: PropsWithChildren): React.JSX.Elemen
     const visibility = () => engineRef.current?.setHidden(document.hidden);
     const navigate = (event: MouseEvent) => {
       if (!event.isTrusted || !soundEnabledRef.current || !(event.target instanceof Element)) return;
-      const link = event.target.closest('.site-header a[href^="#"], .lab__next, .lab__head a[href="#work"]');
+      const link = event.target.closest('.site-header a, .case-back, .lab__next, .lab__head a[href="#work"]');
       if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
         ensureEngine().play('select');
       }

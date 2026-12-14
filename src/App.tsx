@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BuilderModeHud } from './components/BuilderMode';
 import { Contact } from './components/Contact';
+import { CaseStudy } from './components/CaseStudy';
 import { ExperienceRail } from './components/ExperienceRail';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
@@ -14,6 +15,7 @@ import { WorkSequence } from './components/WorkSequence';
 import { MiddleThread } from './components/thread/MiddleThread';
 import { useActiveSection } from './hooks/useActiveSection';
 import { useOrientationAnchor } from './hooks/useOrientationAnchor';
+import { usePortfolioRoute } from './hooks/usePortfolioRoute';
 
 const builderPreferenceKey = 'portfolio:builder:v1';
 
@@ -23,13 +25,15 @@ function readBuilderPreference() {
 }
 
 export default function App() {
-  const [isLoading, setIsLoading] = useState(true);
+  const { project, hasHome, headingRef, handleLink } = usePortfolioRoute();
+  const [isLoading, setIsLoading] = useState(!project);
   const [heroReady, setHeroReady] = useState(false);
   const [middleReady, setMiddleReady] = useState(false);
   const [closingReady, setClosingReady] = useState(false);
   const [builderMode, setBuilderMode] = useState(readBuilderPreference);
-  const activeSectionId = useActiveSection(isLoading);
-  useOrientationAnchor(isLoading);
+  const homeSection = useActiveSection(isLoading || Boolean(project));
+  const activeSectionId = project ? 'work' : homeSection;
+  useOrientationAnchor(isLoading || Boolean(project));
   const handleHeroReady = useCallback(() => setHeroReady(true), []);
   const handleMiddleReady = useCallback(() => setMiddleReady(true), []);
   const handleClosingReady = useCallback(() => setClosingReady(true), []);
@@ -65,22 +69,24 @@ export default function App() {
   return (
     <>
       {isLoading ? <SiteLoader scenesReady={scenesReady} onComplete={handleLoaded} /> : null}
-      <SceneNavigation />
-      <div aria-busy={isLoading} aria-hidden={isLoading} className="site" inert={isLoading ? true : undefined}>
-        <Header activeSection={activeSectionId} />
-        <ExperienceRail activeId={activeSectionId} />
+      <SceneNavigation enabled={!project} />
+      <div aria-busy={isLoading} aria-hidden={isLoading} className="site" inert={isLoading ? true : undefined} onClick={handleLink}>
+        <Header activeSection={activeSectionId} project={project} />
+        {!project && <ExperienceRail activeId={activeSectionId} />}
         <KControl
           activeSection={activeSectionId}
           builderMode={builderMode}
           disabled={isLoading}
           onBuilderModeChange={setBuilderMode}
+          project={project}
         />
-        <BuilderModeHud
+        {!project && <BuilderModeHud
           activeSection={activeSectionId}
           enabled={builderMode}
           onDisable={() => setBuilderMode(false)}
-        />
-        {story}
+        />}
+        {hasHome && <div className="portfolio-home" hidden={Boolean(project)}>{story}</div>}
+        {project && <CaseStudy key={project.slug} work={project} headingRef={headingRef} />}
       </div>
     </>
   );

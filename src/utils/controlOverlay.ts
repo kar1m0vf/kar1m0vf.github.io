@@ -12,7 +12,7 @@ export function isSceneTransitionActive() {
 export function isSceneRenderingSuspended() {
   const phase = document.documentElement.dataset.sceneTransition;
   // Keep the outgoing scene moving while it is still visible through the fade.
-  return isControlOverlayOpen() || phase === 'jumping';
+  return isControlOverlayOpen() || phase === 'jumping' || document.documentElement.dataset.caseStudy === 'true';
 }
 
 export function setControlOverlayOpen(open: boolean) {

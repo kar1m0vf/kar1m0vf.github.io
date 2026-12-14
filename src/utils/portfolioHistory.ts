@@ -14,7 +14,7 @@ export function rememberSelection(values: { portfolioWork?: string; portfolioSto
 // Store the chapter, not just a pixel offset, so a return from an article
 // can also restore a layout that changed while the user was away.
 export function rememberPosition() {
-  if (history.state?.portfolioPhoto || document.documentElement.dataset.siteLoading) return;
+  if (location.pathname !== '/' || history.state?.portfolioPhoto || document.documentElement.dataset.siteLoading) return;
   const sections = document.querySelectorAll<HTMLElement>('#top,#work,#journey,#connections,.lab,#contact');
   let chapter = 'top', relative = 0;
   for (const section of sections) {

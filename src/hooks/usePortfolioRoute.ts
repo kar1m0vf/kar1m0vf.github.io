@@ -1,0 +1,109 @@
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import { caseStudyTitle, workFromPath, workPath, type Work } from '../data/work';
+import { controlOverlayEvent } from '../utils/controlOverlay';
+import { rememberPosition, restoreSelection, savedPlace } from '../utils/portfolioHistory';
+import { focusScene, focusWithoutScrolling, jumpToScene } from '../utils/sceneNavigation';
+
+const homeTitle = 'Kamil Kerimov — React & Python Software Engineer in Baku';
+
+function homeDestination() {
+  let id = 'top';
+  try { id = decodeURIComponent(location.hash.slice(1)) || 'top'; } catch { /* Use the first section. */ }
+  return document.getElementById(id) ?? document.getElementById('top');
+}
+
+export function usePortfolioRoute() {
+  const [project, setProject] = useState(() => workFromPath(location.pathname));
+  const [hasHome, setHasHome] = useState(!project);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const previousPath = useRef(location.pathname);
+  const pending = useRef<'link' | 'history' | null>(null);
+  const homeOpener = useRef<HTMLAnchorElement | null>(null);
+
+  const show = (next: Work | undefined, kind: 'link' | 'history') => {
+    pending.current = kind;
+    if (!next) setHasHome(true);
+    setProject(next);
+  };
+
+  useEffect(() => {
+    const pop = () => {
+      if (location.pathname !== previousPath.current) show(workFromPath(location.pathname), 'history');
+    };
+    const previousRestoration = history.scrollRestoration;
+    history.scrollRestoration = 'manual';
+    window.addEventListener('popstate', pop, true);
+    return () => {
+      window.removeEventListener('popstate', pop, true);
+      history.scrollRestoration = previousRestoration;
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const change = pending.current;
+    pending.current = null;
+    previousPath.current = location.pathname;
+    document.title = project ? caseStudyTitle(project) : homeTitle;
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (canonical) canonical.href = new URL(project ? workPath(project) : '/', canonical.href).href;
+    document.querySelector('.skip-link')?.setAttribute('href', project ? '#case-content' : '#main-content');
+
+    if (project) document.documentElement.dataset.caseStudy = 'true';
+    else delete document.documentElement.dataset.caseStudy;
+
+    if (change && project) {
+      const offset = change === 'history' ? history.state?.portfolioArticleY : 0;
+      window.scrollTo({ top: Number.isFinite(offset) ? offset : 0, behavior: 'instant' });
+      if (headingRef.current) focusWithoutScrolling(headingRef.current);
+    } else if (change) {
+      document.querySelector('.portfolio-home')?.setAttribute('data-returning', 'true');
+      window.dispatchEvent(new Event(restoreSelection));
+      const restored = change === 'history' ? savedPlace() : null;
+      const element = restored?.element ?? homeDestination();
+      if (element) {
+        const destination = restored ?? { element };
+        jumpToScene(destination);
+        const opener = homeOpener.current;
+        if (change === 'history' && opener?.isConnected && element.contains(opener)) focusWithoutScrolling(opener);
+        else focusScene(destination);
+      }
+    }
+
+    window.dispatchEvent(new Event(controlOverlayEvent));
+  }, [project]);
+
+  function handleLink(event: MouseEvent<HTMLDivElement>) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
+    if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+    const url = new URL(link.href);
+    if (url.origin !== location.origin) return;
+    const next = workFromPath(url.pathname);
+
+    if (next && next !== project) {
+      event.preventDefault();
+      if (project) history.replaceState({ ...history.state, portfolioArticleY: window.scrollY }, '');
+      else {
+        rememberPosition();
+        homeOpener.current = link;
+      }
+      history.pushState({ portfolioCaseBack: true }, '', workPath(next));
+      show(next, 'link');
+    } else if (project && url.pathname === '/') {
+      event.preventDefault();
+      history.replaceState({ ...history.state, portfolioArticleY: window.scrollY }, '');
+      if (link.hasAttribute('data-case-back') && history.state?.portfolioCaseBack) {
+        history.back();
+        return;
+      }
+      history.pushState({ portfolioWork: url.searchParams.get('project') ?? project.slug }, '', '/' + url.hash);
+      show(undefined, 'link');
+    } else if (project && url.pathname === location.pathname && url.hash === '#case-study-top') {
+      event.preventDefault();
+      window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      if (headingRef.current) focusWithoutScrolling(headingRef.current);
+    }
+  }
+
+  return { project, hasHome, headingRef, handleLink };
+}

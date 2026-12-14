@@ -9,16 +9,14 @@ const fadeDuration = 380;
 const fadeEasing = 'cubic-bezier(.45,0,.55,1)';
 
 /** Only the veil animates during a chapter jump; scrolling itself is instantaneous. */
-export function SceneNavigation() {
+export function SceneNavigation({ enabled = true }: { enabled?: boolean } = {}) {
   const veilRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const veil = veilRef.current;
     const site = document.querySelector<HTMLElement>('.site');
-    if (!veil || !site) return;
+    if (!enabled || !veil || !site) return;
     const root = document.documentElement;
-    const previousRestoration = window.history.scrollRestoration;
-    window.history.scrollRestoration = 'manual';
     let active = false;
     let disposed = false;
     let pending: SceneDestination | null = null;
@@ -181,6 +179,7 @@ export function SceneNavigation() {
       void visit({ element, hash: url.hash, ...(link.dataset.work ? { work: link.dataset.work } : {}), immediate: link.classList.contains('skip-link') });
     };
     const onPopState = (event: PopStateEvent) => {
+      if (location.pathname !== '/') return;
       if (event.state?.portfolioPhoto || event.state?.portfolioDetails) return;
       // Dialog history is handled by the viewer. The chapter underneath may
       // have changed height while it was open (for example on rotation).
@@ -207,9 +206,8 @@ export function SceneNavigation() {
       timers.forEach((id) => window.clearTimeout(id));
       paintWaits.forEach((complete) => complete());
       if (active) release();
-      window.history.scrollRestoration = previousRestoration;
     };
-  }, []);
+  }, [enabled]);
 
   return <div aria-hidden="true" className="scene-transition" hidden ref={veilRef} />;
 }

@@ -1,6 +1,7 @@
 import { useSound } from '../audio/SoundProvider';
 import { motion, useReducedMotion } from 'motion/react';
 import type { SiteSectionId } from '../data/siteSections';
+import { workIndexPath, type Work } from '../data/work';
 import { ArrowIcon } from './Icons';
 
 const navigation = [
@@ -23,17 +24,29 @@ const navigationBySection: Record<SiteSectionId, (typeof navigation)[number]['hr
   contact: '#contact',
 };
 
-export function Header({ activeSection }: { activeSection: SiteSectionId }) {
+interface HeaderProps {
+  activeSection: SiteSectionId;
+  project?: Work | undefined;
+}
+
+export function Header({ activeSection, project }: HeaderProps) {
   const { musicEnabled, toggleMusic } = useSound();
+  return <HeaderFrame activeSection={activeSection} project={project} music={{ enabled: musicEnabled, toggle: toggleMusic }} />;
+}
+
+export function HeaderFrame({ activeSection, project, music }: HeaderProps & {
+  music?: { enabled: boolean; toggle: () => void };
+}) {
   const reducedMotion = useReducedMotion();
   const activeHref = navigationBySection[activeSection];
+  const href = (hash: string) => project ? (hash === '#work' ? workIndexPath(project) : '/' + hash) : hash;
 
   return (
     <header className="site-header">
-      <a aria-label="Kamil Kerimov — home" className="wordmark" href="#top">Kamil Kerimov</a>
+      <a aria-label="Kamil Kerimov — home" className="wordmark" href={href('#top')}>Kamil Kerimov</a>
       <nav aria-label="Primary navigation" className="site-nav" id="primary-navigation">
         {navigation.map(item => (
-          <a aria-current={activeHref === item.href ? 'location' : undefined} href={item.href} key={item.href}>
+          <a aria-current={activeHref === item.href ? 'location' : undefined} href={href(item.href)} key={item.href}>
             {item.label}
             {activeHref === item.href && (
               <motion.span aria-hidden="true" className="site-nav__active-line" initial={false}
@@ -44,11 +57,13 @@ export function Header({ activeSection }: { activeSection: SiteSectionId }) {
         ))}
       </nav>
       <div className="site-header__actions">
-        <button type="button" className="soundtrack" aria-label="Background music" aria-pressed={musicEnabled}
-          onClick={toggleMusic} title={musicEnabled ? 'Pause the music' : 'Play ambient music'}>
-          <span aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></span>
-        </button>
-        <a className="header-cta" href="#contact">Let’s talk <ArrowIcon /></a>
+        {music && (
+          <button type="button" className="soundtrack" aria-label="Background music" aria-pressed={music.enabled}
+            onClick={music.toggle} title={music.enabled ? 'Pause the music' : 'Play ambient music'}>
+            <span aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></span>
+          </button>
+        )}
+        <a className="header-cta" href={href('#contact')}>Let’s talk <ArrowIcon /></a>
       </div>
     </header>
   );

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, SVGProps } from 'react';
 import { ArrowIcon, ArrowRightIcon, CloseIcon } from './Icons';
 import { kControlSections, type SiteSectionId } from '../data/siteSections';
+import { workIndexPath, type Work } from '../data/work';
 import { useSound } from '../audio/SoundProvider';
 import { isSceneTransitionActive, setControlOverlayOpen } from '../utils/controlOverlay';
 import { focusWithoutScrolling, navigateToScene } from '../utils/sceneNavigation';
@@ -13,6 +14,7 @@ export interface KControlProps {
   activeSection: SiteSectionId;
   builderMode: boolean;
   disabled?: boolean;
+  project?: Work | undefined;
   onBuilderModeChange: (enabled: boolean) => void;
 }
 
@@ -59,7 +61,7 @@ function isOutsideDialog(event: ReactPointerEvent<HTMLDialogElement>) {
   return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
 }
 
-export function KControl({ activeSection, builderMode, disabled = false, onBuilderModeChange }: KControlProps) {
+export function KControl({ activeSection, builderMode, disabled = false, onBuilderModeChange, project }: KControlProps) {
   const { playSound, setSoundEnabled, soundEnabled, musicEnabled, toggleMusic } = useSound();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -90,10 +92,10 @@ export function KControl({ activeSection, builderMode, disabled = false, onBuild
 
     // IntersectionObserver can be one frame behind a direct chapter jump.
     const marker = window.innerHeight * .42;
-    const visibleSection = kControlSections.find((section) => {
+    const visibleSection = (!project && kControlSections.find((section) => {
       const bounds = document.getElementById(section.id)?.getBoundingClientRect();
       return bounds && bounds.top <= marker && bounds.bottom > marker;
-    })?.id ?? activeSection;
+    })?.id) || activeSection;
     returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : triggerRef.current;
     destinationRef.current = null;
     outsidePointerRef.current = false;
@@ -104,12 +106,12 @@ export function KControl({ activeSection, builderMode, disabled = false, onBuild
     setIsOpen(true);
     playSound('open');
     const firstFocus = source === 'keyboard'
-      ? dialog.querySelector<HTMLElement>(`.k-control__destination[href="#${visibleSection}"]`)
+      ? dialog.querySelector<HTMLElement>(`.k-control__destination[data-section="${visibleSection}"]`)
       : dialog.querySelector<HTMLElement>('#k-control-title');
     firstFocus?.focus({ preventScroll: true });
     if (source === 'keyboard') firstFocus?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     return true;
-  }, [activeSection, closePalette, disabled, playSound]);
+  }, [activeSection, closePalette, disabled, playSound, project]);
 
   useEffect(() => { if (disabled) closePalette(); }, [closePalette, disabled]);
   useEffect(() => {
@@ -202,9 +204,15 @@ export function KControl({ activeSection, builderMode, disabled = false, onBuild
               <KControlSpine activeSection={activeSection} enabled={isOpen} />
               {kControlSections.map((section) => (
                 <a aria-current={section.id === activeSection ? 'location' : undefined}
-                  className="k-control__destination" href={section.href} key={section.id}
+                  className="k-control__destination" data-section={section.id}
+                  href={project ? (section.id === 'work' ? workIndexPath(project) : '/' + section.href) : section.href} key={section.id}
                   onClick={(event) => {
                     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                    if (project) {
+                      destinationRef.current = section.id;
+                      closePalette();
+                      return;
+                    }
                     const target = document.getElementById(section.id);
                     if (!target) return;
                     event.preventDefault();

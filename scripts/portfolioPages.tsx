@@ -2,10 +2,9 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Plugin } from 'vite';
 import { LoaderIdentity } from '../src/components/LoaderIdentity';
-import { selectedWork, repositoryUrl, workPath, type Work } from '../src/data/work';
-import { projectWorlds } from '../src/data/projects';
-import type { ProjectMedia } from '../src/types';
-import { caseNotes } from '../src/data/caseNotes';
+import { selectedWork, caseStudyTitle, repositoryUrl, workPath, type Work } from '../src/data/work';
+import { StaticCaseStudy } from '../src/components/CaseStudy';
+import { HeaderFrame } from '../src/components/Header';
 
 const origin = 'https://kamilkerimov.com';
 const name = 'Kamil Kerimov';
@@ -30,45 +29,8 @@ function Profile() {
   );
 }
 
-function RaceComparison() {
-  return (
-    <figure className="comparison">
-      <figcaption>Regular passengers’ wait in the simulation</figcaption>
-      <p>95th percentile · Four turnstiles at Sahil and two at Icherisheher</p>
-      {[['Nearest entrance', 8.69], ['Fixed signs', 2.45]].map(([label, value]) => (
-        <div key={label}>
-          <span>{label}</span><b>{value} min</b>
-          <i aria-hidden="true" style={{ width: `${Number(value) * 10}%` }} />
-        </div>
-      ))}
-      <p>Mean across runs. The 95th percentile is the wait that 95% of regular passengers stayed within in a run.</p>
-    </figure>
-  );
-}
-
-function galleryFor(work: Work): readonly ProjectMedia[] {
-  const captures = projectWorlds.find(project => project.id === work.scene)?.media;
-  if (captures?.length) {
-    // The cover is the gameplay frame, while the game demo starts with its menu.
-    const first = captures.find(photo => photo.src === work.cover);
-    return first ? [first, ...captures.filter(photo => photo !== first)] : captures;
-  }
-  return [{
-    alt: work.alt, caption: work.title, width: 1400,
-    height: work.scene === 'raceflow' ? 890 : 875,
-    src: work.cover, srcSet: `${work.small} 680w, ${work.cover} 1400w`, avifSrcSet: '',
-  }];
-}
-
-function articlePage(work: Work, index: number, stylesheet: string, script: string) {
-  const notes = caseNotes[work.slug];
-  if (!notes) throw new Error(`No case study for ${work.slug}`);
-  const photos = galleryFor(work);
-  const cover = photos[0]!;
-  const allProjects = '/?project=' + encodeURIComponent(work.slug) + '#work';
-  const previous = selectedWork[(index + selectedWork.length - 1) % selectedWork.length]!;
-  const next = selectedWork[(index + 1) % selectedWork.length]!;
-  const title = `${work.title} — ${work.field} by ${name}`;
+function articlePage(work: Work, stylesheets: string[], script: string) {
+  const title = caseStudyTitle(work);
   const canonical = origin + workPath(work);
   const image = origin + work.cover;
   const schema = {
@@ -89,7 +51,7 @@ function articlePage(work: Work, index: number, stylesheet: string, script: stri
         <meta name="author" content={name} />
         <link rel="canonical" href={canonical} />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-        <link rel="stylesheet" href={stylesheet} />
+        {stylesheets.map(href => <link href={href} key={href} rel="stylesheet" />)}
         <meta property="og:type" content="article" />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={work.description} />
@@ -101,50 +63,13 @@ function articlePage(work: Work, index: number, stylesheet: string, script: stri
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }} />
       </head>
       <body>
-        <header><a className="name" href="/">{name}</a><a href={allProjects}>All projects</a><a href="/#contact">Contact ↗</a></header>
-        <main>
-          <article>
-            <div className="intro">
-              <span className="label">{work.field}　/　{work.tech}</span>
-              <h1>{work.title}</h1>
-              <p className="lead">{work.description}</p>
-              <nav aria-label="Project links">
-                {work.scene && <a href={`/#${work.scene}`}>Try it on my site ↓</a>}
-                {work.demo && <a href={work.demo}>{work.scene === 'trendyol' ? 'Open Telegram' : 'Open demo'} ↗</a>}
-                <a href={repositoryUrl(work)}>GitHub ↗</a>
-              </nav>
-            </div>
-            <figure className="cover">
-              <button type="button" data-view-photo="" aria-haspopup="dialog" aria-label={'Open full view of ' + work.title} disabled>
-                <img src={cover.src} srcSet={cover.srcSet} sizes="(min-width: 1100px) 56vw, 92vw" alt={work.alt} width={cover.width} height={cover.height} />
-              </button>
-              <figcaption>
-                {work.slug === 'baku-raceflow' ? <span>Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></span> : <span>{work.field}</span>}
-                <button type="button" data-view-photo="" aria-haspopup="dialog" disabled>Full size <span aria-hidden="true">⤢</span></button>
-              </figcaption>
-            </figure>
-            <section className="reading">
-              <div>
-                <h2>{work.question}</h2>
-                <p className="label">My role</p>
-                <p>{notes.role}</p>
-              </div>
-              <div>
-                <h3>What I built</h3><p>{notes.approach}</p>
-                <h3>What changed</h3><p>{notes.result}</p>
-                <h3>Scope</h3><p>{notes.scope}</p>
-                {work.slug === 'baku-raceflow' && <RaceComparison />}
-                <a className="proof" href={notes.proof.href}>{notes.proof.label} ↗</a>
-              </div>
-            </section>
-          </article>
-          <div className="adjacent">
-            <a href={workPath(previous)} rel="prev" className="next"><span className="label">Previous project</span><span>← {previous.title}</span></a>
-            <a href={workPath(next)} rel="next" className="next"><span className="label">Next project</span><span>{next.title} →</span></a>
+        <a className="skip-link" href="#case-content">Skip to content</a>
+        <div id="root">
+          <div className="site case-static">
+            <HeaderFrame activeSection="work" project={work} />
+            <StaticCaseStudy work={work} />
           </div>
-        </main>
-        <footer><a href={allProjects}>← All projects</a>{contact}</footer>
-        <div id="reader-gallery" data-photos={JSON.stringify(photos)} />
+        </div>
         <script type="module" src={script} />
       </body>
     </html>
@@ -159,7 +84,7 @@ ${['/', ...selectedWork.map(workPath)].map(path => `  <url><loc>${origin}${path}
 }
 
 // Share the actual HTML between local development and GitHub Pages. Each article
-// is readable without JavaScript. The standalone viewer shares no WebGL code.
+// is readable without JavaScript and uses the same entry point as the portfolio.
 export function portfolioPages(): Plugin {
   return {
     name: 'portfolio-pages',
@@ -185,7 +110,9 @@ export function portfolioPages(): Plugin {
         if (index < 0) return next();
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         try {
-          const page = articlePage(selectedWork[index]!, index, '/src/reader.css', '/src/reader.tsx');
+          const page = articlePage(selectedWork[index]!, [
+            '/src/styles.css', '/src/components/Exhibition.css', '/src/components/ClosingStory.css', '/src/reader.css',
+          ], '/src/main.tsx');
           res.end(await server.transformIndexHtml(path!, page));
         } catch (error) { next(error); }
       });
@@ -193,13 +120,17 @@ export function portfolioPages(): Plugin {
     generateBundle: {
       order: 'post',
       handler(_, bundle) {
-        const css = Object.keys(bundle).find(key => /\/reader-[\w-]+\.css$/.test(key));
-        if (!css) this.error('Missing reader stylesheet');
-        const script = Object.values(bundle).find(file => file.type === 'chunk' && file.isEntry && file.name === 'gallery');
-        if (!script) this.error('Missing reader gallery');
-        selectedWork.forEach((work, index) => {
-          this.emitFile({ type: 'asset', fileName: workPath(work).slice(1) + 'index.html', source: articlePage(work, index, '/' + css, '/' + script.fileName) });
-        });
+        const entry = Object.values(bundle).find(file => file.type === 'chunk' && file.isEntry && file.name === 'index');
+        if (!entry || entry.type !== 'chunk') this.error('Missing portfolio entry point');
+        const stylesheets = Array.from(entry.viteMetadata?.importedCss ?? [], file => '/' + file);
+        if (!stylesheets.length) this.error('Missing portfolio stylesheet');
+        for (const work of selectedWork) {
+          this.emitFile({
+            type: 'asset',
+            fileName: workPath(work).slice(1) + 'index.html',
+            source: articlePage(work, stylesheets, '/' + entry.fileName),
+          });
+        }
         this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap() });
       },
     },

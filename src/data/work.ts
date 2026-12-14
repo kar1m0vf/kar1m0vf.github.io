@@ -111,3 +111,10 @@ export const selectedWork: readonly Work[] = [
 
 export const workPath = (work: Work) => `/work/${work.slug}/`;
 export const repositoryUrl = (work: Work) => `https://github.com/kar1m0vf/${work.repository}`;
+
+export function workFromPath(path: string) {
+  return selectedWork.find(work => workPath(work) === (path.endsWith('/') ? path : path + '/'));
+}
+
+export const workIndexPath = (work: Work) => `/?project=${encodeURIComponent(work.slug)}#work`;
+export const caseStudyTitle = (work: Work) => `${work.title} — ${work.field} by Kamil Kerimov`;

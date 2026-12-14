@@ -16,6 +16,7 @@ import './components/ExhibitionDetails.css';
 import './components/Exhibition.css';
 import './components/lab/Labs.css';
 import './components/lab/LegacyDemos.css';
+import './reader.css';
 import { cleanupLegacyRuntime } from './utils/legacyRuntime';
 
 const root = document.getElementById('root');

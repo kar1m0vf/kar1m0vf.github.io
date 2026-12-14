@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
-import { ArrowIcon, ArrowUpIcon } from './Icons';
+import { ArrowIcon } from './Icons';
+import { CONTACT_EMAIL, ContactLinks } from './ContactLinks';
 import { ThreadSculpture } from './thread/ThreadSculpture';
 import { useSound } from '../audio/SoundProvider';
 import './ClosingStory.css';
-
-const CONTACT_EMAIL = 'hello@kamilkerimov.com';
 
 export function Contact({ onReady }: { onReady?: () => void }) {
   const root = useRef<HTMLElement>(null);
@@ -56,16 +55,7 @@ export function Contact({ onReady }: { onReady?: () => void }) {
             <span role="status">{copyStatus === 'copied' ? 'Email copied.' : copyStatus === 'error' ? 'Select the email address to copy it.' : ''}</span>
           </div>
         </motion.div>
-        <div className="letter-foot">
-          <nav aria-label="Professional profiles">
-            <a href="https://t.me/kar1m0vf" rel="noreferrer" target="_blank">Telegram<ArrowIcon /></a>
-            <a href="https://github.com/kar1m0vf" rel="noreferrer" target="_blank">GitHub<ArrowIcon /></a>
-            <a href="https://www.linkedin.com/in/kamil-kerimov/" rel="noreferrer" target="_blank">LinkedIn<ArrowIcon /></a>
-            <a aria-label="Ask for my résumé" href={`mailto:${CONTACT_EMAIL}?subject=Could%20you%20send%20me%20your%20r%C3%A9sum%C3%A9%3F`}>Résumé<ArrowIcon /></a>
-          </nav>
-          <div className="letter-mark">Kamil Kerimov <span>© 2026</span></div>
-          <a href="#top">Back to top<ArrowUpIcon /></a>
-        </div>
+        <ContactLinks />
       </div>
     </footer>
   );

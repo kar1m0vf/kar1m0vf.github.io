@@ -85,9 +85,78 @@ test('browser and article navigation remember the selected work and active chapt
   await expect(work.getByRole('tab', { selected: true })).toHaveAccessibleName('Nar Patisserie');
   await work.getByRole('link', { name: 'Case study' }).click();
   await page.locator('a[rel=next]').click();
-  await page.locator('header a[href$="#work"]').click();
+  const headerWork = page.locator('header a[href$="#work"]');
+  if (await headerWork.isVisible()) await headerWork.click();
+  else {
+    await page.getByRole('button', { name: 'Open K Control' }).click();
+    await page.getByRole('navigation', { name: 'K Control destinations' }).locator('a[href$="#work"]').click();
+  }
   await ready(page);
   await expect(work.getByRole('tab', { selected: true })).toHaveAccessibleName('Trendyol Price Tracker');
+});
+
+test('the heading arrow returns to the exact entry point and keeps the soundtrack playing', async ({ page }) => {
+  await page.addInitScript(() => {
+    const audioContexts: AudioContext[] = [];
+    Object.assign(window, { audioContexts });
+    window.AudioContext = class extends window.AudioContext {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        audioContexts.push(this);
+      }
+    };
+  });
+  await page.goto('/#work');
+  await ready(page);
+  const music = page.getByRole('button', { name: 'Background music' });
+  await music.click();
+  await expect(music).toHaveAttribute('aria-pressed', 'true');
+  const checkAudio = () => page.evaluate(() => {
+    const contexts = (window as Window & { audioContexts?: AudioContext[] }).audioContexts ?? [];
+    return { count: contexts.length, running: contexts[0]?.state === 'running', time: contexts[0]?.currentTime ?? 0 };
+  });
+  const before = await checkAudio();
+  const gallery = page.locator('#work');
+  await gallery.getByRole('tab', { name: 'Nar Patisserie' }).click();
+  const open = gallery.getByRole('link', { name: 'Case study' });
+  await open.click();
+  const heading = page.getByRole('heading', { level: 1, name: 'Nar Patisserie' });
+  await expect(heading).toBeFocused();
+  const back = page.getByRole('link', { name: 'Back', exact: true });
+  await expect(back).toBeVisible();
+  expect((await back.boundingBox())!.x).toBeLessThan((await heading.boundingBox())!.x);
+  await expect(page.getByRole('navigation', { name: 'Professional profiles' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Let’s talk.' })).toHaveCount(0);
+  await page.locator('a[rel=next]').click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Trendyol Price Tracker' })).toBeFocused();
+  await back.click();
+  await expect(heading).toBeFocused();
+  await back.click();
+  await expect(page).toHaveURL(/#work$/);
+  await expect(open).toBeFocused();
+  await expect(gallery).toBeInViewport();
+  await expect(page.locator('.site-loader')).toHaveCount(0);
+  await expect(music).toHaveAttribute('aria-pressed', 'true');
+  const after = await checkAudio();
+  expect(after).toMatchObject({ count: 1, running: true });
+  expect(after.time).toBeGreaterThan(before.time);
+});
+
+test('a direct case study is interactive even when the 3D modules are blocked', async ({ page }) => {
+  let sceneRequests = 0;
+  await page.route(/\/assets\/(createThreadScene|createMiddleScene|threadLight)-/, route => {
+    sceneRequests++;
+    return route.abort();
+  });
+  await page.goto('/work/abb-digital-documents/');
+  await expect(page.getByRole('button', { name: 'Background music' })).toBeVisible();
+  await expect(page.locator('.cover > button')).toBeEnabled();
+  await expect(page.locator('.site-loader, .portfolio-home')).toHaveCount(0);
+  expect(sceneRequests).toBe(0);
+  await page.getByRole('link', { name: 'Back', exact: true }).click();
+  await expect(page).toHaveURL(/#work$/);
+  await expect(page.locator('#work').getByRole('tab', { selected: true })).toHaveAccessibleName('ABB Digital Documents');
+  await expect(page.locator('.site-loader')).toHaveCount(0);
 });
 
 test('the price explainer animates both directions and returns keyboard focus', async ({ page }) => {

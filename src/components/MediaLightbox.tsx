@@ -134,6 +134,7 @@ function ImageViewer({ activeIndex, media, onClose, onStep, onDisplayedChange, s
 }
 
 export function MediaLightbox({ activeIndex, media, onChange, returnFocusRef }: MediaLightboxProps) {
+  const [ownerPath] = useState(() => location.pathname);
   const dialogRef = useRef<HTMLDivElement>(null);
   const activeIndexRef = useRef(activeIndex);
   const suppressClickUntilRef = useRef(0);
@@ -162,11 +163,16 @@ export function MediaLightbox({ activeIndex, media, onChange, returnFocusRef }: 
 
   useEffect(() => {
     const resume = () => {
+      if (location.pathname !== ownerPath) return;
       const photo = history.state?.portfolioPhoto;
       if (photo && photo.id === id && media[photo.index]) onChange(photo.index);
     };
     if (!document.documentElement.dataset.siteLoading) resume();
     const restore = (event: PopStateEvent) => {
+      if (location.pathname !== ownerPath) {
+        if (activeIndexRef.current !== null) onChange(null);
+        return;
+      }
       const photo = event.state?.portfolioPhoto;
       if (photo && photo.id === id && media[photo.index]) {
         event.stopImmediatePropagation();
@@ -184,7 +190,7 @@ export function MediaLightbox({ activeIndex, media, onChange, returnFocusRef }: 
       window.removeEventListener('portfolio:ready', resume);
       window.removeEventListener('popstate', restore, true);
     };
-  }, [id, media, onChange]);
+  }, [id, media, onChange, ownerPath]);
 
   const close = useCallback(() => {
     if (closing.current || activeIndexRef.current === null) return;
