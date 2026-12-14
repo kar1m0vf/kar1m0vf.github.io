@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
-import { ArrowIcon, ArrowUpIcon, GitHubIcon, LinkedInIcon } from './Icons';
+import { ArrowIcon, ArrowUpIcon } from './Icons';
 import { ThreadSculpture } from './thread/ThreadSculpture';
+import { useSound } from '../audio/SoundProvider';
 import './ClosingStory.css';
 
 const CONTACT_EMAIL = 'hello@kamilkerimov.com';
@@ -11,9 +12,10 @@ export function Contact({ onReady }: { onReady?: () => void }) {
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copying' | 'copied' | 'error'>('idle');
   const reduced = Boolean(useReducedMotion());
   const { scrollYProgress } = useScroll({ target: root, offset: ['start end', 'start start'] });
-  const progress = useTransform(scrollYProgress, [0, .9], [1, 0]);
-  // Conceal the stray thread before the original dark-to-ring reveal.
-  const sculptureOpacity = useTransform(progress, [.62, .66], [1, 0]);
+  const progress = useTransform(scrollYProgress, [0, 1], [1, 0]);
+  const reveal = useTransform(scrollYProgress, [.1, .68], [0, 1]);
+  const lift = useTransform(scrollYProgress, [.1, .95], [48, 0]);
+  const { playSound } = useSound();
 
   useEffect(() => {
     if (copyStatus !== 'copied') return;
@@ -26,6 +28,7 @@ export function Contact({ onReady }: { onReady?: () => void }) {
     try {
       await navigator.clipboard.writeText(CONTACT_EMAIL);
       setCopyStatus('copied');
+      playSound('contact');
     } catch {
       setCopyStatus('error');
     }
@@ -33,35 +36,36 @@ export function Contact({ onReady }: { onReady?: () => void }) {
 
   return (
     <footer className="closing-story" id="contact" ref={root}>
-      <motion.div className="closing-story__sculpture" aria-hidden="true" style={{ opacity: reduced ? 1 : sculptureOpacity }}><ThreadSculpture framing="closing" onReady={onReady} progress={progress} reduced={reduced} /></motion.div>
-      <div className="section-shell closing-story__inner">
-        <p className="story-label">Contact　/　Baku</p>
-        <h2>Let’s work<br /><em>together.</em></h2>
-        <p className="closing-story__invitation">Building a React product or automating work with Python?<br />Tell me what your team is working on.</p>
-        <div className="closing-story__actions">
-          <a aria-label="Email Kamil Kerimov" className="closing-story__primary" href={`mailto:${CONTACT_EMAIL}`}>Let’s talk<ArrowIcon /></a>
-          <a className="story-link" href="https://t.me/kar1m0vf" rel="noreferrer" target="_blank">Message on Telegram<ArrowIcon /></a>
-        </div>
-        <div className="closing-story__email">
-          <div className="closing-story__email-row">
-            <a className="closing-story__email-address" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-            <button aria-label="Copy email address" className="closing-story__email-copy" disabled={copyStatus === 'copying'} onClick={copyEmail} type="button">
-              <svg aria-hidden="true" viewBox="0 0 24 24">
-                {copyStatus === 'copied'
-                  ? <path d="m5 12 4 4L19 6" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
-                  : <><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M15 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3" fill="none" stroke="currentColor" strokeWidth="1.5" /></>}
+      <div className="letter-stage">
+        <motion.div className="letter-art" aria-hidden="true" style={reduced ? {} : { opacity: reveal }}>
+          <ThreadSculpture framing="closing" onReady={onReady} progress={progress} reduced={reduced} />
+        </motion.div>
+        <motion.div className="letter-copy" style={reduced ? {} : { y: lift, opacity: reveal }}>
+          <p className="letter-label">Contact <span /> Baku, Azerbaijan</p>
+          <h2>Let’s talk.</h2>
+          <p className="letter-invite">Looking for a developer who works with React and Python? Tell me about your project.</p>
+          <div className="letter-send">
+            <a aria-label="Email Kamil Kerimov" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}<ArrowIcon /></a>
+            <button aria-label="Copy email address" data-copied={copyStatus === 'copied'} aria-busy={copyStatus === 'copying'}
+              onClick={copyEmail} type="button" title="Copy email address">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinejoin="round">
+                <g><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M15 5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h1" /></g>
+                <path strokeLinecap="round" d="m5 12 4 4L19 6" />
               </svg>
-              <span>{copyStatus === 'copied' ? 'Copied' : 'Copy'}</span>
             </button>
+            <span role="status">{copyStatus === 'copied' ? 'Email copied.' : copyStatus === 'error' ? 'Select the email address to copy it.' : ''}</span>
           </div>
-          <span className="closing-story__email-status" role="status">{copyStatus === 'copied' ? 'Email copied.' : copyStatus === 'error' ? 'Could not copy. You can select the address above.' : ''}</span>
+        </motion.div>
+        <div className="letter-foot">
+          <nav aria-label="Professional profiles">
+            <a href="https://t.me/kar1m0vf" rel="noreferrer" target="_blank">Telegram<ArrowIcon /></a>
+            <a href="https://github.com/kar1m0vf" rel="noreferrer" target="_blank">GitHub<ArrowIcon /></a>
+            <a href="https://www.linkedin.com/in/kamil-kerimov/" rel="noreferrer" target="_blank">LinkedIn<ArrowIcon /></a>
+            <a aria-label="Ask for my résumé" href={`mailto:${CONTACT_EMAIL}?subject=Could%20you%20send%20me%20your%20r%C3%A9sum%C3%A9%3F`}>Résumé<ArrowIcon /></a>
+          </nav>
+          <div className="letter-mark">Kamil Kerimov <span>© 2026</span></div>
+          <a href="#top">Back to top<ArrowUpIcon /></a>
         </div>
-        <nav aria-label="Professional profiles" className="closing-story__profiles">
-          <a href="https://github.com/kar1m0vf" rel="noreferrer" target="_blank"><GitHubIcon />GitHub<ArrowIcon /></a>
-          <a href="https://www.linkedin.com/in/kamil-kerimov" rel="noreferrer" target="_blank"><LinkedInIcon />LinkedIn<ArrowIcon /></a>
-          <a href="mailto:hello@kamilkerimov.com?subject=Could%20you%20send%20me%20your%20r%C3%A9sum%C3%A9%3F">Ask for my résumé<ArrowIcon /></a>
-        </nav>
-        <div className="closing-story__foot"><span>Kamil Kerimov</span><span>Baku · UTC+4</span><a href="#top">Back to top<ArrowUpIcon /></a></div>
       </div>
     </footer>
   );

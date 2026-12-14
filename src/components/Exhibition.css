@@ -4,9 +4,24 @@
   --ink-bright: #f7f7f7;
   --instrument: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
 }
-.site-header .nav-contrast__ink { display: none; }
-.site-header .nav-contrast__label { color: #eee; }
-.site-header:not(.is-open) { background: linear-gradient(#070707b0, transparent); }
+.site-header { background: linear-gradient(#070707d9, #07070788 48%, transparent); }
+.site-header__actions { justify-self: end; display: flex; align-items: center; gap: 1.35rem; }
+.soundtrack {
+  display: grid; place-items: center; padding: 0; width: 44px; height: 44px; border: 0;
+  background: transparent; color: inherit; cursor: pointer;
+}
+.soundtrack span { display: flex; align-items: center; gap: 2.5px; height: 1.4rem; }
+.soundtrack i { height: 12px; width: 1.4px; background: currentColor; transform: scaleY(.25); transition: transform .34s; }
+.soundtrack i:nth-child(even) { height: 19px; transform: scaleY(.45); }
+.soundtrack i:nth-child(4) { transform: scaleY(.7); }
+.soundtrack[aria-pressed=true] i, .soundtrack:hover i { transform: scaleY(1); }
+@media (prefers-reduced-motion: no-preference) {
+  .soundtrack[aria-pressed=true] i { animation: audio-pulse 1.8s ease-in-out infinite alternate; }
+  .soundtrack[aria-pressed=true] i:nth-child(2n) { animation-delay: -.73s; animation-duration: 1.05s; }
+  .soundtrack[aria-pressed=true] i:nth-child(3n) { animation-delay: -1.2s; animation-duration: 1.36s; }
+  .soundtrack[aria-pressed=true] i:nth-child(5n) { animation-delay: -.5s; }
+  @keyframes audio-pulse { 0% { transform: scaleY(.35); } 52% { transform: scaleY(1); } 100% { transform: scaleY(.17); } }
+}
 .site-header .header-cta { text-transform: uppercase; letter-spacing: .06em; font: .72rem var(--instrument); }
 .site-header .header-cta svg { color: #fff; }
 .site-nav__active-line { background: white; }
@@ -211,38 +226,29 @@
   .entry-rotate { top: 49%; width: min(75vw,36svh); }
   .entry-rotate span { bottom: -13%; }
 }
-@media (max-width:767px) {
+.k-control__menu-label { display: none; }
+@media (max-width:900px) {
+  .site-header { padding-top: env(safe-area-inset-top); min-height: calc(4.8rem + env(safe-area-inset-top)); }
+  .site-header__actions { padding-right: 5.7rem; }
   html .k-control__trigger {
-    top: max(1.13rem, env(safe-area-inset-top));
-    right: calc(var(--gutter) + 3.25rem);
-    left: auto;
-    bottom: auto;
-    width: 2.55rem;
-    height: 2.55rem;
-    min-height: 2.55rem;
+    top: calc(2.4rem - 22px + env(safe-area-inset-top));
+    right: var(--gutter); left: auto; bottom: auto;
+    display: flex; justify-content: center; align-items: center; gap: .5rem;
+    width: 5.4rem; height: 44px; min-height: 44px; padding: 0; border-radius: 0; border-color: #fff4;
   }
+  .k-control__trigger .k-control-logo--compact { width: auto; height: auto; }
+  .k-control__trigger .k-control-logo--compact::after { display: none; }
+  .k-control__trigger .k-control-logo__initial { font-size: 1.23rem; }
+  .k-control__menu-label { display: block; font: .72rem var(--instrument); text-transform: uppercase; letter-spacing: .04em; }
+}
+@media (max-width:365px) {
+  .site-header .wordmark { font-size: .62rem; letter-spacing: .12em; }
+  .site-header .wordmark::before { width: 1.15rem; height: 1.2rem; margin-right: .55rem; }
 }
 .life-story h2 em, .closing-story h2 em, .thread-passage h2 em { color: #c8c8c8; }
 .experience-rail { filter: grayscale(1); }
-@media (max-width: 900px) {
-  .site-header .site-nav { background: linear-gradient(#080808ed,#080808d9), url('/media/field/obsidian.webp') center / cover; }
-  .site-header .site-nav a {
-    font: 500 min(13vw,9svh)/1.2 'Manrope Variable',sans-serif;
-    letter-spacing: -.065em;
-    transform: translateY(.75rem);
-    transition: transform .38s cubic-bezier(.2,.74,.2,1), opacity .28s;
-    opacity: 0;
-  }
-  .site-header.is-open .site-nav a { opacity: 1; transform: none; }
-  .site-header.is-open .site-nav a:nth-child(2) { transition-delay: .035s; }
-  .site-header.is-open .site-nav a:nth-child(3) { transition-delay: .07s; }
-  .site-header.is-open .site-nav a:nth-child(4) { transition-delay: .105s; }
-}
 @media (prefers-reduced-motion: no-preference) {
-  .closing-story__primary, .closing-story__email-copy, .closing-story__profiles a, .story-link {
+  .story-link {
     transition: color .24s, border-color .24s, background-color .24s, opacity .24s;
   }
-  .closing-story__primary svg, .closing-story__profiles svg { transition: transform .3s; }
-  .closing-story__primary:hover svg, .closing-story__profiles a:hover svg:last-child { transform: translate(2px,-2px); }
-  .closing-story__email-status:not(:empty) { animation: exhibit-in .3s both; }
 }

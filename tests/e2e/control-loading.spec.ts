@@ -260,3 +260,19 @@ test('reduced motion and blocked storage keep controls and game icons usable', a
   await game.getByRole('button', { name: /Restart/ }).click();
   await expect(game).toHaveAttribute('data-phase', 'running');
 });
+
+test('ambient music requires a gesture and can be controlled independently from the menu', async ({ page }) => {
+  await ready(page);
+  const music = page.getByRole('button', { name: 'Background music' });
+  await expect(music).toHaveAttribute('aria-pressed', 'false');
+  await music.click();
+  await expect(music).toHaveAttribute('aria-pressed', 'true');
+  await trigger(page).click();
+  const setting = dialog(page).getByRole('switch', { name: 'Background music' });
+  await expect(setting).toHaveAttribute('aria-checked', 'true');
+  await dialog(page).getByRole('switch', { name: 'Interface Sound' }).click();
+  await expect(setting).toHaveAttribute('aria-checked', 'true');
+  await setting.click();
+  await page.keyboard.press('Escape');
+  await expect(music).toHaveAttribute('aria-pressed', 'false');
+});

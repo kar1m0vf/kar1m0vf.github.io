@@ -89,18 +89,6 @@
 .thread-passage h2 { font-size: clamp(3rem, 6.4vw, 7rem); }
 .k-control .k-control__setting[aria-checked='true'] .k-control__switch span { background: #151515; }
 
-.closing-story { background: #060606; }
-.closing-story h2 { font-size: clamp(2.7rem, 6.1vw, 7.5rem); }
-.closing-story__email-row, .closing-story__foot { border-color: #fff3; }
-.closing-story__email-copy { border-color: #fff5; color: #eee; }
-.closing-story__email-copy:hover { border-color: white; }
-.closing-story__primary {
-  color: #090909;
-  background: linear-gradient(118deg, #fefefe, #cbcbcd);
-  clip-path: polygon(0 0, calc(100% - .8rem) 0, 100% .8rem, 100% 100%, 0 100%);
-}
-.closing-story__primary:hover { background: white; }
-.closing-story__primary:focus-visible { clip-path: none; }
 .k-control, .project-build__surface {
   border-radius: 2px;
   background: linear-gradient(145deg, #1b1b1c, #0b0b0c 40%);
@@ -121,7 +109,6 @@
   .life-story__tabs button { letter-spacing: .045em; }
   .continuous-story .project .project__identity :is(h2, .arcade-headline) { font-size: clamp(3rem, 11vw, 5.5rem); }
   .thread-passage h2 { font-size: clamp(2.6rem, 10.7vw, 5rem); }
-  .closing-story h2 { font-size: clamp(2.35rem, 10.7vw, 4rem); }
 }
 @media (max-height: 520px) {
   .thread-passage h2 { font-size: clamp(2.1rem, 8svh, 3rem); }

@@ -77,7 +77,7 @@ test('short landscape keeps hero actions, profile links and overlay controls usa
   await expect(skip).toBeInViewport();
   const triggerBounds = await page.getByRole('button', { name: 'Open K Control', exact: true }).boundingBox();
   const skipBounds = await skip.boundingBox();
-  // The compact layout puts K Control beside the menu, above the skip link.
+  // The compact layout puts K Control in the header, above the skip link.
   const separate = skipBounds!.x > triggerBounds!.x + triggerBounds!.width
     || triggerBounds!.x > skipBounds!.x + skipBounds!.width
     || skipBounds!.y > triggerBounds!.y + triggerBounds!.height

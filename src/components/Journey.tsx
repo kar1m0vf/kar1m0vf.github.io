@@ -1,4 +1,5 @@
 import { useEffect, useState, type KeyboardEvent } from 'react';
+import { useSound } from '../audio/SoundProvider';
 import { ArrowIcon } from './Icons';
 import { rememberSelection, restoreSelection } from '../utils/portfolioHistory';
 import './JourneyStory.css';
@@ -61,6 +62,7 @@ function BakuClock() {
 }
 
 export function Journey() {
+  const { playSound } = useSound();
   const readStory = () => moments[history.state?.portfolioStory] ? Number(history.state.portfolioStory) : 0;
   const [active, setActive] = useState(readStory);
   useEffect(() => {
@@ -69,6 +71,7 @@ export function Journey() {
     return () => window.removeEventListener(restoreSelection, restore);
   }, []);
   const choose = (index: number) => {
+    if (active !== index) playSound('select');
     rememberSelection({ portfolioStory: index });
     setActive(index);
   };

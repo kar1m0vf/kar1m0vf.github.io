@@ -1,6 +1,11 @@
 import { useId, useRef, useState } from 'react';
 import { useInView } from 'motion/react';
+import { useSound } from '../../audio/SoundProvider';
 import './RaceDemo.css';
+
+// Mean of the 95th-percentile waits in the two six-gate experiments.
+const nearest = 8.69;
+const split = 2.45;
 
 // Schematic paths. The dots illustrate directions, not measured passenger counts.
 const routes = [
@@ -67,6 +72,8 @@ function RouteDiagram({ signs }: { signs: boolean }) {
 
 export function RaceDemo() {
   const [signs, setSigns] = useState(false);
+  const { playSound } = useSound();
+  const wait = signs ? split : nearest;
   const group = useId();
 
   return (
@@ -74,15 +81,22 @@ export function RaceDemo() {
       <div role="radiogroup" aria-label="Direct spectators" className="race-demo__routes">
         {['Nearest entrance', 'Fixed signs'].map((label, index) => (
           <label key={label}>
-            <input type="radio" name={group} checked={signs === Boolean(index)} onChange={() => setSigns(Boolean(index))} />
+            <input type="radio" name={group} checked={signs === Boolean(index)} onChange={() => {
+              playSound('select');
+              setSigns(Boolean(index));
+            }} />
             <span>{label}</span>
           </label>
         ))}
       </div>
       <RouteDiagram signs={signs} />
       <div className="race-demo__reading" aria-live="polite" aria-atomic="true">
-        <span key={String(signs)}>{signs ? '2.45' : '8.69'} <small>min</small></span>
-        <div>Regular passengers’ wait<small>Simulated 95th percentile, averaged across runs</small></div>
+        <i aria-hidden="true" style={{ transform: `scaleX(${wait / nearest})` }} />
+        <span key={wait}>{wait.toFixed(2)} <small>min</small></span>
+        <div>
+          <span key={wait}>{signs ? `Split crowd · ${(nearest - split).toFixed(2)} min less` : 'All fans head to Sahil'}</span>
+          <small>Regular riders’ wait · 95th percentile, averaged across runs</small>
+        </div>
       </div>
     </div>
   );

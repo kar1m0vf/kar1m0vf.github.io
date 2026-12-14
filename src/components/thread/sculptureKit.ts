@@ -90,12 +90,14 @@ export function createMonogram() {
   return {
     root,
     pose(t: number, x: number, y: number, progress: number, unfold: number) {
-      const separation = .195 + .017 * Math.sin(t * .62) + progress * .54 + (1 - unfold) * .32;
+      // A shallow fan keeps the silhouette legible while the SVG hands off to glass.
+      const fan = Math.sin(Math.PI * unfold);
+      const separation = .195 + .017 * Math.sin(t * .62) + progress * .54 + fan * .122;
       layers.forEach((part, i) => {
         part.position.z = (i - 3) * separation;
-        part.rotation.z = (i - 3) * (.007 + progress * .19 + (1 - unfold) * .35);
+        part.rotation.z = (i - 3) * (.007 + progress * .19 + fan * .035);
       });
-      blades.rotation.set(.12 + .095 * Math.cos(t * .37) - y * .2, -.4 + .18 * Math.sin(t * .43) + x * .42 + progress * 2.7 - (1 - unfold) * 1.4, -.105 + .04 * Math.cos(t * .33) + progress * .57);
+      blades.rotation.set(.12 + .095 * Math.cos(t * .37) - y * .2, -.4 + .18 * Math.sin(t * .43) + x * .42 + progress * 2.7 - fan * .28, -.105 + .04 * Math.cos(t * .33) + progress * .57);
       blades.position.set(-.05, .052 * Math.sin(t * .78), 0);
       fragments.rotation.set(.09 * Math.cos(t * .2), .12 * Math.sin(t * .31), t * .029 + progress * .83);
     },

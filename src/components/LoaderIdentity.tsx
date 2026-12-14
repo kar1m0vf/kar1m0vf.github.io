@@ -20,6 +20,15 @@ export function Monogram({ loading = false }: { loading?: boolean }) {
           <stop offset=".78" stopColor="#333" />
           <stop offset="1" stopColor="#080808" />
         </linearGradient>
+        {loading && (
+          <linearGradient id={id + '-metal'} x1="0" y1=".25" x2="1" y2=".8">
+            <stop stopColor="#737477" />
+            <stop offset=".27" stopColor="#f9f9f9" />
+            <stop offset=".44" stopColor="#bebebe" />
+            <stop offset=".65" stopColor="#616164" />
+            <stop offset=".93" stopColor="#ececec" />
+          </linearGradient>
+        )}
         <linearGradient id={id + '-edge'} x1="0" y1="0" x2=".32" y2="1">
           <stop stopColor="#fff" />
           <stop offset=".18" stopColor="#505050" />
@@ -35,7 +44,7 @@ export function Monogram({ loading = false }: { loading?: boolean }) {
             transform={'translate(' + i * 10 + ' ' + i * -3 + ') scale(' + (1 - i * .013) + ')'} />
         ))}
       </g>
-      {loading && <path className="site-loader__thread-live" d={silhouette} fill="#ebebeb" />}
+      {loading && <path className="site-loader__thread-live" d={silhouette} fill={'url(#' + id + '-metal)'} />}
     </g>
   );
 }

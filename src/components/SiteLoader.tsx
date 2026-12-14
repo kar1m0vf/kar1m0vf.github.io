@@ -48,11 +48,15 @@ function preparePortfolio(signal: AbortSignal) {
 
 export function SiteLoader({ scenesReady, onComplete }: SiteLoaderProps) {
   const reduceMotion = useReducedMotion();
-  const minimumVisibleTime = reduceMotion ? 0 : 1500;
+  const [returning] = useState(() => document.referrer.startsWith(location.origin + '/work/')
+    || (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'back_forward');
+  const minimumVisibleTime = reduceMotion || returning ? 0 : 1500;
+  const exitSeconds = reduceMotion ? .12 : returning ? .46 : 1.16;
   const startedAtRef = useRef(performance.now());
   const completionReportedRef = useRef(false);
   const threadRef = useRef<SVGSVGElement>(null);
   const readoutRef = useRef<HTMLOutputElement>(null);
+  const progressRef = useRef({ time: performance.now(), value: 0 });
   const [assets, setAssets] = useState({ ready: 0, total: 0 });
   const [isExiting, setIsExiting] = useState(false);
   const [usedFallback, setUsedFallback] = useState(false);
@@ -80,18 +84,18 @@ export function SiteLoader({ scenesReady, onComplete }: SiteLoaderProps) {
     }
     const destination = document.getElementById(id);
     if (destination) jumpToScene({ element: destination });
-    if (id === 'top' && !reduceMotion && threadRef.current) {
+    if (id === 'top' && !returning && !reduceMotion && threadRef.current) {
       beginEntryHandoff(threadRef.current.getBoundingClientRect());
     }
-  }, [isExiting, reduceMotion]);
+  }, [isExiting, reduceMotion, returning]);
 
   useEffect(() => {
     if (!isExiting) return;
     const timer = window.setTimeout(() => {
       if (!completionReportedRef.current) { completionReportedRef.current = true; onComplete(); }
-    }, reduceMotion ? 220 : 1300);
+    }, exitSeconds * 1000 + 340);
     return () => window.clearTimeout(timer);
-  }, [isExiting, onComplete, reduceMotion]);
+  }, [isExiting, onComplete, exitSeconds]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -113,7 +117,7 @@ export function SiteLoader({ scenesReady, onComplete }: SiteLoaderProps) {
   }, []);
 
   useLayoutEffect(() => {
-    // The ring and number need paint updates, not a React render every frame.
+    // Keep the numeric readout and the face of the monogram in lockstep.
     const thread = threadRef.current;
     const readout = readoutRef.current;
     if (!thread || !readout) return;
@@ -121,14 +125,19 @@ export function SiteLoader({ scenesReady, onComplete }: SiteLoaderProps) {
     const updateProgress = (time: number) => {
       const elapsed = Math.max(0, time - startedAtRef.current);
       const cap = minimumVisibleTime ? elapsed / minimumVisibleTime : 1;
-      const progress = isExiting ? 1 : Math.min(resourceProgress, cap);
+      const last = progressRef.current;
+      const target = Math.min(resourceProgress, cap);
+      const blend = 1 - Math.exp(-Math.max(0, time - last.time) / 75);
+      const progress = isExiting ? 1 : Math.max(last.value, target - last.value < .001 || reduceMotion
+        ? target : last.value + (target - last.value) * blend);
+      progressRef.current = { time, value: progress };
       thread.style.setProperty('--loader-progress', String(progress));
-      readout.value = `${String(Math.round(progress * 100)).padStart(2, '0')}%`;
+      readout.value = `${String(Math.floor(progress * 100)).padStart(2, '0')}%`;
       if (progress < resourceProgress) frame = requestAnimationFrame(updateProgress);
     };
     updateProgress(performance.now());
     return () => cancelAnimationFrame(frame);
-  }, [isExiting, resourceProgress, minimumVisibleTime]);
+  }, [isExiting, resourceProgress, minimumVisibleTime, reduceMotion]);
 
   useEffect(() => {
     if (resourceProgress < 1 || isExiting) return;
@@ -164,8 +173,8 @@ export function SiteLoader({ scenesReady, onComplete }: SiteLoaderProps) {
       role="status"
       transition={{
         delay: 0,
-        duration: reduceMotion ? 0.12 : 0.94,
-        ease: [0.4, 0, 0.2, 1],
+        duration: exitSeconds,
+        ease: [0.35, 0, 0.2, 1],
       }}
     >
       {galleryPreloads}

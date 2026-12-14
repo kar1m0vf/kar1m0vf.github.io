@@ -60,7 +60,7 @@ function isOutsideDialog(event: ReactPointerEvent<HTMLDialogElement>) {
 }
 
 export function KControl({ activeSection, builderMode, disabled = false, onBuilderModeChange }: KControlProps) {
-  const { playSound, setSoundEnabled, soundEnabled } = useSound();
+  const { playSound, setSoundEnabled, soundEnabled, musicEnabled, toggleMusic } = useSound();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -86,7 +86,6 @@ export function KControl({ activeSection, builderMode, disabled = false, onBuild
     const dialog = dialogRef.current;
     if (!dialog || disabled || isSceneTransitionActive()) return false;
     if (dialog.open) { closePalette(); return true; }
-    if (document.body.classList.contains('nav-open')) return false;
     if (document.querySelector('dialog[open], [aria-modal="true"]')) return false;
 
     // IntersectionObserver can be one frame behind a direct chapter jump.
@@ -185,7 +184,7 @@ export function KControl({ activeSection, builderMode, disabled = false, onBuild
       <button aria-controls="k-control-dialog" aria-expanded={isOpen} aria-haspopup="dialog"
         aria-keyshortcuts="Control+K Meta+K" aria-label="Open K Control" className="k-control__trigger"
         disabled={disabled} onClick={(event) => openPalette(event.detail === 0 ? 'keyboard' : 'pointer')} ref={triggerRef} type="button">
-        <KControlLogo compact />
+        <KControlLogo compact /><span className="k-control__menu-label">Menu</span>
       </button>
       <dialog aria-describedby="k-control-description" aria-labelledby="k-control-title" className="k-control"
         id="k-control-dialog" onCancel={(event) => { event.preventDefault(); closePalette(); }}
@@ -195,7 +194,7 @@ export function KControl({ activeSection, builderMode, disabled = false, onBuild
         onClose={handleClose} onKeyDown={handleDialogKeyDown} ref={dialogRef}>
         <div className="k-control__surface">
           <div className="k-control__header">
-            <div><h2 id="k-control-title" tabIndex={-1}><KControlLogo /><span className="sr-only">K Control</span></h2><p id="k-control-description">Find your place in the story.</p></div>
+            <div><h2 id="k-control-title" tabIndex={-1}><KControlLogo /><span className="sr-only">K Control</span></h2><p id="k-control-description">Navigate the site or adjust your settings.</p></div>
             <button aria-label="Close K Control" className="k-control__close" onClick={closePalette} type="button"><CloseIcon /></button>
           </div>
           <OverlayScrollArea active={isOpen} ariaLabel="Scroll K Control" showScrollbar={false} viewportClassName="k-control__body" viewportLabel="K Control content">
@@ -225,6 +224,15 @@ export function KControl({ activeSection, builderMode, disabled = false, onBuild
                 }} role="switch" type="button">
                 <BuilderCubeIcon /><span className="k-control__setting-copy"><strong id="k-control-builder-label">Builder Mode</strong>
                   <small id="k-control-builder-description">See how the projects work</small></span>
+                <i aria-hidden="true" className="k-control__switch"><span /></i>
+              </button>
+              <button aria-checked={musicEnabled} aria-labelledby="k-control-music-label" aria-describedby="k-control-music-description"
+                className="k-control__setting" onClick={toggleMusic} role="switch" type="button">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+                  <path d="M2 10v4m4-7v10m4-14v18m4-14v10m4-12v14m4-9v4" />
+                </svg>
+                <span className="k-control__setting-copy"><strong id="k-control-music-label">Background music</strong>
+                  <small id="k-control-music-description">A quiet, evolving instrumental</small></span>
                 <i aria-hidden="true" className="k-control__switch"><span /></i>
               </button>
               <button aria-checked={soundEnabled} aria-labelledby="k-control-sound-label" aria-describedby="k-control-sound-description"

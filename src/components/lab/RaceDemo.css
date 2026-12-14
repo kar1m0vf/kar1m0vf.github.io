@@ -47,12 +47,21 @@
   letter-spacing: .08em;
 }
 .race-demo__reading {
+  position: relative;
   border-top: 1px solid #ffffff4a;
   display: flex;
   align-items: center;
   gap: 1.1rem;
   justify-content: space-between;
   padding-top: 1rem;
+}
+.race-demo__reading > i {
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 2px;
+  transform-origin: left;
+  background: linear-gradient(90deg, #666, #ddd 50%, #fff);
+  box-shadow: 0 0 .65rem #ffffff38;
 }
 .race-demo__reading > span {
   font-size: clamp(2.8rem, 10cqi, 4rem);
@@ -63,6 +72,7 @@
 }
 .race-demo__reading > span small { font-size: .47em; letter-spacing: -.03em; }
 .race-demo__reading > div { text-align: right; letter-spacing: -.015em; }
+.race-demo__reading > div > span { display: block; }
 .race-demo__reading > div small {
   display: block;
   margin-top: .3rem;
@@ -82,7 +92,8 @@
   .race-demo__stream { transition: opacity .38s, stroke-dasharray .5s; }
   .race-demo__diagram[data-moving=true] .race-demo__stream { animation: race-walk 4.8s linear; }
   .race-demo__diagram[data-moving=true][data-signs=true] .race-demo__stream { animation-name: race-split; }
-  .race-demo__reading > span { animation: race-reading .32s ease-out; }
+  .race-demo__reading > span, .race-demo__reading > div > span { animation: race-reading .4s ease-out; }
+  .race-demo__reading > i { transition: transform .8s cubic-bezier(.2,.7,.2,1); }
   @keyframes race-walk { to { stroke-dashoffset: -320; } }
   @keyframes race-split { to { stroke-dashoffset: -240; } }
   @keyframes race-reading { from { opacity: .3; transform: translateY(.4rem); } }

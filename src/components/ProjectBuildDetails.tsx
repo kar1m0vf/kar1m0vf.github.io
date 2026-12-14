@@ -43,7 +43,10 @@ export function ProjectBuildDetails({ project }: { project: { id: DemoId; title:
       dialog.dataset.state = 'open';
       return;
     }
-    if (!dialog || dialog.open || isControlOverlayOpen() || isSceneTransitionActive()
+    // A quick Forward can arrive after native close() but before the queued
+    // close event has cleared our overlay flag. The old dialog owns that flag.
+    const restoringClosed = restore && dialog?.dataset.state === 'closing';
+    if (!dialog || dialog.open || (isControlOverlayOpen() && !restoringClosed) || isSceneTransitionActive()
       || document.querySelector('dialog[open], [aria-modal="true"]')) return;
     window.clearTimeout(closeTimerRef.current);
     outsidePointerRef.current = false;

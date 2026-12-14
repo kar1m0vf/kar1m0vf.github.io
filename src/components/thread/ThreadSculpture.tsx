@@ -15,7 +15,7 @@ export function ThreadSculpture({ framing = 'intro', onReady, progress, reduced 
   const hostRef = useRef<HTMLDivElement>(null);
   const onReadyRef = useRef(onReady);
   const [status, setStatus] = useState<'loading' | 'ready' | 'fallback'>('loading');
-  const rotate = useTransform(progress, [0, 0.5, 1], [-22, 100, 190]);
+  const glide = useTransform(progress, [0, 1], [1, .58]);
   const scale = useTransform(progress, [0, 0.5, 1], [1, 1.4, 2.4]);
 
   useEffect(() => {
@@ -77,17 +77,21 @@ export function ThreadSculpture({ framing = 'intro', onReady, progress, reduced 
           <Monogram />
         </motion.svg>
       ) : (
-      <motion.svg className="thread-sculpture__fallback" fill="none" style={reduced ? {} : { rotate, scale }} viewBox="0 0 700 700">
-        <defs>
-          <linearGradient id={`${artworkId}-light`} x1="90" y1="80" x2="560" y2="650" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#c6e8ff" /><stop offset=".27" stopColor="#439cff" /><stop offset=".55" stopColor="#0c45a2" /><stop offset=".8" stopColor="#63b9ff" /><stop offset="1" stopColor="#c5efff" />
-          </linearGradient>
-          <filter id={`${artworkId}-glow`} x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12" /></filter>
-        </defs>
-        <path d="M350 98C560 20 646 280 480 411C304 551 128 535 134 358C141 161 331 152 451 309C584 483 447 676 292 550C107 400 148 173 350 98Z" stroke="#167cff" strokeWidth="29.7" opacity=".48" filter={`url(#${artworkId}-glow)`} />
-        <path d="M350 98C560 20 646 280 480 411C304 551 128 535 134 358C141 161 331 152 451 309C584 483 447 676 292 550C107 400 148 173 350 98Z" stroke={`url(#${artworkId}-light)`} strokeWidth="10.8" />
-        <path d="M350 98C560 20 646 280 480 411C304 551 128 535 134 358C141 161 331 152 451 309C584 483 447 676 292 550C107 400 148 173 350 98Z" stroke="#b8e9ff" strokeWidth="1.35" opacity=".7" />
-      </motion.svg>
+        <motion.svg className="thread-sculpture__fallback" style={reduced ? {} : { scale: glide }} viewBox="0 0 560 380">
+          <defs>
+            <linearGradient id={artworkId + '-inlay'} x1="0" x2="1" y1="0" y2=".45">
+              <stop stopColor="#181818" /><stop offset=".23" stopColor="#c0c0c0" />
+              <stop offset=".52" stopColor="#333" /><stop offset="1" stopColor="#eee" />
+            </linearGradient>
+          </defs>
+          <g strokeLinejoin="round" stroke="#ccc" fill={`url(#${artworkId}-inlay)`} strokeWidth="1.6">
+            <path d="M32 110 512 42 174 197Z" />
+            <path d="M174 197 166 294 512 42Z" fill="#121212" />
+            <path d="M195 224 166 294 512 42Z" />
+            <path d="M195 224 236 337 512 42Z" fill="#242424" />
+            <path d="M227 311 236 337 512 42Z" />
+          </g>
+        </motion.svg>
       )}
       <div className="thread-sculpture__canvas" ref={hostRef} />
     </div>

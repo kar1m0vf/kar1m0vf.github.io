@@ -3,7 +3,7 @@ import sharp from 'sharp';
 
 test.use({ isMobile: true, hasTouch: true, reducedMotion: 'reduce', viewport: { width: 375, height: 844 } });
 
-async function cableBounds(page: Page, canvas: Locator) {
+async function gliderBounds(page: Page, canvas: Locator) {
   const bounds = (await canvas.boundingBox())!;
   const viewport = page.viewportSize()!;
   const left = Math.max(0, bounds.x), top = Math.max(0, bounds.y);
@@ -27,7 +27,7 @@ async function cableBounds(page: Page, canvas: Locator) {
   }
 
   // Keep the largest connected silver shape so stars, bloom and nearby text
-  // cannot make an off-center cable look centered.
+  // cannot make an off-center glider look centered.
   const queue = new Int32Array(mask.length);
   let largest = { pixels: 0, left: 0, right: 0 };
   for (let start = 0; start < mask.length; start += 1) {
@@ -54,7 +54,7 @@ async function cableBounds(page: Page, canvas: Locator) {
   return { ...largest, width: info.width, center: (largest.left + largest.right) / (2 * info.width) };
 }
 
-test('farewell cable stays centered on phones and after a short landscape resize', async ({ page }) => {
+test('farewell glider stays centered on phones and after a short landscape resize', async ({ page }) => {
   test.setTimeout(60_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -66,13 +66,15 @@ test('farewell cable stays centered on phones and after a short landscape resize
   const canvas = sculpture.locator('canvas');
   await expect(sculpture).toHaveAttribute('data-renderer', 'ready', { timeout: 30_000 });
 
-  // 390px and 430px are wider than the footer's 24rem canvas height, while
-  // still using the same centered phone composition as the 375px viewport.
+  // Check each responsive composition and a return to portrait after rotation.
   for (const viewport of [
+    { width: 320, height: 568 },
     { width: 375, height: 844 },
     { width: 390, height: 844 },
     { width: 430, height: 932 },
     { width: 667, height: 320 },
+    { width: 844, height: 390 },
+    { width: 1280, height: 720 },
     { width: 390, height: 844 },
   ]) {
     await page.setViewportSize(viewport);
@@ -85,15 +87,19 @@ test('farewell cable stays centered on phones and after a short landscape resize
       window.scrollTo({ top: footer.getBoundingClientRect().top + scrollY, behavior: 'instant' });
     });
     await expect.poll(() => page.locator('#contact').evaluate(element => Math.abs(element.getBoundingClientRect().top))).toBeLessThan(1);
-    await expect(canvas).toHaveAttribute('data-phase', 'knot');
+    await expect(canvas).toHaveAttribute('data-phase', 'glider');
+    await expect.poll(() => page.locator('#contact').evaluate(el => Math.abs(el.offsetHeight - innerHeight))).toBeLessThan(2);
+    for (const action of await page.locator('#contact a, #contact button').all()) {
+      await expect(action).toBeInViewport({ ratio: .99 });
+    }
     await expect.poll(() => canvas.evaluate(element => {
       const rendered = element as HTMLCanvasElement;
       return Math.abs(rendered.width / rendered.height - rendered.clientWidth / rendered.clientHeight);
     })).toBeLessThan(.01);
-    const cable = await cableBounds(page, canvas);
-    expect(cable.pixels, `visible cable at ${viewport.width}px`).toBeGreaterThan(300);
-    expect(cable.right - cable.left, `cable, rather than a star, at ${viewport.width}px`).toBeGreaterThan(cable.width * .15);
-    expect(Math.abs(cable.center - .5), `cable center at ${viewport.width}x${viewport.height}`).toBeLessThan(.1);
+    const glider = await gliderBounds(page, canvas);
+    expect(glider.pixels, `visible glider at ${viewport.width}px`).toBeGreaterThan(300);
+    expect(glider.right - glider.left, `glider, rather than a star, at ${viewport.width}px`).toBeGreaterThan(glider.width * .15);
+    expect(Math.abs(glider.center - .5), `glider center at ${viewport.width}x${viewport.height}`).toBeLessThan(.1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
   }
   await expect(page.getByRole('link', { name: 'Email Kamil Kerimov' })).toHaveAttribute('href', 'mailto:hello@kamilkerimov.com');

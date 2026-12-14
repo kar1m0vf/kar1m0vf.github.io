@@ -1,3 +1,5 @@
+import { AmbientScore } from './ambientScore';
+
 export type SoundCue =
   | 'open'
   | 'close'
@@ -31,54 +33,57 @@ type CuePlans = Readonly<Record<SoundCue, readonly Tone[]>>;
 
 const SILENCE = 0.0001;
 // Calibrated to stay comfortable on headphones while remaining clear on phone speakers.
-const MASTER_GAIN = 0.36;
+const MASTER_GAIN = 0.22;
 
+// A shared D / A / E palette keeps even the game cues in tune with the score.
+// A quiet, shorter partial lends each note a glassy attack.
 const cuePlans = {
   open: [
-    { at: 0, duration: 0.16, from: 196, to: 293.66, level: 0.34 },
-    { at: 0.055, duration: 0.2, from: 392, to: 587.33, level: 0.22 },
+    { at: 0, duration: .32, from: 293.66, level: .18 },
+    { at: .064, duration: .37, from: 440, level: .10 },
   ],
   close: [
-    { at: 0, duration: 0.16, from: 349.23, to: 196, level: 0.28 },
-    { at: 0.035, duration: 0.13, from: 174.61, level: 0.18, wave: 'triangle' },
+    { at: 0, duration: .23, from: 329.63, level: .14 },
+    { at: .052, duration: .26, from: 220, level: .11 },
   ],
   select: [
-    { at: 0, duration: 0.09, from: 493.88, to: 659.25, level: 0.3 },
-    { at: 0.04, duration: 0.1, from: 987.77, level: 0.14 },
+    { at: 0, duration: .17, from: 440, level: .14 },
+    { at: .002, duration: .1, from: 882, level: .036 },
   ],
   'toggle-on': [
-    { at: 0, duration: 0.12, from: 261.63, to: 329.63, level: 0.26 },
-    { at: 0.08, duration: 0.17, from: 493.88, to: 659.25, level: 0.27 },
+    { at: 0, duration: .16, from: 329.63, level: .13 },
+    { at: .068, duration: .26, from: 493.88, level: .14 },
   ],
   'toggle-off': [
-    { at: 0, duration: 0.095, from: 246.94, to: 164.81, level: 0.25 },
-    { at: 0.055, duration: 0.085, from: 123.47, level: 0.16, wave: 'triangle' },
+    { at: 0, duration: .15, from: 293.66, level: .14 },
+    { at: .055, duration: .19, from: 220, level: .12 },
   ],
   signal: [
-    { at: 0, duration: 0.24, from: 220, to: 659.25, level: 0.24, wave: 'sine' },
-    { at: 0.19, duration: 0.13, from: 880, to: 1174.66, level: 0.18 },
+    { at: 0, duration: .35, from: 293.66, level: .15 },
+    { at: .15, duration: .4, from: 587.33, level: .095 },
   ],
   launch: [
-    { at: 0, duration: 0.34, from: 98, to: 523.25, level: 0.34, wave: 'sawtooth' },
-    { at: 0.11, duration: 0.27, from: 196, to: 783.99, level: 0.2 },
+    { at: 0, duration: .38, from: 110, to: 220, level: .17, wave: 'triangle' },
+    { at: .11, duration: .32, from: 329.63, level: .16 },
+    { at: .19, duration: .45, from: 440, level: .12 },
   ],
   pause: [
-    { at: 0, duration: 0.09, from: 196, level: 0.25, wave: 'triangle' },
-    { at: 0.115, duration: 0.09, from: 164.81, level: 0.22, wave: 'triangle' },
+    { at: 0, duration: .17, from: 220, level: .14 },
+    { at: .10, duration: .21, from: 146.83, level: .13 },
   ],
   hit: [
-    { at: 0, duration: 0.075, from: 130.81, to: 73.42, level: 0.32, wave: 'square' },
-    { at: 0.012, duration: 0.1, from: 659.25, to: 220, level: 0.15, wave: 'triangle' },
+    { at: 0, duration: .15, from: 146.83, to: 73.42, level: .21, wave: 'triangle' },
+    { at: .012, duration: .11, from: 293.66, to: 146.83, level: .09 },
   ],
   complete: [
-    { at: 0, duration: 0.28, from: 261.63, level: 0.23 },
-    { at: 0.105, duration: 0.31, from: 329.63, level: 0.22 },
-    { at: 0.21, duration: 0.42, from: 493.88, to: 659.25, level: 0.25 },
+    { at: 0, duration: .35, from: 293.66, level: .15 },
+    { at: .115, duration: .38, from: 440, level: .13 },
+    { at: .23, duration: .57, from: 659.25, level: .11 },
   ],
   contact: [
-    { at: 0, duration: 0.32, from: 220, to: 246.94, level: 0.2, wave: 'triangle' },
-    { at: 0.045, duration: 0.36, from: 329.63, level: 0.19 },
-    { at: 0.09, duration: 0.42, from: 493.88, level: 0.17 },
+    { at: 0, duration: .55, from: 220, level: .16 },
+    { at: .065, duration: .58, from: 329.63, level: .14 },
+    { at: .135, duration: .65, from: 493.88, level: .12 },
   ],
 } as const satisfies CuePlans;
 
@@ -105,9 +110,12 @@ export class SoundEngine {
   private master: GainNode | null = null;
   private filter: BiquadFilterNode | null = null;
   private disposed = false;
+  private hidden = false;
+  private score: AmbientScore | null = null;
+  private lastCue = -Infinity;
 
   unlock(): boolean {
-    if (this.disposed) {
+    if (this.disposed || this.hidden) {
       return false;
     }
 
@@ -123,8 +131,34 @@ export class SoundEngine {
     return true;
   }
 
+  setMusicEnabled(enabled: boolean): boolean {
+    if (!enabled) {
+      this.score?.stop();
+      this.score = null;
+      return false;
+    }
+    if (!this.unlock() || !this.context || !this.master) return false;
+    this.score ??= new AmbientScore(this.context, this.master);
+    return true;
+  }
+
+  setHidden(hidden: boolean): void {
+    this.hidden = hidden;
+    const context = this.context;
+    if (!context || this.disposed || context.state === 'closed') return;
+    // Freeze the audio clock as well as the JS scheduler while hidden.
+    if (hidden) {
+      this.score?.pause();
+      void context.suspend().catch(() => undefined);
+    } else {
+      void context.resume().then(() => {
+        if (!this.hidden) this.score?.resume();
+      }).catch(() => undefined);
+    }
+  }
+
   play(cue: SoundCue): void {
-    if (this.disposed) {
+    if (this.disposed || this.hidden) {
       return;
     }
 
@@ -134,7 +168,10 @@ export class SoundEngine {
     }
 
     const schedule = (): void => {
-      if (!this.disposed && context.state !== 'closed') {
+      if (!this.disposed && !this.hidden && context.state === 'running') {
+        // Skip bursts generated by held keys or several rapid taps.
+        if (context.currentTime - this.lastCue < .07) return;
+        this.lastCue = context.currentTime;
         this.scheduleCue(context, cue);
       }
     };
@@ -149,6 +186,8 @@ export class SoundEngine {
 
   dispose(): void {
     this.disposed = true;
+    this.score?.stop(0);
+    this.score = null;
     this.master?.disconnect();
     this.filter?.disconnect();
 

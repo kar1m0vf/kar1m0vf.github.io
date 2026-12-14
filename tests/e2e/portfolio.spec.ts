@@ -39,11 +39,14 @@ test.describe('Kamil Kerimov portfolio', () => {
     await expect(page.getByRole('heading', { name: 'Trendyol Price Tracker', exact: true })).toBeAttached();
     await expect(page.getByRole('heading', { name: 'Blaster', exact: true })).toBeAttached();
 
-    const menuButton = page.getByRole('button', { name: 'Open navigation' });
-    if (await menuButton.isVisible()) await menuButton.click();
     const primaryNav = page.getByRole('navigation', { name: 'Primary navigation' });
-    await expect(primaryNav.getByRole('link', { name: 'Demos', exact: true })).toHaveAttribute('href', '#raceflow');
-    await primaryNav.getByRole('link', { name: 'About', exact: true }).click();
+    if (await primaryNav.isVisible()) {
+      await expect(primaryNav.getByRole('link', { name: 'Demos', exact: true })).toHaveAttribute('href', '#raceflow');
+      await primaryNav.getByRole('link', { name: 'About', exact: true }).click();
+    } else {
+      await page.getByRole('button', { name: 'Open K Control' }).click();
+      await page.getByRole('dialog').getByRole('link', { name: 'About', exact: true }).click();
+    }
     await expect(page).toHaveURL(/#journey$/);
     const journey = page.locator('#journey');
     await expect(journey).toBeInViewport();
@@ -120,11 +123,12 @@ test.describe('Mobile portfolio', () => {
   test('opens the compact navigation and never overflows horizontally', async ({ page }) => {
     await openPortfolio(page);
 
-    const menu = page.getByRole('button', { name: 'Open navigation' });
+    await expect(page.locator('.menu-button')).toHaveCount(0);
+    const menu = page.getByRole('button', { name: 'Open K Control' });
     await expect(menu).toBeVisible();
     await menu.click();
-    await expect(page.getByRole('button', { name: 'Close navigation' })).toHaveAttribute('aria-expanded', 'true');
-    await page.getByRole('link', { name: 'Contact', exact: true }).click();
+    await expect(page.locator('.k-control__trigger')).toHaveAttribute('aria-expanded', 'true');
+    await page.getByRole('dialog').getByRole('link', { name: 'Contact', exact: true }).click();
     await expect(page).toHaveURL(/#contact$/);
 
     const overflows = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);

@@ -2,17 +2,15 @@ import { controlOverlayEvent, isSceneRenderingSuspended } from '../../utils/cont
 import { readEntryHandoff } from '../../utils/entryHandoff';
 import { reportSceneFrame, sceneJumpEvent } from '../../utils/sceneNavigation';
 import {
-  AdditiveBlending, BufferGeometry, Color, Curve, Float32BufferAttribute, Group,
-  Mesh, MeshBasicMaterial, PerspectiveCamera,
-  PointLight, Points, PointsMaterial, Scene, SphereGeometry, Vector2,
+  AdditiveBlending, BufferGeometry, Curve, Float32BufferAttribute, PerspectiveCamera,
+  PointLight, Points, PointsMaterial, Scene, Vector2,
   Vector3,
 } from 'three';
 import { createMonogram } from './sculptureKit';
 import { monogramControl } from './monogramControl';
 import { createThreadLight } from './threadLight';
 import { createThreadComposer, createThreadRenderer } from './threadRenderer';
-import { createThreadCore, createThreadGlass } from './threadMaterial';
-import { RoundThread, THREAD_RADIUS } from './RoundThread';
+import { createLetterGlider } from './LetterGlider';
 import { SceneBufferResize } from './SceneBufferResize';
 
 interface SceneOptions {
@@ -24,12 +22,12 @@ interface SceneOptions {
 }
 
 const TAU = Math.PI * 2;
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 const smooth = (a: number, b: number, n: number) => {
   const t = clamp((n - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 type Shape = 'knot' | 'aperture' | 'thread';
 
@@ -66,40 +64,19 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
   const environment = createThreadLight(renderer);
   scene.environment = environment.texture;
 
-  const group = new Group();
+  const footer = host.closest<HTMLElement>('#contact');
+  const glider = options.framing === 'closing' ? createLetterGlider(footer) : null;
   const monogram = options.framing === 'intro' ? createMonogram() : null;
   const handle = host.closest('#top')?.querySelector<HTMLButtonElement>('.entry-rotate');
   const rotation = handle && monogram ? monogramControl(handle) : null;
-  scene.add(monogram?.root ?? group);
-  const curves = [new ThreadCurve('knot'), new ThreadCurve('aperture'), new ThreadCurve('thread')];
-  const cable = monogram ? null : new RoundThread(curves.map((path, index) => ({
-    path, radius: THREAD_RADIUS * (index === 2 ? .23 : 1), closed: index < 2,
-    extension: index === 2 ? 160 : 0,
-    ...(index === 2 ? { outwardStart: new Vector3(-1, -3, 0).normalize() } : {}),
-  })), mobile() ? 200 : 280);
-  const poseWeights = [1, 0, 0];
-  const glass = createThreadGlass();
-  const coreMaterial = createThreadCore();
-  if (cable) {
-    const shell = new Mesh(cable.shell, glass);
-    const filament = new Mesh(cable.core, coreMaterial);
-    shell.frustumCulled = filament.frustumCulled = false;
-    group.add(shell, filament);
-  }
+  if (monogram) scene.add(monogram.root);
+  if (glider) scene.add(glider.root);
 
-  const keyLight = new PointLight(monogram ? 0xffffff : 0xb9dfff, 65, 20, 2);
+  const keyLight = new PointLight(0xffffff, 65, 20, 2);
   keyLight.position.set(-2, 5, 6);
-  const blueLight = new PointLight(monogram ? 0xffffff : 0x2878ff, 45, 16, 2);
+  const blueLight = new PointLight(0xffffff, 45, 16, 2);
   blueLight.position.set(4, -2, 3);
   scene.add(keyLight, blueLight);
-
-  const beadGeometry = new SphereGeometry(0.045, 12, 8);
-  const beadMaterial = new MeshBasicMaterial({ color: new Color('#c9eeff').multiplyScalar(5), toneMapped: false });
-  const beads = Array.from({ length: 3 }, () => {
-    const bead = new Mesh(beadGeometry, beadMaterial);
-    group.add(bead);
-    return bead;
-  });
 
   // A sparse, deterministic field gives the camera movement a depth reference.
   const starPositions = new Float32Array(72 * 3);
@@ -138,56 +115,35 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
     elapsed += options.reduced ? 0 : dt;
     const p = clamp(options.getProgress());
     const entry = options.framing === 'intro' && p < .001 && !options.reduced ? readEntryHandoff(time) : null;
-    const open = smooth(0.17, 0.5, p);
-    const unspool = smooth(0.66, 0.94, p);
-    const approach = smooth(0.42, 0.69, p) * (1 - unspool);
     smoothedPointer.lerp(pointer, 1 - Math.exp(-dt * 3));
-    // The closing artwork is only 24rem tall; its width breakpoint, rather
-    // than its canvas aspect, determines the stacked phone composition.
-    const phone = width < 768 && (options.framing === 'closing' || width < height);
     const viewWidth = 2 * 9.3 * Math.tan(19 * Math.PI / 180) * camera.aspect;
     if (monogram) {
       const portrait = width / height < .98;
       const reveal = entry?.progress ?? 1;
       const travel = smooth(.04, .9, p);
-      monogram.root.position.y = (portrait ? .04 : .24) + p * .77;
+      // Match the SVG's screen bounds, then pull the physical layers into the landscape.
+      const startX = entry ? (entry.x - .5) * viewWidth : 0;
+      const startY = entry ? (.5 - entry.y) * viewWidth / camera.aspect : 0;
+      monogram.root.position.x = startX * (1 - reveal);
+      monogram.root.position.y = mix(startY, (portrait ? .04 : .24) + p * .77, reveal);
       monogram.root.rotation.y = rotation?.update(dt) ?? 0;
       const fullScale = portrait ? Math.min(.63, viewWidth * .18, Math.max(.36, (height - 355) / 660))
         : Math.min(height < 550 ? .57 : .81, viewWidth * .073);
-      monogram.root.scale.setScalar(fullScale * (.4 + reveal * .6));
+      const entryScale = entry ? entry.width * viewWidth / 3.7 : fullScale;
+      monogram.root.scale.setScalar(mix(entryScale, fullScale, reveal));
       monogram.pose(elapsed, smoothedPointer.x, smoothedPointer.y, travel, reveal);
       camera.position.set(0, 0, 9.3 - travel * 5.4);
       keyLight.position.x = -2.5 + smoothedPointer.x * 2 + Math.sin(elapsed * .49);
       stars.rotation.z = -p * .32;
       bloom.strength = .14;
-    } else if (cable) {
-      const initialX = phone ? 0.05 : viewWidth * 0.245;
-      group.position.set(mix(initialX, 0, open) + unspool * 1.2, mix(phone ? 0 : 0.1, 0.12, open) - unspool * 1.2, 0);
-      const initialScale = phone ? 0.9 : Math.min(1.55, viewWidth * 0.092);
-      const scale = mix(initialScale, phone ? 1.02 : 1.3, open) + approach * 0.58 - unspool * 0.12;
-      group.scale.setScalar(scale);
-      group.rotation.set(
-        mix(-0.24 + Math.sin(elapsed * 0.22) * 0.08, 0, open) + smoothedPointer.y * 0.13 * (1 - open),
-        mix(0.32 + Math.sin(elapsed * 0.17) * 0.24, 0, open) + smoothedPointer.x * 0.18 * (1 - open),
-        mix(-0.34 + elapsed * 0.025, -Math.PI * 0.5, open) * (1 - unspool) + unspool * 0.65,
-      );
-      poseWeights[1] = open * (1 - unspool);
-      poseWeights[2] = unspool;
-      poseWeights[0] = 1 - poseWeights[1]! - poseWeights[2]!;
-      cable.update(poseWeights);
-      camera.position.z = 9.3 - approach * 5.6;
-      camera.position.x = smoothedPointer.x * 0.12;
-      camera.position.y = -smoothedPointer.y * 0.09;
-      camera.lookAt(0, 0, 0);
-      glass.envMapIntensity = 3.1 + approach * 0.7;
-      bloom.strength = 0.28 + approach * 0.25;
-      stars.rotation.z = -p * 0.25;
-      beads.forEach((bead, index) => {
-        const t = (elapsed * 0.065 + index / 3) % 1;
-        cable.getPointAt(t, bead.position);
-      });
+    } else if (glider) {
+      glider.pose(elapsed, options.reduced ? 0 : dt, smoothedPointer.x, smoothedPointer.y, smooth(.03, .98, p), viewWidth);
+      keyLight.position.x = -1.8 + smoothedPointer.x * 2 + Math.sin(elapsed * .54);
+      blueLight.position.y = -1 + Math.sin(elapsed * .51) * 2;
+      stars.rotation.z = p * .23 - elapsed * .009;
+      bloom.strength = .14;
     }
-    const phase = monogram ? (p < .29 ? 'monogram' : p < .68 ? 'unfold' : 'passage') : p < 0.29 ? 'knot' : p < 0.68 ? 'aperture' : 'thread';
+    const phase = monogram ? (p < .29 ? 'monogram' : p < .68 ? 'unfold' : 'passage') : 'glider';
     if (canvas.dataset.phase !== phase) canvas.dataset.phase = phase;
     try {
       bufferResize.flush((nextWidth, nextHeight) => {
@@ -204,7 +160,7 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
     reportSceneFrame(host);
     if (firstRender) { firstRender = false; options.onReady(); }
     // One prepared frame is sufficient behind the opaque loader. The handoff
-    // event wakes the same canvas to turn its small glass loop into the Hero.
+    // event wakes the same canvas as the loader releases its monogram.
     if (inView && !options.reduced && (document.documentElement.dataset.siteLoading !== 'true' || entry)) frameId = requestAnimationFrame(render);
   };
 
@@ -250,7 +206,7 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
     options.onUnavailable();
   };
   const contextRestored = () => options.onUnavailable();
-  const container = host.closest('.thread-story__sticky') ?? host;
+  const container = host.closest('.thread-story__sticky') ?? footer ?? host;
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(host);
   const observer = new IntersectionObserver((entries) => {
@@ -294,8 +250,8 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
     canvas.removeEventListener('webglcontextrestored', contextRestored);
     monogram?.dispose();
     rotation?.dispose();
-    cable?.shell.dispose(); cable?.core.dispose(); glass.dispose(); coreMaterial.dispose();
-    beadGeometry.dispose(); beadMaterial.dispose(); starsGeometry.dispose(); starsMaterial.dispose();
+    glider?.dispose();
+    starsGeometry.dispose(); starsMaterial.dispose();
     environment.dispose(); bloom.dispose(); output.dispose(); composer.dispose();
     renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
   };

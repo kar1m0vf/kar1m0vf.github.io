@@ -44,14 +44,16 @@ npm run lhci
 - Open `/#journey` to read about working with the team at Baku Design Academy, volunteering during race events, studying IT and life outside software. The old `/#method` deep link still works.
 - Scroll through the glass and steel tunnel at `/#connections` or skip directly to the first demo. Six full-screen scenes follow in project order. **Next** advances through them and **All projects** returns to the selected work.
 - Open a case study cover or **Full size** to view images in the shared gallery. For a single image, **Previous** and **Next** stay visible and disabled. Browser Back closes the viewer first and Forward restores the last image. Returning from an article restores the previous chapter and project selection.
-- Open K Control with the floating K or Ctrl/Cmd+K to navigate, switch sound and enable Builder Mode. Escape dismisses the panel or pauses the game. Local storage preferences are optional.
+- Open K Control with the floating K, **K Menu** on mobile, or Ctrl/Cmd+K. It contains all ten destinations and Builder Mode. Escape dismisses the panel or pauses the game.
+- The waveform button starts an optional ambient score. Background music and interface sounds have separate switches in K Control. The score is generated locally with Web Audio and pauses in a hidden tab.
+- The contact scene pairs a glass paper plane with an email link, a copy button and profile links. The layout adapts to the visible height of the device.
 
 | Demo | Action |
 | --- | --- |
 | `/#raceflow` | Compare how two routes for 3,000 race fans affect simulated metro waits. |
 | `/#abb` | Request a statement, then review the period and approve or edit it. |
 | `/#shadowops` | Reject an automation or run it and check the record after an uncertain result. |
-| `/#nar` | Inspect a cake's ingredients and save a favourite. |
+| `/#nar` | Pick a cake, change the quantity, check the total in AZN and save a favourite. |
 | `/#trendyol` | Test a price alert during quiet hours with sample data. |
 | `/#blaster` | Play a 15-second round of Mini Blaster. |
 
@@ -67,4 +69,4 @@ The six models share one scene and a small set of materials. Their geometry is i
 
 Run `npm run build` followed by `npm run preview -- --port 4182` and open [the local site](http://127.0.0.1:4182/). The build includes article URLs and the sitemap. The local review branch does not publish to GitHub Pages by itself.
 
-For the December 14, 2026 review, `main` remains at `5385f0e`. Commit `aba025e` preserves the monochrome gallery before the six-demo sequence. Rebuild after switching versions.
+For the December 14, 2026 review, `main` remains at `5385f0e`. Commit `aba025e` preserves the monochrome gallery before the six-demo sequence. The six demos and tunnel before the new contact scene and music are saved at `6618235`. Rebuild after switching versions.

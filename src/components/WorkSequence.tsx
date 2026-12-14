@@ -10,11 +10,11 @@ import { WorkflowDemo } from './lab/WorkflowDemo';
 import { NarDemo, PriceDemo, GameDemo, useTrackerHandoff } from './lab/LegacyDemos';
 
 const prompts: Record<DemoId, string> = {
-  raceflow: 'Direct 3,000 race fans to the metro. See how the route changes the wait for regular passengers.',
-  abb: 'Request a statement and review it from the other side of the desk. A team prototype for Baku Design Academy.',
-  shadowops: 'Review a proposed automation. If the browser loses the result, decide what to do next.',
-  nar: 'Follow a cake from the storefront to its ingredients. Save it to your favourites.',
-  trendyol: 'Set a target. Should a midnight price drop wake you up?',
+  raceflow: 'After the race, 3,000 fans head for the metro. Can signs cut the wait for regular passengers?',
+  abb: 'Order a bank statement, then switch seats to approve it. A team prototype for Baku Design Academy.',
+  shadowops: 'ShadowOps learns browser tasks. Review its plan to flag a duplicate payment.',
+  nar: 'Pick a cake from my bakery storefront, change the quantity or save it for later.',
+  trendyol: 'My Telegram bot tracks prices. Set a target and test a midnight discount.',
   blaster: 'Try a 15-second round of my desktop game. Drag to move or use the arrow keys.',
 };
 

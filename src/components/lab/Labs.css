@@ -145,20 +145,6 @@
 .thread-passage .thread-passage__copy::before { background: radial-gradient(ellipse at 34% 50%, #080808ef 32%, transparent 68%); }
 .continuous-story .thread-passage { pointer-events: none; }
 .thread-passage a { pointer-events: auto; }
-.closing-story {
-  background: linear-gradient(#080808 1%, #08080855 56%,#080808 99%),
-    linear-gradient(90deg,#080808fa 5%,#080808ad 50%,#08080888),
-    url('/media/field/obsidian.webp') center / cover;
-}
-.closing-story__primary { clip-path: none; font-size: .9rem; font-weight: 575; }
-.closing-story__foot { padding-left: 4.8rem; }
-.closing-story__profiles { margin-top: 1.1rem; }
-.closing-story__foot { margin-top: 2.5rem; }
-.closing-story h2 { margin: 1.4rem 0; }
-.closing-story__inner { display: flex; flex-direction: column; justify-content: center; }
-.closing-story__email { margin-top: 1.3rem; }
-.closing-story__foot a { min-height: 32px; }
-.closing-story__foot { align-items: center; }
 @media (min-width: 960px) and (max-height: 780px) {
   .lab__shell { padding-top: 4.9rem; padding-bottom: 1rem; }
   .lab__object { width: min(26svh, 20vw); margin-bottom: .5rem; }
@@ -166,11 +152,6 @@
   .lab__stage { padding-block: .85rem; }
   #trendyol .lab__body { padding-block: .82rem; }
   .lab__info h2 { font-size: min(4.4vw, 7.55svh); }
-  .closing-story__inner { padding-block: 5.4rem 1rem; }
-  .closing-story__foot { margin-top: 1.2rem; padding-top: .85rem; }
-  .closing-story__profiles { margin-top: 0; }
-  .closing-story__actions { margin-top: 1.25rem; }
-  .closing-story h2 { font-size: min(7vw,10svh); }
 }
 @media (max-width: 959px) {
   .lab__shell { width: min(100%, 44rem); padding-block: 4.8rem .6rem; }
@@ -200,15 +181,6 @@
   .thread-passage h2 { font-size: clamp(2.75rem,10.6vw,5rem); }
   .thread-passage .thread-passage__sticky { padding-top: 6.5rem; }
   .thread-passage__copy > p { margin-top: 1rem; }
-  .closing-story__foot { padding-left: 0; }
-  .closing-story__profiles { padding-bottom: .75rem; }
-}
-@media (max-width: 767px) {
-  .closing-story__inner { padding-top: 21rem; padding-bottom: 1rem; }
-  .closing-story__foot { flex-wrap: wrap; padding-bottom: 1rem; }
-  .closing-story__foot span:nth-child(2) { display: none; }
-  .closing-story__actions { margin-top: 1.4rem; }
-  .closing-story__profiles { gap: 1rem; }
 }
 @media (max-width: 400px) {
   .lab__foot { gap: .4rem; font-size: .725rem; }
@@ -220,4 +192,40 @@
 @media (max-height: 550px) and (orientation: landscape) {
   .thread-passage .thread-passage__sticky { padding-top: 1rem; }
   .thread-passage h2 { font-size: clamp(2rem, 8svh, 3rem); }
+}
+
+/* The nearest controls settle before they reach the reading area. The distant
+   landscape and the models keep moving on their existing, separate paths. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-height: 561px) {
+    .lab__stage {
+      animation: exhibit-depth linear both;
+      animation-timeline: view(block);
+    }
+    @keyframes exhibit-depth {
+      0% { transform: perspective(1050px) translate3d(0, 1.3rem, -115px) rotateX(8deg) rotateY(-5deg); }
+      32%, 68% { transform: none; }
+      100% { transform: perspective(1050px) translate3d(0, -.7rem, -85px) rotateX(-6deg) rotateY(3deg); }
+    }
+  }
+}
+@media (max-width: 600px) and (max-height: 780px) {
+  .lab__shell .lab__body { padding-block: .52rem; gap: .6rem; }
+  .lab__intro { row-gap: .25rem; }
+  .lab__intro > p { font-size: .85rem; line-height: 1.36; }
+  .lab__stage { padding-block: .6rem; }
+  .lab__intro .lab__object { width: min(100%,11.2svh); margin-left: auto; }
+  .lab__info h2 { font-size: min(7.65vw, 1.84rem); }
+  .lab__foot { padding-top: .4rem; }
+  .lab__head { min-height: 2.6rem; }
+}
+@media (max-width: 600px) and (max-height: 740px) {
+  #trendyol .lab__body { padding-block: .35rem; gap: .4rem; }
+  #trendyol .lab__stage { padding-block: .27rem; }
+  #trendyol .lab__object { width: min(100%,10svh); margin-left: auto; }
+  #trendyol .price-history-chart__plot { height: 3.45rem; }
+  #shadowops .sample-desk__scene { height: 8.4rem; }
+  #trendyol .price-history-chart { margin-bottom: .2rem; }
+  #trendyol .signal-world__amount { font-size: 1.32rem; }
+  .lab .demo-instrument .nar-world { gap: .4rem; }
 }

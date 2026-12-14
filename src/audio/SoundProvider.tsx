@@ -17,6 +17,9 @@ const STORAGE_KEY = 'portfolio:sound:v1';
 interface SoundContextValue {
   readonly soundEnabled: boolean;
   readonly setSoundEnabled: (next: boolean) => void;
+  readonly musicEnabled: boolean;
+  readonly setMusicEnabled: (next: boolean) => void;
+  readonly toggleMusic: () => void;
   readonly playSound: (cue: SoundCue) => void;
 }
 
@@ -44,6 +47,9 @@ function storePreference(enabled: boolean): void {
 
 export function SoundProvider({ children }: PropsWithChildren): React.JSX.Element {
   const [soundEnabled, setSoundEnabledState] = useState(readStoredPreference);
+  // A fresh visit is always silent until the visitor explicitly starts the score.
+  const [musicEnabled, setMusicEnabledState] = useState(false);
+  const musicEnabledRef = useRef(false);
   const engineRef = useRef<SoundEngine | null>(null);
   const soundEnabledRef = useRef(soundEnabled);
 
@@ -54,9 +60,18 @@ export function SoundProvider({ children }: PropsWithChildren): React.JSX.Elemen
     }
 
     const engine = new SoundEngine();
+    engine.setHidden(document.hidden);
     engineRef.current = engine;
     return engine;
   }, []);
+
+  const setMusicEnabled = useCallback((next: boolean) => {
+    const active = ensureEngine().setMusicEnabled(next);
+    musicEnabledRef.current = active;
+    setMusicEnabledState(active);
+  }, [ensureEngine]);
+
+  const toggleMusic = useCallback(() => setMusicEnabled(!musicEnabledRef.current), [setMusicEnabled]);
 
   useEffect(() => {
     function removeUnlockListeners() {
@@ -65,7 +80,7 @@ export function SoundProvider({ children }: PropsWithChildren): React.JSX.Elemen
     }
 
     function unlockAudio(event: Event) {
-      if (!event.isTrusted || !soundEnabledRef.current) {
+      if (!event.isTrusted || (!soundEnabledRef.current && !musicEnabledRef.current)) {
         return;
       }
 
@@ -74,10 +89,27 @@ export function SoundProvider({ children }: PropsWithChildren): React.JSX.Elemen
       }
     }
 
+    const hide = () => engineRef.current?.setHidden(true);
+    const visibility = () => engineRef.current?.setHidden(document.hidden);
+    const navigate = (event: MouseEvent) => {
+      if (!event.isTrusted || !soundEnabledRef.current || !(event.target instanceof Element)) return;
+      const link = event.target.closest('.site-header a[href^="#"], .lab__next, .lab__head a[href="#work"]');
+      if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+        ensureEngine().play('select');
+      }
+    };
+    document.addEventListener('visibilitychange', visibility);
+    window.addEventListener('pagehide', hide);
+    window.addEventListener('pageshow', visibility);
+    document.addEventListener('click', navigate);
     window.addEventListener('pointerdown', unlockAudio, true);
     window.addEventListener('keydown', unlockAudio, true);
 
     return () => {
+      document.removeEventListener('visibilitychange', visibility);
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pageshow', visibility);
+      document.removeEventListener('click', navigate);
       removeUnlockListeners();
 
       const engine = engineRef.current;
@@ -119,8 +151,8 @@ export function SoundProvider({ children }: PropsWithChildren): React.JSX.Elemen
   );
 
   const value = useMemo<SoundContextValue>(
-    () => ({ soundEnabled, setSoundEnabled, playSound }),
-    [playSound, setSoundEnabled, soundEnabled],
+    () => ({ soundEnabled, setSoundEnabled, musicEnabled, setMusicEnabled, toggleMusic, playSound }),
+    [playSound, setSoundEnabled, soundEnabled, musicEnabled, setMusicEnabled, toggleMusic],
   );
 
   return <SoundContext.Provider value={value}>{children}</SoundContext.Provider>;

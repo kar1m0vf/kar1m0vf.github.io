@@ -1,43 +1,210 @@
-.closing-story { position: relative; isolation: isolate; overflow: clip; background: #050709; }
-.closing-story__sculpture { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.closing-story__inner { padding-top: clamp(4rem,8vw,8rem); padding-bottom: 2rem; min-height: 100svh; }
-.closing-story h2 { margin: 3rem 0 2rem; font: 400 clamp(4rem,7.5vw,8.5rem)/.94 var(--serif); letter-spacing: -.04em; color: var(--ink-bright); }
-.closing-story h2 em { color: #a5cdff; }
-.closing-story__invitation { color: #b3bdcb; line-height: 1.7; }
-.closing-story__actions { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; margin-top: 2.2rem; }
-.closing-story__primary { display: inline-flex; align-items: center; justify-content: space-between; gap: 3rem; padding: 1.1rem 1.5rem; background: #4b9cff; color: #061225; font-weight: 700; }
-.closing-story__primary svg { width: 1rem; height: 1rem; }
-.closing-story__primary:hover { background: #8bbfff; }
-.closing-story__email { width: min(100%,29rem); margin-top: 1.8rem; }
-.closing-story__email-row { display: flex; align-items: center; gap: 1rem; min-width: 0; padding-block: .6rem; border-bottom: 1px solid #47617d60; }
-.closing-story__email-address { min-width: 0; color: #c7ddef; font-size: .9rem; overflow-wrap: anywhere; user-select: text; }
-.closing-story__email-address:hover { color: #fff; }
-.closing-story__email-copy { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: .5rem; min-width: 44px; min-height: 44px; margin-left: auto; padding: .6rem .8rem; border: 1px solid #47617d80; background: transparent; color: #c7ddef; font: inherit; font-size: .78rem; cursor: pointer; }
-.closing-story__email-copy:hover { border-color: #a5cdff; color: #fff; }
-.closing-story__email-copy svg { width: 1rem; height: 1rem; }
-.closing-story__email-status { display: block; min-height: 1.5rem; margin-top: .35rem; color: #a5cdff; font-size: .75rem; }
-.closing-story__profiles { display: flex; flex-wrap: wrap; gap: 2rem; margin-top: 4rem; }
-.closing-story__profiles a { display: inline-flex; align-items: center; gap: .65rem; font-size: .8rem; color: #b9c7d8; padding-block: .6rem; }
-.closing-story__profiles svg { width: 1rem; height: 1rem; }
-.closing-story__profiles a > svg:last-child { width: .7rem; }
-.closing-story__foot { display: flex; justify-content: space-between; gap: 1rem; margin-top: 5rem; padding-top: 1.5rem; border-top: 1px solid #47617d60; font-size: .7rem; color: #9babbe; }
-.closing-story__foot a { display: inline-flex; align-items: center; gap: .6rem; }
-.closing-story__foot svg { width: .7rem; }
-.closing-story .thread-sculpture { height: 100%; }
-@media(max-width:767px) {
-  .closing-story__sculpture { inset: 0 0 auto; height: 24rem; mask-image: linear-gradient(to bottom,transparent,#000 12%,#000 82%,transparent); }
-  .closing-story .thread-sculpture__fallback { top: 0; height: 100%; }
-  .closing-story__inner { padding-top: 23rem; min-height: auto; }
-  .closing-story h2 { margin-top: 1.5rem; font-size: clamp(3.7rem,12vw,6rem); }
-  .closing-story__actions { flex-direction: column; align-items: stretch; gap: .9rem; }
-  .closing-story__primary { width: 100%; }
-  .closing-story__actions .story-link { width: 100%; min-height: 48px; justify-content: space-between; }
-  .closing-story__email-row { gap: .75rem; }
-  .closing-story__email-address { font-size: .85rem; }
-  .closing-story__profiles { gap: 1.2rem; margin-top: 3rem; }
-  .closing-story__foot { margin-top: 3rem; padding-bottom: 4rem; flex-wrap: wrap; }
+#contact.closing-story {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  color: #f7f7f7;
+  background: #080808;
 }
-@media(max-width:360px) {
-  .closing-story__email-copy { padding: .6rem; }
-  .closing-story__email-copy span { display: none; }
+#contact::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(#080808 0%, #08080844 46%, #080808 98%),
+    linear-gradient(90deg, #080808 2%, #080808bd 42%, transparent 86%),
+    url('/media/field/obsidian.webp') center bottom / cover;
+  opacity: .52;
 }
+.letter-stage {
+  display: grid;
+  grid-template: 'copy art' minmax(0, 1fr) 'foot foot' auto / 47% 53%;
+  margin-inline: auto;
+  width: min(100%, 122rem);
+  min-height: 100svh;
+  min-height: 100dvh;
+  padding: max(5.4rem, env(safe-area-inset-top)) var(--gutter) max(1rem,env(safe-area-inset-bottom));
+}
+.letter-art {
+  grid-area: art;
+  position: relative;
+  isolation: isolate;
+  pointer-events: none;
+  margin-inline: -8%;
+}
+.letter-art::before {
+  content: '';
+  position: absolute;
+  inset: -10%;
+  background: radial-gradient(closest-side, #bbb7, #89898933 42%, transparent 88%);
+}
+.letter-art .thread-sculpture { mask-image: radial-gradient(ellipse, black 62%, transparent 74%); }
+.letter-art .thread-sculpture__fallback { inset: 0; width: 100%; height: 100%; }
+.letter-art .thread-sculpture:not([data-renderer='fallback']) .thread-sculpture__fallback { visibility: hidden; }
+.letter-copy {
+  position: relative;
+  grid-area: copy;
+  align-self: center;
+  padding-block: min(3dvh, 1.6rem);
+}
+.letter-label, .letter-mark, .letter-foot > a {
+  font: 400 clamp(.69rem, .84vw, .86rem)/1.4 var(--instrument);
+  text-transform: uppercase;
+  letter-spacing: .055em;
+}
+.letter-label { display: flex; align-items: center; gap: .95rem; color: #ddd; }
+.letter-label span { width: clamp(1.8rem, 4vw, 4.8rem); height: 1px; background: #fff7; }
+#contact h2 {
+  margin: min(4dvh, 3rem) 0 min(3dvh, 2rem) -.048em;
+  font: 500 min(9.5vw, 18dvh, 12rem)/1 'Manrope Variable', system-ui, sans-serif;
+  letter-spacing: -.083em;
+  word-spacing: .02em;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.letter-invite {
+  color: #d2d2d2;
+  font-size: clamp(1rem, 1.34vw, 1.5rem);
+  line-height: 1.5;
+  letter-spacing: -.022em;
+  max-width: 24em;
+  text-wrap: pretty;
+}
+.letter-send {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(.5rem, 1.7vw, 1.8rem);
+  margin-top: clamp(1rem, 6dvh, 4.6rem);
+  width: fit-content;
+  max-width: 100%;
+}
+.letter-send a {
+  display: flex;
+  gap: .82em;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: .48em;
+  min-height: 44px;
+  user-select: text;
+  border-bottom: 1px solid #fff9;
+  font-size: clamp(1.1rem, 2.05vw, 2.6rem);
+  font-weight: 520;
+  line-height: 1.2;
+  letter-spacing: -.045em;
+  text-decoration: none;
+}
+.letter-send a svg { width: .95em; flex: none; }
+.letter-send button {
+  border: 1px solid #fff6;
+  border-radius: 50%;
+  background: #12121280;
+  color: #fff;
+  cursor: pointer;
+  width: clamp(44px, 3.8vw, 64px);
+  aspect-ratio: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.letter-send button svg { width: 44%; }
+.letter-send button :is(g,svg > path) { transform-origin: center; }
+.letter-send button[data-copied=false] svg > path,
+.letter-send button[data-copied=true] g { opacity: 0; transform: scale(.58); }
+.letter-send [role=status] {
+  position: absolute;
+  left: 0;
+  top: calc(100% + .32rem);
+  font-size: .78rem;
+  line-height: 1.3;
+  color: #ddd;
+  opacity: 0;
+  transform: translateY(-.2rem);
+}
+.letter-send [role=status]:not(:empty) { opacity: 1; transform: none; }
+.letter-foot {
+  grid-area: foot;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 1rem;
+  border-top: 1px solid #ffffff36;
+  padding-top: clamp(.38rem, 2dvh, 1.45rem);
+}
+.letter-foot nav { display: flex; gap: clamp(1rem, 3vw, 4rem); grid-column: 2; }
+.letter-mark { grid-column: 1; grid-row: 1; color: #bbb; padding-left: max(0px, 80px - var(--gutter)); }
+.letter-mark span { margin-left: 1.3em; }
+.letter-foot a { min-height: 44px; display: flex; align-items: center; gap: .65em; }
+.letter-foot nav a { font-size: clamp(.8rem, 1vw, 1rem); }
+.letter-foot a svg { width: 1em; }
+.letter-foot > a { justify-self: end; }
+.letter-foot > a svg { width: 1.4em; }
+#contact :is(a,button):focus-visible { outline: 2px solid #fff; outline-offset: .18rem; }
+@media (min-width: 901px) and (max-width: 1100px) {
+  .letter-mark span { display: none; }
+}
+@media (max-width: 900px), (max-aspect-ratio: 1/1) {
+  .letter-stage {
+    grid-template: 'art' minmax(0,1fr) 'copy' auto 'foot' auto / minmax(0,1fr);
+    padding-top: max(4.5rem, env(safe-area-inset-top));
+    padding-bottom: max(.5rem, env(safe-area-inset-bottom));
+  }
+  #contact::before {
+    background:
+      linear-gradient(#080808, transparent 25%, #080808 74%),
+      url('/media/field/obsidian.webp') center top / auto 61% no-repeat;
+  }
+  .letter-art { margin: -3dvh -4%; }
+  .letter-copy { padding-block: 0 max(2rem, 5dvh); text-align: center; }
+  .letter-label { justify-content: center; font-size: .65rem; }
+  #contact h2 { margin: 1.6dvh 0; font-size: min(20vw, 10dvh); }
+  .letter-invite { margin: auto; font-size: clamp(.875rem, min(4.15vw, 2dvh), 1.3rem); }
+  .letter-send { margin: min(3.6dvh, 2rem) auto 0; gap: .8rem; }
+  .letter-send a { font-size: min(5vw, 2.5dvh); }
+  .letter-foot { grid-template-columns: 1fr auto; gap: 0; padding-top: .32rem; }
+  .letter-foot nav { grid-column: 1 / -1; justify-content: space-between; gap: .3rem; border-bottom: 1px solid #fff2; }
+  .letter-foot nav a { font-size: clamp(.72rem, 3.3vw, .94rem); gap: .23em; }
+  .letter-mark { grid-row: 2; }
+  .letter-mark, .letter-foot > a { font-size: .63rem; }
+}
+@media (max-width: 900px) {
+  .letter-mark { padding-left: 0; }
+}
+@media (max-width: 360px) {
+  .letter-mark span, .letter-foot nav a svg { display: none; }
+  .letter-send a { font-size: 1rem; gap: .5em; }
+}
+@media (max-height: 680px) and (orientation: portrait) {
+  .letter-copy { padding-bottom: 1.6rem; }
+  .letter-invite { max-width: 26em; font-size: .81rem; line-height: 1.4; }
+  .letter-send { margin-top: 1.7dvh; }
+  .letter-send a { font-size: min(5vw, 1.2rem); }
+}
+@media (max-height: 550px) and (orientation: landscape), (min-aspect-ratio: 13/10) and (max-width: 900px) {
+  .letter-stage {
+    grid-template: 'copy art' minmax(0, 1fr) 'foot foot' auto / 52% 48%;
+    padding-block: max(4.5rem,env(safe-area-inset-top)) max(.25rem,env(safe-area-inset-bottom));
+  }
+  #contact::before { background: linear-gradient(#080808, #0808088f, #080808), url('/media/field/obsidian.webp') center / cover; }
+  .letter-art { margin: 0; }
+  .letter-copy { text-align: left; padding: 0 0 1.2rem; }
+  .letter-label { display: none; }
+  #contact h2 { font-size: min(9.2vw, 14dvh); margin: 0 0 2dvh; }
+  .letter-invite { margin: 0; font-size: clamp(.77rem, 1.74vw, 1rem); line-height: 1.34; }
+  .letter-send { gap: .6rem; margin: 2.2dvh 0 0; }
+  .letter-send a { font-size: min(2.58vw, 1.4rem); gap: .42em; }
+  .letter-send [role=status] { font-size: .72rem; top: 100%; }
+  .letter-foot { grid-template-columns: 1fr auto; padding: 0; gap: .75rem; }
+  .letter-foot nav { grid-column: 1; justify-content: start; gap: min(3.6vw, 2rem); border: 0; }
+  .letter-foot nav a { font-size: clamp(.72rem, 1.72vw, .91rem); }
+  .letter-mark { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .letter-send button, .letter-send a, .letter-foot a { transition: background-color .32s, color .32s, border-color .32s; }
+  .letter-send button :is(g,svg > path), .letter-send [role=status] { transition: transform .32s, opacity .26s; }
+  .letter-send a svg, .letter-foot a svg { transition: transform .36s cubic-bezier(.2,.72,.2,1); }
+  .letter-send a:is(:hover,:focus-visible) svg, .letter-foot nav a:is(:hover,:focus-visible) svg { transform: translate(13%, -13%); }
+  .letter-foot > a:is(:hover,:focus-visible) svg { transform: translateY(-16%); }
+}
+.letter-send button:is(:hover,:focus-visible,[data-copied=true]) { color: #090909; background: white; }
+.letter-send a:is(:hover,:focus-visible) { border-color: white; }

@@ -1,24 +1,34 @@
 html[data-site-loading='true'] { overflow: hidden; }
 html[data-site-loading='true'] .skip-link { visibility: hidden; }
 html[data-booting] .plain-profile, html[data-booting] .skip-link { visibility: hidden; }
-.site-loader { position: fixed; z-index: 300; inset: 0; display: grid; place-items: center; padding: 2rem; overflow: clip; background: #080808; color: #f3f1ed; }
+.site-loader { position: fixed; z-index: 300; inset: 0; display: grid; place-items: center; padding: 2rem; overflow: clip; background: radial-gradient(ellipse 26rem 24rem at center, #1c1c1e, #080808 88%); color: #f3f1ed; }
 .site-loader[hidden] { display: none; }
 html[data-booting] .site-loader[hidden] { display: grid; }
 .site-loader__identity { width: min(100%, 17rem); text-align: center; }
 .site-loader__name { color: #eee; font: 600 .75rem/1.5 Arial, sans-serif; text-transform: uppercase; letter-spacing: .19em; }
 .site-loader__thread { display: block; width: min(57%, 28svh); height: auto; margin: 2rem auto 2.45rem; overflow: visible; }
 .site-loader__thread-base, .site-loader__gauge { stroke: #444; stroke-width: 1; vector-effect: non-scaling-stroke; }
-.site-loader__thread-live { clip-path: inset(calc((1 - var(--loader-progress, 0)) * 100%) 0 0); transition: clip-path 140ms linear; }
-.site-loader__gauge { stroke: #fff; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--loader-progress, 0)); transition: stroke-dashoffset 140ms linear; }
+.site-loader__thread-live { clip-path: inset(calc((1 - var(--loader-progress, 0)) * 100%) 0 0); transition: opacity .25s; }
+.site-loader__gauge { stroke: #fff; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--loader-progress, 0)); transition: opacity .25s; }
 .site-loader__readout { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; color: #d2d2d2; font: 400 .72rem/1.5 monospace; text-transform: uppercase; letter-spacing: .06em; }
 .site-loader__readout output { min-width: 3ch; font-variant-numeric: tabular-nums; }
 .site-loader--exit .site-loader__name, .site-loader--exit .site-loader__readout { animation: loader-copy-away 220ms ease both; }
-.site-loader--exit .site-loader__thread { animation: loader-mark-handoff 390ms cubic-bezier(.4,0,.2,1) both; }
-html[data-entry-handoff='revealing'] #top .entry-titles h1 { animation: entry-copy-arrive 640ms 180ms cubic-bezier(.22,1,.36,1) both; }
-html[data-entry-handoff='revealing'] #top .entry-info { animation: entry-copy-arrive 600ms 300ms cubic-bezier(.22,1,.36,1) both; }
-html[data-entry-handoff='revealing'] .site-header { animation: entry-header-arrive 500ms 300ms ease both; }
+.site-loader--exit .site-loader__thread { animation: loader-mark-handoff 560ms cubic-bezier(.4,0,.2,1) both; }
+.site-loader--exit :is(.site-loader__thread-live, .site-loader__gauge, .site-loader__thread-base) { opacity: 0; transition: opacity .26s; }
+html[data-entry-handoff='revealing'] #top .entry-titles h1 { animation: entry-copy-arrive 740ms 280ms cubic-bezier(.22,1,.36,1) both; }
+html[data-entry-handoff='revealing'] #top .entry-info { animation: entry-copy-arrive 680ms 395ms cubic-bezier(.22,1,.36,1) both; }
+html[data-entry-handoff='revealing'] .site-header,
+html[data-entry-handoff='revealing'] .thread-story__navigation { animation: entry-header-arrive 650ms 415ms ease both; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-site-loading]) .k-control__trigger { animation: entry-header-arrive .35s ease both; }
+  .site-loader:not(.site-loader--exit) .site-loader__thread > g > g > path {
+    animation: loader-layer 2.7s ease-in-out infinite;
+  }
+  .site-loader__thread path:nth-child(2n) { animation-delay: -.3s; }
+  @keyframes loader-layer { 0%, 100% { opacity: 1; } 50% { opacity: .64; } }
+}
 @keyframes loader-copy-away { to { opacity: 0; transform: translateY(-5px); } }
-@keyframes loader-mark-handoff { to { opacity: 0; transform: scale(1.18); } }
+@keyframes loader-mark-handoff { to { opacity: 0; transform: scale(1.11); } }
 @keyframes entry-copy-arrive { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes entry-header-arrive { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 600px) {

@@ -11,7 +11,7 @@ body.k-control-open { overflow: hidden; }
   cursor: pointer; transition: border-color 180ms, background 180ms;
 }
 .k-control__trigger:hover { background: #12171d; }
-.k-control__trigger:disabled, html[data-site-loading='true'] .k-control__trigger, body.nav-open .k-control__trigger { visibility: hidden; pointer-events: none; }
+.k-control__trigger:disabled, html[data-site-loading='true'] .k-control__trigger { visibility: hidden; pointer-events: none; }
 
 .k-control-logo {
   position: relative; display: inline-flex; align-items: baseline; gap: .45rem;

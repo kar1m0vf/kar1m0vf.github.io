@@ -52,3 +52,21 @@ test('six consecutive demos share the sculpture index and article destinations',
   await expect(page.locator('#shadowops-build-details')).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
 });
+
+test('Nar lets visitors price several cakes and return to the shop', async ({ page }) => {
+  await page.goto('/#nar');
+  await expect(page.locator('.site')).toHaveAttribute('aria-busy', 'false', { timeout: 25000 });
+  const demo = page.locator('#nar');
+  await demo.getByRole('button', { name: 'Browse menu' }).click();
+  await demo.getByRole('button', { name: 'Chocolate cake', exact: true }).click();
+  await expect(demo.getByRole('button', { name: 'Remove one cake' })).toBeDisabled();
+  await demo.getByRole('button', { name: 'Add one cake' }).click();
+  await expect(demo.locator('output')).toHaveText('57.80 AZN');
+  await demo.getByRole('tabpanel').getByRole('button').click();
+  await expect(page.locator('.media-lightbox__footer')).toContainText('03 / 03');
+  await page.goBack();
+  await expect(page.locator('.media-lightbox')).toHaveCount(0);
+  await expect(demo.locator('output')).toHaveText('57.80 AZN');
+  await demo.getByRole('button', { name: 'Start over' }).click();
+  await expect(demo.getByRole('tab', { selected: true })).toHaveText(/Shop/);
+});

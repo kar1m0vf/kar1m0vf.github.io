@@ -1,4 +1,5 @@
 .sample-desk {
+  container-name: desk;
   container-type: inline-size;
   display: grid;
   grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
@@ -6,16 +7,109 @@
   color: #f8f8f8;
   text-align: left;
   width: 100%;
-  gap: 4%;
+  gap: 1rem 4%;
   font: 480 1rem/1.45 'Manrope Variable', sans-serif;
 }
-.sample-desk__figure {
-  width: 100%;
-  height: auto;
-  max-height: 18rem;
-  margin: auto;
-  background: radial-gradient(closest-side, #ffffff1a, transparent);
+.sample-desk__scene {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  perspective: 780px;
+  background: radial-gradient(ellipse, #ffffff21 0%, transparent 72%);
 }
+.statement, .dispute {
+  width: min(87%, 15rem);
+  transform-style: preserve-3d;
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+}
+.desk-caption {
+  font: 510 clamp(.63rem,5.3cqi,.76rem)/1.3 var(--instrument, monospace);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: #ddd;
+}
+/* The same document moves from the customer’s side of the desk to the bank. */
+.statement {
+  aspect-ratio: .88;
+  transform: rotateX(9deg) rotateY(19deg) rotateZ(-5deg);
+}
+.statement[data-phase=review] { transform: rotateX(5deg) rotateY(-18deg) rotateZ(4deg); }
+.statement[data-phase=issued] { transform: rotateX(1deg) translateZ(26px); }
+.statement__paper {
+  position: absolute;
+  inset: 0;
+  border: 1px solid transparent;
+  border-radius: .20rem;
+  background:
+    linear-gradient(125deg, #484848, #161616 32%, #090909 80%, #232323) padding-box,
+    linear-gradient(115deg, #777, #fff 22%, #555 52%, #ccc 73%, #555) border-box;
+  box-shadow: 0 8px 24px #0009;
+}
+.statement__paper:first-child { transform: translate3d(-11%, -7%, -28px) rotate(-3deg); }
+.statement__paper:nth-child(2) { transform: translate3d(-6%, -4%, -14px) rotate(-1.5deg); }
+.statement[data-phase=review] .statement__paper:first-child { transform: translate3d(10%, -7%, -28px) rotate(3deg); }
+.statement[data-phase=review] .statement__paper:nth-child(2) { transform: translate3d(5%, -4%, -14px) rotate(1.5deg); }
+.statement__paper:last-child {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 9cqi;
+}
+.statement__summary { display: grid; line-height: 1.25; gap: .24rem; }
+.statement__summary strong { font-size: 16cqi; font-weight: 540; letter-spacing: -.06em; }
+.statement__summary > span { color: #ddd; font-size: clamp(.8rem, 7cqi, 1rem); }
+.statement__status {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  border-top: 1px solid #ffffff50;
+  padding-top: 6cqi;
+  position: relative;
+}
+.statement__status svg {
+  width: 23cqi;
+  position: absolute;
+  bottom: -1cqi;
+  right: 0;
+  opacity: 0;
+  transform: rotate(-24deg) scale(1.45);
+  background: #111;
+  border-radius: 100%;
+}
+.statement[data-phase=issued] svg { opacity: 1; transform: none; }
+/* Separate glass slips let the visitor compare the charges before acting. */
+.dispute {
+  transform: rotateX(17deg) rotateY(-17deg) rotateZ(6deg);
+  display: grid;
+  gap: .65rem;
+}
+.dispute[data-stage=paused] { transform: rotateX(7deg) rotateY(9deg) rotateZ(-3deg); }
+.dispute[data-stage=verified], .dispute[data-stage=rejected] { transform: none; }
+.dispute__title, .dispute__status { text-align: center; }
+.dispute__title { padding-bottom: .45rem; }
+.dispute__charge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid #ffffff80;
+  padding: 1rem 6cqi;
+  background: linear-gradient(117deg, #ffffff22, transparent 52%, #ffffff09) #111;
+  box-shadow: 0 .9rem 1.6rem #0008, inset 0 1px 0 #ffffff21;
+  transform: translate3d(-3%, 0, -12px);
+  font-size: clamp(.75rem,7cqi,.98rem);
+}
+.dispute__charge strong { letter-spacing: -.04em; font-size: 1.18em; font-weight: 600; }
+.dispute__charge:nth-child(3) { transform: translate3d(4%, 0, 14px); }
+.dispute[data-stage=paused] .dispute__charge:nth-child(3) { border-style: dashed; border-color: #fff; transform: translateZ(32px); }
+.dispute[data-stage=verified] .dispute__charge:nth-child(3) {
+  background-color: #eee;
+  color: #0a0a0a;
+  transform: translateZ(28px);
+}
+.dispute[data-stage=rejected] .dispute__charge { transform: none; }
+.dispute__status { padding-top: .6rem; }
+.dispute__status span, .statement__status span { display: block; }
 .sample-desk__label, .sample-desk__plan li::before {
   font: .69rem/1.45 var(--instrument, monospace);
   text-transform: uppercase;
@@ -84,9 +178,19 @@
 }
 .sample-desk .sample-desk__actions button:first-child:hover { background: #d2d2d2; }
 .sample-desk .sample-desk__copy button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
-@container (max-width: 480px) {
-  .sample-desk__figure, .sample-desk__copy { grid-column: 1 / -1; }
-  .sample-desk__figure { height: min(44cqi, 9.25rem); }
+@container desk (max-width: 480px) {
+  .sample-desk__scene, .sample-desk__copy { grid-column: 1 / -1; }
+  .sample-desk__scene { height: 9.3rem; }
+  .statement, .dispute { width: min(80%,13.2rem); }
+  .statement { height: 8.25rem; }
+  .statement__paper:last-child { padding: .65rem .85rem; }
+  .statement__summary { gap: 0; }
+  .statement__summary strong { font-size: 1.5rem; }
+  .statement__summary > span { font-size: .8rem; }
+  .statement__status { padding-top: .3rem; }
+  .statement__status svg { width: 2rem; }
+  .dispute__charge { padding-block: .55rem; }
+  .dispute__title, .dispute__status { padding: 0; }
   .sample-desk__copy { margin: 0 auto; max-width: 22rem; width: 100%; }
   .sample-desk .sample-desk__title { margin: .35rem 0 .75rem; }
   .sample-desk__actions { margin-top: 1rem; }
@@ -102,20 +206,15 @@
     transform: translateY(.4rem);
     transition: opacity .15s, transform .24s, visibility .15s;
   }
-  .sample-desk__actions button span, .sample-desk__period { animation: desk-copy .34s ease-out; }
-  .sample-desk__sheet, .sample-desk__iris, .sample-desk__pupil {
-    transition: transform .74s cubic-bezier(.19,1,.22,1);
+  .sample-desk__actions button span, .statement__summary, .dispute__status span, .statement__status span { animation: desk-copy .34s ease-out; }
+  .statement, .statement__paper, .dispute, .dispute__charge {
+    transition: transform .82s cubic-bezier(.19,1,.22,1), color .36s, border-color .36s, background-color .36s;
   }
-  .sample-desk__stamp { animation: desk-stamp .45s both; transform-origin: center; transform-box: fill-box; }
-  .sample-desk__scan { animation: desk-scan 1s ease-out both; }
+  .statement__status svg { transition: opacity .25s, transform .38s ease-in; }
+  .statement[data-phase=issued] svg { transition: opacity .32s .18s, transform .58s .16s cubic-bezier(.19,1,.22,1); }
+  .dispute[data-stage=paused] .dispute__charge:nth-child(3) {
+    animation: desk-verify .85s ease-out;
+  }
 }
 @keyframes desk-copy { from { opacity: .35; transform: translateY(3px); } }
-@keyframes desk-scan {
-  from { opacity: 0; }
-  30%, 75% { opacity: .95; }
-  to { transform: translateY(177px); opacity: 0; }
-}
-@keyframes desk-stamp {
-  from { transform: rotate(-24deg) scale(1.65); opacity: 0; }
-  to { transform: rotate(0) scale(1); opacity: 1; }
-}
+@keyframes desk-verify { 40% { box-shadow: 0 .6rem 1.8rem #fff3, inset 0 0 1rem #ffffff29; } }

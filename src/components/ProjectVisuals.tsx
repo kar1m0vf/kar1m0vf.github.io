@@ -17,19 +17,13 @@ import MiniBlaster from './blaster/MiniBlaster';
 
 const narPreviewSizes = '(min-width: 960px) 38vw, 90vw';
 
-// The page already contains the first Nar tab and all the Blaster thumbnails.
-// Only prime the other tabs and the larger full-screen views behind the intro.
+// The demo panels already contain every preview. Prime the full-screen sizes, too.
 export function GalleryPreloads() {
   return (
     <div className="site-loader__preloads" hidden>
       {projectWorlds.flatMap(project => {
         if (project.theme !== 'nar' && project.theme !== 'blaster') return [];
-        return project.media.map((media, index) => (
-          <div key={media.src}>
-            {project.theme === 'nar' && index > 0 && <ResponsiveImage media={media} sizes={narPreviewSizes} />}
-            <ResponsiveImage media={media} sizes="100vw" />
-          </div>
-        ));
+        return project.media.map(media => <ResponsiveImage key={media.src} media={media} sizes="100vw" />);
       })}
     </div>
   );
@@ -61,23 +55,15 @@ function MediaTrigger({ className = '', eager = false, media, onOpen, sizes }: M
 }
 
 const narStages = [
-  {
-    label: 'Discover',
-    detail: 'From the featured cake to the full menu in one click.',
-  },
-  {
-    label: 'Narrow',
-    detail: 'Search by ingredient and compare prices.',
-  },
-  {
-    label: 'Choose',
-    detail: 'Check the portion size or save the cake for later.',
-  },
+  { label: 'Shop', detail: 'Looking for a birthday cake? Start with the full menu.', next: 'Browse menu' },
+  { label: 'Menu', detail: '20 items on the menu. Pick the chocolate cake to see its price.', next: 'Chocolate cake' },
+  { label: 'Cake', detail: 'Chocolate cake · 1 kg', next: 'Start over' },
 ] as const;
 
 function NarVisual({ project }: { project: ProjectWorld }) {
   const { playSound } = useSound();
   const [activeIndex, setActiveIndex] = useState(0);
+  const [quantity, setQuantity] = useState(1);
   const [savedCake, setSavedCake] = useState(() => {
     try { return localStorage.getItem('portfolio:nar-favourite:v1') === 'chocolate'; } catch { return false; }
   });
@@ -91,13 +77,13 @@ function NarVisual({ project }: { project: ProjectWorld }) {
   const reduceMotion = useReducedMotion();
   const openerRef = useRef<HTMLButtonElement | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const activeMedia = project.media[activeIndex];
   const activeStage = narStages[activeIndex];
-  if (!activeMedia || !activeStage || project.media.length < narStages.length) return null;
+  if (!activeStage || project.media.length < narStages.length) return null;
 
   const selectStage = (nextIndex: number, focus = false) => {
     const normalized = (nextIndex + narStages.length) % narStages.length;
     if (normalized !== activeIndex) playSound('select');
+    if (normalized === 0) setQuantity(1);
     setActiveIndex(normalized);
     if (focus) tabRefs.current[normalized]?.focus();
   };
@@ -126,35 +112,28 @@ function NarVisual({ project }: { project: ProjectWorld }) {
       <div className="nar-world" data-saved={savedCake} data-step={activeIndex}>
         <div className="nar-world__stage">
           <div className="nar-world__screen">
-            <AnimatePresence initial={false} mode="wait">
-              <motion.div
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                aria-labelledby={`nar-route-tab-${activeIndex}`}
-                exit={reduceMotion ? { opacity: 1 } : { opacity: 0, y: -12, scale: 0.97 }}
-                id="nar-route-panel"
-                initial={reduceMotion ? false : { opacity: 0, y: 18, scale: 0.97 }}
-                key={activeMedia.src}
-                role="tabpanel"
-                transition={{ duration: reduceMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
-              >
+            {project.media.map((media, index) => (
+              <div key={media.src} id={`nar-route-panel-${index}`}
+                aria-labelledby={`nar-route-tab-${index}`} aria-hidden={activeIndex !== index}
+                role="tabpanel" inert={activeIndex !== index}>
                 <MediaTrigger
                   className="nar-world__media"
-                  eager={activeIndex > 0}
-                  media={activeMedia}
-                  onOpen={(trigger) => {
+                  eager
+                  media={media}
+                  onOpen={trigger => {
                     openerRef.current = trigger;
-                    setLightboxIndex(activeIndex);
+                    setLightboxIndex(index);
                   }}
                   sizes={narPreviewSizes}
                 />
-              </motion.div>
-            </AnimatePresence>
+              </div>
+            ))}
           </div>
         </div>
           <div aria-label="Nar shopping route" className="nar-world__route" role="tablist">
             {narStages.map((stage, index) => (
               <button
-                aria-controls="nar-route-panel"
+                aria-controls={`nar-route-panel-${index}`}
                 aria-selected={activeIndex === index}
                 className={activeIndex === index ? 'is-active' : ''}
                 id={`nar-route-tab-${index}`}
@@ -175,13 +154,25 @@ function NarVisual({ project }: { project: ProjectWorld }) {
           <AnimatePresence initial={false} mode="wait">
             <motion.div animate={{ opacity: 1, y: 0 }} exit={{ opacity: reduceMotion ? 1 : 0 }}
               initial={reduceMotion ? false : { opacity: 0, y: 8 }} key={activeStage.label}>
-              <p>{activeStage.detail}</p>
+              {activeIndex !== 2 ? <p>{activeStage.detail}</p> : (
+                <div className="nar-quantity" role="group" aria-label={activeStage.detail}>
+                  <button type="button" aria-label="Remove one cake" disabled={quantity === 1}
+                    onClick={() => { playSound('select'); setQuantity(quantity - 1); }}>−</button>
+                  <span>{quantity} × 1 kg</span>
+                  <button type="button" aria-label="Add one cake" disabled={quantity === 9}
+                    onClick={() => { playSound('select'); setQuantity(quantity + 1); }}>+</button>
+                  <output key={quantity} aria-label="Total price">{(2890 * quantity / 100).toFixed(2)} AZN</output>
+                </div>
+              )}
             </motion.div>
           </AnimatePresence>
         </div>
         <div className="nar-world__truth">
-          <button aria-pressed={savedCake} className="nar-save-choice" onClick={toggleCake} type="button">
-            <HeartIcon filled={savedCake} /><span key={String(savedCake)}>{savedCake ? 'Chocolate cake saved' : 'Save chocolate cake'}</span>
+          <button type="button" className="nar-browse" onClick={() => selectStage(activeIndex + 1)}>
+            <span key={activeIndex}>{activeStage.next}</span> <ArrowIcon />
+          </button>
+          <button aria-label={savedCake ? 'Chocolate cake saved' : 'Save chocolate cake'} aria-pressed={savedCake} className="nar-save-choice" onClick={toggleCake} type="button">
+            <HeartIcon filled={savedCake} /><span key={String(savedCake)}>{savedCake ? 'Saved' : 'Save'}</span>
           </button>
         </div>
       </div>
