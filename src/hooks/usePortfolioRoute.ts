@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { caseStudyTitle, workFromPath, workPath, type Work } from '../data/work';
 import { controlOverlayEvent } from '../utils/controlOverlay';
 import { rememberPosition, restoreSelection, savedPlace } from '../utils/portfolioHistory';
@@ -18,13 +18,24 @@ export function usePortfolioRoute() {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const previousPath = useRef(location.pathname);
   const pending = useRef<'link' | 'history' | null>(null);
-  const homeOpener = useRef<HTMLAnchorElement | null>(null);
+  const homeOpener = useRef<HTMLElement | null>(null);
 
-  const show = (next: Work | undefined, kind: 'link' | 'history') => {
+  const show = useCallback((next: Work | undefined, kind: 'link' | 'history') => {
     pending.current = kind;
     if (!next) setHasHome(true);
     setProject(next);
-  };
+  }, []);
+
+  const openCaseStudy = useCallback((next: Work, opener: HTMLElement | null) => {
+    if (workFromPath(location.pathname)) {
+      history.replaceState({ ...history.state, portfolioArticleY: window.scrollY }, '');
+    } else {
+      rememberPosition();
+      homeOpener.current = opener;
+    }
+    history.pushState({ portfolioCaseBack: true }, '', workPath(next));
+    show(next, 'link');
+  }, [show]);
 
   useEffect(() => {
     const pop = () => {
@@ -37,7 +48,7 @@ export function usePortfolioRoute() {
       window.removeEventListener('popstate', pop, true);
       history.scrollRestoration = previousRestoration;
     };
-  }, []);
+  }, [show]);
 
   useLayoutEffect(() => {
     const change = pending.current;
@@ -82,13 +93,7 @@ export function usePortfolioRoute() {
 
     if (next && next !== project) {
       event.preventDefault();
-      if (project) history.replaceState({ ...history.state, portfolioArticleY: window.scrollY }, '');
-      else {
-        rememberPosition();
-        homeOpener.current = link;
-      }
-      history.pushState({ portfolioCaseBack: true }, '', workPath(next));
-      show(next, 'link');
+      openCaseStudy(next, link);
     } else if (project && url.pathname === '/') {
       event.preventDefault();
       history.replaceState({ ...history.state, portfolioArticleY: window.scrollY }, '');
@@ -105,5 +110,5 @@ export function usePortfolioRoute() {
     }
   }
 
-  return { project, hasHome, headingRef, handleLink };
+  return { project, hasHome, headingRef, handleLink, openCaseStudy };
 }

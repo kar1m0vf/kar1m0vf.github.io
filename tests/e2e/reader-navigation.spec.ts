@@ -209,3 +209,36 @@ test('details support Back, Forward and Escape without leaving the demo', async 
   await expect(page).toHaveURL(/#abb$/);
   await expect(page.locator('#abb')).toBeInViewport();
 });
+
+test('Case study waits for the details exit and Back returns to the closed demo', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/#abb');
+  await ready(page);
+  const opener = page.locator('#abb .project-build-trigger');
+  const dialog = page.locator('#abb-build-details');
+  await opener.click();
+  await dialog.evaluate(element => {
+    const el = element as HTMLDialogElement;
+    el.addEventListener('animationend', event => {
+      if (event.animationName !== 'project-build-exit') return;
+      el.dataset.testExit = `${location.pathname}${location.hash}:${el.open}`;
+    });
+  });
+
+  await dialog.getByRole('link', { name: 'Case study' }).click();
+  const article = page.getByRole('heading', { level: 1, name: 'ABB Digital Documents' });
+  await expect(article).toBeFocused();
+  await expect(dialog).toHaveAttribute('data-test-exit', '/#abb:true');
+  await expect(dialog).not.toHaveAttribute('open');
+  await expect(page.locator('body')).not.toHaveClass(/k-control-open/);
+
+  await page.getByRole('link', { name: 'Back', exact: true }).click();
+  await expect(page).toHaveURL(/#abb$/);
+  await expect(opener).toBeFocused();
+  await expect(dialog).not.toBeVisible();
+  await expect(page.locator('#abb')).toBeInViewport();
+  await page.goForward();
+  await expect(article).toBeFocused();
+  await expect(dialog).not.toBeVisible();
+  await expect(page.locator('.site-loader')).toHaveCount(0);
+});

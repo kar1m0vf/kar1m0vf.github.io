@@ -1,10 +1,9 @@
-import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useReducedMotion } from 'motion/react';
 import { useSound } from '../audio/SoundProvider';
 import { projectStories } from '../data/projectStories';
-import { selectedWork, workPath } from '../data/work';
-import type { DemoId } from '../data/work';
+import { selectedWork, workPath, type DemoId, type Work } from '../data/work';
 import { isControlOverlayOpen, isSceneTransitionActive, setControlOverlayOpen } from '../utils/controlOverlay';
 import { rememberPosition } from '../utils/portfolioHistory';
 import { focusWithoutScrolling } from '../utils/sceneNavigation';
@@ -13,10 +12,15 @@ import { ProjectProcess } from './ProjectProcess';
 import { OverlayScrollArea } from './OverlayScrollArea';
 import './ProjectBuildDetails.css';
 
-export function ProjectBuildDetails({ project }: { project: { id: DemoId; title: string; index: string; stack: readonly string[] } }) {
+export function ProjectBuildDetails({ project, onCaseStudy }: {
+  project: { id: DemoId; title: string; index: string; stack: readonly string[] };
+  onCaseStudy?: (work: Work, opener: HTMLButtonElement | null) => void;
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeTimerRef = useRef<number | undefined>(undefined);
+  const waitingForBack = useRef(false);
+  const caseAfterClose = useRef(false);
   const outsidePointerRef = useRef(false);
   const [isOpen, setIsOpen] = useState(false);
   const reducedMotion = useReducedMotion();
@@ -68,8 +72,9 @@ export function ProjectBuildDetails({ project }: { project: { id: DemoId; title:
 
   const closeDetails = () => {
     const dialog = dialogRef.current;
-    if (!dialog?.open || dialog.dataset.state === 'closing') return;
+    if (!dialog?.open || dialog.dataset.state === 'closing' || waitingForBack.current) return;
     if (history.state?.portfolioDetails === project.id) {
+      waitingForBack.current = true;
       history.back();
       return;
     }
@@ -91,8 +96,10 @@ export function ProjectBuildDetails({ project }: { project: { id: DemoId; title:
 
   // Back closes this overlay without navigating away from the underlying demo.
   const restoreDetails = useEffectEvent((event?: PopStateEvent) => {
+    waitingForBack.current = false;
     if (history.state?.portfolioDetails === project.id) {
       event?.stopImmediatePropagation();
+      caseAfterClose.current = false;
       openDetails(true);
     } else if (dialogRef.current?.dataset.state === 'open' && dialogRef.current.open) {
       event?.stopImmediatePropagation();
@@ -115,8 +122,22 @@ export function ProjectBuildDetails({ project }: { project: { id: DemoId; title:
     window.clearTimeout(closeTimerRef.current);
     setControlOverlayOpen(false);
     setIsOpen(false);
-    if (triggerRef.current?.isConnected) focusWithoutScrolling(triggerRef.current);
+    const opener = triggerRef.current;
+    if (caseAfterClose.current) {
+      caseAfterClose.current = false;
+      if (onCaseStudy) onCaseStudy(caseStudy, opener);
+      else location.assign(workPath(caseStudy));
+    } else if (opener?.isConnected) focusWithoutScrolling(opener);
   };
+
+  function followCaseStudy(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (dialogRef.current?.dataset.state !== 'open' || waitingForBack.current) return;
+    // Replace the temporary dialog entry with the article after the usual exit.
+    caseAfterClose.current = true;
+    closeDetails();
+  }
 
   const trapFocus = (event: KeyboardEvent<HTMLDialogElement>) => {
     if (event.key !== 'Tab') return;
@@ -194,7 +215,7 @@ export function ProjectBuildDetails({ project }: { project: { id: DemoId; title:
               </div>
             </OverlayScrollArea>
             <footer className="project-build__footer">
-              <a href={workPath(caseStudy)}>Case study ↗</a>
+              <a href={workPath(caseStudy)} onClick={followCaseStudy}>Case study ↗</a>
               <button onClick={closeDetails} type="button">Back to project<ArrowIcon /></button>
             </footer>
           </div>

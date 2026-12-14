@@ -25,7 +25,7 @@ function readBuilderPreference() {
 }
 
 export default function App() {
-  const { project, hasHome, headingRef, handleLink } = usePortfolioRoute();
+  const { project, hasHome, headingRef, handleLink, openCaseStudy } = usePortfolioRoute();
   const [isLoading, setIsLoading] = useState(!project);
   const [heroReady, setHeroReady] = useState(false);
   const [middleReady, setMiddleReady] = useState(false);
@@ -60,11 +60,11 @@ export default function App() {
       <MiddleThread onReady={handleMiddleReady}>
         <WorkIndex />
         <Journey />
-        <WorkSequence builderMode={builderMode} />
+        <WorkSequence builderMode={builderMode} onCaseStudy={openCaseStudy} />
       </MiddleThread>
       <Contact onReady={handleClosingReady} />
     </main>
-  ), [builderMode, handleHeroReady, handleMiddleReady, handleClosingReady]);
+  ), [builderMode, handleHeroReady, handleMiddleReady, handleClosingReady, openCaseStudy]);
 
   return (
     <>

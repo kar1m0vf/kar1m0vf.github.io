@@ -1,5 +1,5 @@
 import { projectWorlds } from '../data/projects';
-import { selectedWork, repositoryUrl, type DemoId } from '../data/work';
+import { selectedWork, repositoryUrl, type DemoId, type Work } from '../data/work';
 import { ArrowDownIcon, ArrowIcon } from './Icons';
 import { BuilderLayerPanel } from './BuilderMode';
 import { ProjectBuildDetails } from './ProjectBuildDetails';
@@ -20,7 +20,10 @@ const prompts: Record<DemoId, string> = {
 
 const number = (value: number) => String(value).padStart(2, '0');
 
-export function WorkSequence({ builderMode }: { builderMode: boolean }) {
+export function WorkSequence({ builderMode, onCaseStudy }: {
+  builderMode: boolean;
+  onCaseStudy: (work: Work, opener: HTMLButtonElement | null) => void;
+}) {
   const handoff = useTrackerHandoff();
   const demos = {
     raceflow: <RaceDemo />,
@@ -63,7 +66,7 @@ export function WorkSequence({ builderMode }: { builderMode: boolean }) {
                 </div>
               </div>
               <div className="lab__foot">
-                <ProjectBuildDetails project={project} />
+                <ProjectBuildDetails project={project} onCaseStudy={onCaseStudy} />
                 <a href={repositoryUrl(work)} target="_blank" rel="noreferrer">GitHub <ArrowIcon /></a>
                 {work.demo && <a href={work.demo} target="_blank" rel="noreferrer">
                   {id === 'trendyol' ? 'Open live bot' : id === 'nar' ? 'View live demo' : 'Full demo'} <ArrowIcon />
