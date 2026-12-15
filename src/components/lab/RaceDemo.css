@@ -33,9 +33,9 @@
 .race-demo__routes label:hover span { background: #ffffff17; }
 .race-demo__routes input:checked + span { background: #eee; color: #080808; }
 .race-demo__routes input:focus-visible + span { outline: 2px solid #fff; outline-offset: 4px; }
+.race-demo__view { margin: clamp(.75rem, 3cqi, 1.15rem) auto; }
 .race-demo__diagram {
   width: 100%;
-  margin: clamp(.75rem, 3cqi, 1.15rem) auto;
   font-size: 22px;
   letter-spacing: -.025em;
   background: linear-gradient(114deg, #10101060, #3838385c 45%, #12121260);
@@ -79,6 +79,54 @@
   color: #c1c1c1;
   font-size: .81rem;
   text-wrap: balance;
+}
+/* The portal is the real map and marker. Only the untransformed wrapper
+   participates in layout. Keyboard focus, context loss and a direct visit
+   to the demo always give the full, usable instrument immediately. */
+.race-demo__lens, .race-demo__spark { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  #raceflow[data-landing]:not(:has(:focus-visible:not([data-scene-focus]))) {
+    overflow: clip visible;
+    .lab__stage {
+      background: linear-gradient(125deg, rgb(255 255 255 / calc(.02 * var(--landing-labels))),
+        rgb(8 8 8 / calc(.34 * var(--landing-labels))) 40%, rgb(8 8 8 / calc(.2 * var(--landing-labels))));
+    }
+    :is(.lab__head, .lab__info, .exhibit-brackets, .race-demo__routes, .race-demo__label) {
+      opacity: var(--landing-labels);
+    }
+    :is(.race-demo__reading, .lab__foot, .lab__intro > p) { opacity: var(--landing-readout); }
+    .race-demo__diagram {
+      position: relative;
+      overflow: visible;
+      pointer-events: none;
+      transform-origin: 61.785714% 66.517857%; /* 346/560, 149/224 */
+      transform: var(--landing-projection);
+      background: linear-gradient(114deg, rgb(16 16 16 / calc(.376 * var(--landing-labels))),
+        rgb(56 56 56 / calc(.36 * var(--landing-labels))) 45%, rgb(18 18 18 / calc(.376 * var(--landing-labels))));
+    }
+    .race-demo__lens {
+      display: inline;
+      opacity: var(--landing-rim);
+      transform: var(--landing-lens);
+    }
+    .race-demo__exit {
+      transform: rotate(45deg) scale(calc(.25 + .75 * var(--landing-bloom)));
+      rx: calc((1 - var(--landing-square)) * 8.485px);
+      stroke-opacity: var(--landing-square);
+    }
+    .race-demo__map {
+      opacity: var(--landing-map);
+      mask-image: radial-gradient(circle at 61.785714% 66.517857%, black calc(10% + 92% * var(--landing-edge)),
+        transparent calc(58% + 92% * var(--landing-edge)));
+    }
+    .race-demo__rail { stroke-dasharray: var(--landing-trace) 1.1; stroke-linecap: butt; }
+    .race-demo__spark {
+      display: inline;
+      stroke-dasharray: .06 1.1;
+      stroke-dashoffset: calc(.06 - 1.07 * var(--landing-trace));
+    }
+    .race-demo__station, .race-demo__passengers { opacity: var(--landing-station); }
+  }
 }
 @container (max-width: 490px) {
   .race-demo__diagram { font-size: 24px; }

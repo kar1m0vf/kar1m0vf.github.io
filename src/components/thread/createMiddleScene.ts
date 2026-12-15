@@ -9,6 +9,7 @@ import { createThreadLight } from './threadLight';
 import { createThreadComposer, createThreadRenderer } from './threadRenderer';
 import { createGlassPassage } from './GlassPassage';
 import { advancePassage, passageTrajectory } from './passageTrajectory';
+import { raceLanding } from './raceLanding';
 import { TunnelCurve } from './TunnelCurve';
 import { SceneLayout } from './SceneLayout';
 import { projectSurfaceTop } from './projectSurface';
@@ -121,10 +122,13 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
   const passageElement = root.querySelector<HTMLElement>('#connections');
   const stageElement = host.closest<HTMLElement>('.continuity-layer') ?? host;
   const firstLab = root.querySelector<HTMLElement>('#raceflow');
+  const mapSlot = '#raceflow .race-demo__view';
+  let mapBounds: ReturnType<SceneLayout['bounds']>;
+  let labTop = 0;
   const gallery = root.querySelector<HTMLElement>('[data-selection]');
   const modelSlots = selectedWork.map(work => '#' + work.scene + ' .lab__object');
   const layout = new SceneLayout(root, ['#work', '#connections', '#blaster', '#journey', '#raceflow',
-    '.work-index__stage', ...modelSlots]);
+    '.work-index__stage', mapSlot, ...modelSlots]);
   const properties = new Map<string, string>();
   const setProperty = (element: HTMLElement, name: string, value: string) => {
     if (properties.get(name) === value) return;
@@ -209,6 +213,8 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     portalScale = compact ? Math.min(.8, width / height * .35) : phone ? Math.min(.5, width / height * 1.08) : Math.min(1.1, width / height * .615);
     tunnelFade = ease(1 - passage.top / height);
     labVisible = start.top < height;
+    labTop = start.top;
+    mapBounds = passageInView ? bounds(mapSlot) : undefined;
     const firstObject = bounds(modelSlots[0]!);
     if (firstObject) {
       demoWidth = Math.min(width, Math.max(240, Math.ceil(firstObject.width * 1.65)));
@@ -262,11 +268,23 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
       : galleryVisible && galleryWidth > 0 && galleryWidth < width ? 'gallery' : 'full';
     const renderPhase = passageInView ? trip.phase : showTunnel ? 'connections' : phase;
     if (canvas.dataset.phase !== renderPhase) canvas.dataset.phase = renderPhase;
+    const landing = mapBounds && raceLanding(passageProgress, trip, portalScale, width, height, mapBounds, labTop);
     if (firstLab) {
-      setProperty(firstLab, '--demo-reveal', (passageEnabled ? trip.reveal : 1).toFixed(4));
-      setProperty(firstLab, '--demo-events', passageEnabled && trip.reveal < .1 ? 'none' : 'auto');
+      firstLab.toggleAttribute('data-landing', Boolean(landing));
+      if (landing) {
+        for (const [name, value] of Object.entries(landing)) {
+          setProperty(firstLab, '--landing-' + name, typeof value === 'string' ? value : value.toFixed(4));
+        }
+      }
+      setProperty(firstLab, '--demo-reveal', (landing?.gain ?? (passageEnabled ? trip.reveal : 1)).toFixed(4));
+      const interactive = landing ? landing.labels > .55 : !passageEnabled || trip.reveal >= .1;
+      setProperty(firstLab, '--demo-events', interactive ? 'auto' : 'none');
     }
-    setProperty(stageElement, '--passage-light', (passageInView ? trip.light : 0).toFixed(4));
+    // Once the live origin takes over, carry its light with it. Leaving
+    // the central beacon on produces two separate dots on the way out.
+    focalPoint.visible = !landing || landing.gain < 1;
+    const wash = trip.light * (1 - .7 * (landing?.gain ?? 0));
+    setProperty(stageElement, '--passage-light', (passageInView ? wash : 0).toFixed(4));
     const landscape = showLabs ? (passageInView ? trip.reveal : 1)
       : showTunnel ? Math.max(tunnelFade * .52, passageInView ? trip.reveal : 0) : 0;
     setProperty(stageElement, '--land-visibility', landscape.toFixed(3));
@@ -339,7 +357,7 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
       const approach = ease((9.3 - z) / (9.3 + 60 * portalScale));
       focalPoint.scale.setScalar(mix(2.8, 4.2, approach));
       halo.scale.setScalar(mix(4.5, 8, approach));
-      haloMaterial.opacity = mix(.3, .55, approach);
+      haloMaterial.opacity = mix(.3, .55, approach) * (1 - (landing?.gain ?? 0));
       passage.update(options.reduced ? 0 : elapsed, approach);
     }
     const opacity = empty ? 0 : passageInView ? trip.visibility : 1;
@@ -397,6 +415,10 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     passageElement?.style.removeProperty('--skip-visibility');
     passageElement?.style.removeProperty('--passage-copy');
     passageElement?.style.removeProperty('--passage-skip');
+    firstLab?.removeAttribute('data-landing');
+    for (const name of properties.keys()) {
+      if (name.startsWith('--landing-')) firstLab?.style.removeProperty(name);
+    }
     firstLab?.style.removeProperty('--demo-reveal');
     firstLab?.style.removeProperty('--demo-events');
   };
@@ -412,7 +434,7 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
   resizeObserver.observe(host);
   const layoutObserver = new ResizeObserver(invalidateLayout);
   layoutObserver.observe(root);
-  root.querySelectorAll('#work, .lab, #connections, #journey, .work-index__stage, .lab__object').forEach((element) => layoutObserver.observe(element));
+  root.querySelectorAll('#work, .lab, #connections, #journey, .work-index__stage, .lab__object, .race-demo__view').forEach((element) => layoutObserver.observe(element));
   const observer = new IntersectionObserver(entries => {
     visible = entries.at(-1)?.isIntersecting ?? false;
     lastTime = 0;

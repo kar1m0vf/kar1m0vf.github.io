@@ -183,3 +183,45 @@ test('the last project frame scrolls with its slot before the next draw, but the
     expect(delta.canvas, section).toBeCloseTo(tunnel ? 0 : delta.slot, 1);
   }
 });
+
+test('the tunnel light lands on the live RaceFlow origin in both directions', async ({ page }) => {
+  await page.goto('/#connections');
+  await expect(page.locator('.site-loader')).toHaveCount(0, { timeout: 20_000 });
+  const demo = page.locator('#raceflow');
+  const jump = (p: number) => page.evaluate(progress => {
+    const section = document.getElementById('connections')!;
+    const start = scrollY + section.getBoundingClientRect().top;
+    scrollTo({ top: start + progress * (section.offsetHeight - innerHeight), behavior: 'instant' });
+    dispatchEvent(new Event('portfolio:scene-jump'));
+  }, p);
+  const position = () => demo.evaluate(el => {
+    const exit = el.querySelector('.race-demo__exit')!.getBoundingClientRect();
+    const view = el.querySelector('.race-demo__view')!.getBoundingClientRect();
+    const x = exit.left + exit.width / 2;
+    const y = exit.top + exit.height / 2;
+    return {
+      centered: Math.hypot(x - innerWidth / 2, y - innerHeight / 2) < 1,
+      landed: Math.hypot(x - (view.left + view.width * 346 / 560), y - (view.top + view.height * 149 / 224)) < 1,
+      overflow: document.documentElement.scrollWidth > innerWidth,
+    };
+  });
+  await jump(.65);
+  await expect.poll(position).toEqual({ centered: true, landed: false, overflow: false });
+  await jump(.77);
+  await expect(demo.locator('.race-demo__lens')).toBeVisible();
+  await expect.poll(position).toEqual({ centered: false, landed: false, overflow: false });
+  await jump(.88);
+  await expect.poll(position).toEqual({ centered: false, landed: true, overflow: false });
+  await jump(1.01);
+  await expect(demo).not.toHaveAttribute('data-landing');
+  const signs = demo.getByRole('radio', { name: 'Fixed signs' });
+  await signs.check();
+  await expect(demo).toContainText('2.45');
+  await jump(.65);
+  await expect.poll(position).toEqual({ centered: true, landed: false, overflow: false });
+  await jump(1.01);
+  await expect(demo).not.toHaveAttribute('data-landing');
+  await expect(signs).toBeChecked();
+  await expect(demo.locator('.race-demo__lens')).toBeHidden();
+  await expect(demo).toHaveCSS('pointer-events', 'auto');
+});

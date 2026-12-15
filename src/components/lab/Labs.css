@@ -21,7 +21,7 @@
   opacity: var(--demo-reveal,1);
   pointer-events: var(--demo-events,auto);
 }
-.continuous-story #raceflow:focus-within { opacity: 1; pointer-events: auto; }
+.continuous-story[data-renderer=ready] #raceflow:has(:focus-visible:not([data-scene-focus])) { opacity: 1; pointer-events: auto; }
 .lab__shell {
   display: grid;
   grid-template-rows: auto 1fr auto;
@@ -202,6 +202,9 @@
       animation: exhibit-depth linear both;
       animation-timeline: view(block);
     }
+    /* The first instrument has its own entrance from the tunnel. Applying
+       perspective here as well would shift its measured landing point. */
+    .continuous-story:not([data-renderer=fallback]) #raceflow .lab__stage { animation: none; }
     @keyframes exhibit-depth {
       0% { transform: perspective(1050px) translate3d(0, 1.3rem, -115px) rotateX(8deg) rotateY(-5deg); }
       32%, 68% { transform: none; }
