@@ -41,8 +41,11 @@ export function MiddleThread({ children, onReady }: { children: ReactNode; onRea
       <div aria-hidden="true" className="continuity-layer">
         <div className="continuity-stage">
           <div className="lab-horizon" />
+        </div>
+        <div className="continuity-track">
           <div className="continuity-canvas" ref={host} />
         </div>
+        <div className="continuity-wash" />
       </div>
       {children}
     </div>

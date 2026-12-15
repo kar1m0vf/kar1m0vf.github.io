@@ -13,8 +13,8 @@ const clamp = (n: number) => Math.max(0, Math.min(1, n));
 const smooth = (n: number) => { const t = clamp(n); return t * t * (3 - 2 * t); };
 
 /** The camera passes through successive plates, approaching the light.
- * Geometry/camera reset while the mesh is hidden; a light wash bridges that
- * interval into the first demonstration. Reversing scroll retraces the same trip.
+ * Crossfade to the demo HTML before resetting the hidden mesh/camera.
+ * Reversing scroll retraces the same trip.
  */
 export function passageTrajectory(progress: number, scale: number): PassageFrame {
   const p = clamp(progress);
@@ -27,15 +27,16 @@ export function passageTrajectory(progress: number, scale: number): PassageFrame
     visibility: field ? smooth((p - 0.78) / 0.22) : 1 - smooth((p - 0.68) / 0.08),
     copy: 1 - smooth(p / 0.15),
     light: smooth((p - .58) / .2) * (1 - smooth((p - .78) / .22)),
-    reveal: smooth((p - .79) / .21),
+    reveal: smooth((p - .68) / .16),
     field,
     phase: field ? 'signal' : p >= 0.68 ? 'clearing' : p >= 0.3 ? 'through' : p > 0.04 ? 'enter' : 'connections',
   };
 }
 
-/** Wheel input can advance by a large fraction of the exit in one event.
- * Camera, light and HTML share this clock, including when scrolling backwards. */
+/** Ease wheel steps only inside the flight. Bound lag on fast flings and
+ * converge to the native sticky boundaries without a trailing animation. */
 export function advancePassage(current: number, target: number, seconds: number) {
-  const next = current + (target - current) * (1 - Math.exp(-Math.max(0, seconds) * 9));
-  return Math.abs(next - target) < .0001 ? target : next;
+  const limit = Math.min(.04, target * .5, (1 - target) * .5);
+  const lag = (current - target) * Math.exp(-Math.max(0, seconds) * 9);
+  return Math.abs(lag) < .0001 ? target : target + Math.max(-limit, Math.min(limit, lag));
 }

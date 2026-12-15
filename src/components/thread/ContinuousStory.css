@@ -1,13 +1,28 @@
 /* One continuous world. Its content is composed in open space, with contrast local to text. */
 .continuous-story { position: relative; isolation: isolate; background: #050709; --scene-shadow: 0 2px 5px #020408,0 0 22px #020408cc; }
-.continuity-layer { position: absolute; z-index: 0; inset: 0; pointer-events: none; overflow: clip; }
-.continuity-stage { position: sticky; top: 0; height: 100svh; height: 100dvh; overflow: hidden; background: radial-gradient(ellipse at 78% 50%,#10377528,transparent 65%); }
-.continuity-stage::after { content: ''; position: absolute; inset: -20%; pointer-events: none; background: radial-gradient(ellipse at center,#c9c9c970 0%,#8b8b8b4d 12%,#5151512e 32%,transparent 66%); opacity: var(--passage-light,0); transform: scale(calc(.65 + var(--passage-light,0) * .6)); }
-.continuity-canvas,.continuity-canvas canvas,.continuity-fallback { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.continuity-layer { display: grid; grid-template: 100% / 100%; position: absolute; z-index: 0; inset: 0; pointer-events: none; overflow: clip; }
+/* Mirror #connections' bounds. The browser carries the last rendered frame
+   with the copy and pins it only for the same interval as the copy. */
+.continuity-track {
+  position: absolute; inset-inline: 0;
+  top: var(--passage-start,0px); height: var(--passage-span,100%);
+}
+.continuity-stage, .continuity-canvas, .continuity-wash {
+  grid-area: 1 / 1; position: sticky; top: 0; align-self: start;
+  width: 100%; height: 100svh; height: 100dvh; overflow: hidden;
+}
+/* Gallery and demo offsets are measured from the start of the story. */
+.continuity-canvas[data-page] {
+  position: absolute; left: 0;
+  transform: translate3d(0,calc(var(--surface-top) - var(--passage-start,0px)),0);
+}
+.continuity-stage { background: radial-gradient(ellipse at 78% 50%,#10377528,transparent 65%); }
+.continuity-wash::after { content: ''; position: absolute; inset: -20%; pointer-events: none; background: radial-gradient(ellipse at center,#c9c9c970 0%,#8b8b8b4d 12%,#5151512e 32%,transparent 66%); opacity: var(--passage-light,0); transform: scale(calc(.65 + var(--passage-light,0) * .6)); }
+.continuity-canvas canvas,.continuity-fallback { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .continuity-fallback { opacity: .65; }
 .continuous-story[data-renderer='ready'] .continuity-fallback { visibility: hidden; }
 .continuous-story[data-renderer='fallback'] .continuity-canvas { visibility: hidden; }
-.continuous-story[data-renderer='fallback'] .continuity-stage::after { display: none; }
+.continuous-story[data-renderer='fallback'] .continuity-wash::after { display: none; }
 .continuous-story > :not(.continuity-layer) { position: relative; z-index: 1; }
 .continuous-story .project,.continuous-story .life-story { background: transparent; }
 .continuous-story .project { --accent: #87c5ff; border: 0; overflow: clip; }
@@ -122,7 +137,8 @@
   .thread-passage .thread-passage__skip { bottom: 1rem; left: max(calc(var(--gutter) + 3.25rem), calc(env(safe-area-inset-left) + 4.25rem)); min-height: 44px; }
 }
 @media (prefers-reduced-motion:reduce) {
-  .continuity-stage::after { display: none; }
+  .continuity-wash::after { display: none; }
+  .continuity-canvas:not([data-page]) { position: relative; }
   .thread-passage { height: auto; margin-bottom: 0; }
   .thread-passage .thread-passage__sticky { position: relative; min-height: 42rem; height: auto; padding-block: 6rem 10rem; }
   .thread-passage__copy { transform: none; opacity: 1; }

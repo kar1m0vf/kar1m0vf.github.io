@@ -11,6 +11,7 @@ import { createGlassPassage } from './GlassPassage';
 import { advancePassage, passageTrajectory } from './passageTrajectory';
 import { TunnelCurve } from './TunnelCurve';
 import { SceneLayout } from './SceneLayout';
+import { projectSurfaceTop } from './projectSurface';
 import { SceneBufferResize } from './SceneBufferResize';
 import { selectedWork } from '../../data/work';
 
@@ -118,12 +119,12 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
   let passageInView = false;
   let phase = 'arrival';
   const passageElement = root.querySelector<HTMLElement>('#connections');
-  const stageElement = host.parentElement ?? host;
+  const stageElement = host.closest<HTMLElement>('.continuity-layer') ?? host;
   const firstLab = root.querySelector<HTMLElement>('#raceflow');
   const gallery = root.querySelector<HTMLElement>('[data-selection]');
   const modelSlots = selectedWork.map(work => '#' + work.scene + ' .lab__object');
   const layout = new SceneLayout(root, ['#work', '#connections', '#blaster', '#journey', '#raceflow',
-    '.work-index__stage', '.thread-passage__sticky', ...modelSlots]);
+    '.work-index__stage', ...modelSlots]);
   const properties = new Map<string, string>();
   const setProperty = (element: HTMLElement, name: string, value: string) => {
     if (properties.get(name) === value) return;
@@ -151,6 +152,10 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
   let projectionDirty = true;
   let cropWidth = 0;
   let cropLeft = 0;
+  let cropTop = 0;
+  let galleryTop = 0;
+  let demosTop = 0;
+  let viewportTop = 0;
 
   // Pin the shared scene to the page. Each sculpture has a natural place in
   // its own chapter, even while two chapters are visible at the same time.
@@ -166,6 +171,9 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     const frame = bounds('.work-index__stage');
     if (!work || !pageEnd || !passage || !start || !frame) return;
     const originY = Math.min(Math.max(0, work.top), pageEnd.top + pageEnd.height - height);
+    // The sticky camera and the scrolling surface share this measured origin.
+    // #work is the first child in flow, at the top of .continuity-layer.
+    viewportTop = originY - work.top;
     const world = viewHeight / height;
     const anchor = (box: typeof frame, target: typeof showcase, span: number) => {
       if (!box) return;
@@ -181,20 +189,23 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     // object is still below it. Include the halo when testing the frame.
     const margin = frame.width * .25;
     galleryInView = frame.top < height + margin && frame.top + frame.height > -margin;
+    galleryTop = frame.top - work.top + (frame.height - height) / 2;
     galleryWidth = Math.min(width, Math.ceil(frame.width * 1.68));
     galleryLeft = Math.round(Math.max(0, Math.min(width - galleryWidth, frame.left + (frame.width - galleryWidth) * .5)));
 
+    // Only layout changes move the track. During scroll its sticky child
+    // follows the section natively, even if WebGL misses an animation frame.
+    setProperty(stageElement, '--passage-start', (passage.top - work.top) + 'px');
+    setProperty(stageElement, '--passage-span', passage.height + 'px');
     const travel = Math.max(0, passage.height - height);
     passageTarget = clamp(-passage.top / Math.max(1, travel));
     passageEnabled = !options.reduced && travel > 1;
-    passageInView = passage.top <= 0 && passage.top + travel > 0;
-    if (firstMeasure || options.reduced || passage.top >= height || passage.top + passage.height <= 0) {
-      passageProgress = passageTarget;
-    }
+    passageInView = passageEnabled && passage.top <= 0 && passage.top + travel > 0;
+    if (firstMeasure || !passageInView) passageProgress = passageTarget;
     const compact = height < 650 && width > height;
     const phone = width < 960;
     portalX = compact ? .74 : phone ? .54 : .72;
-    portalY = (compact ? .5 : phone ? .65 : .52) + (bounds('.thread-passage__sticky')?.top ?? 0) / height;
+    portalY = compact ? .5 : phone ? .65 : .52;
     portalScale = compact ? Math.min(.8, width / height * .35) : phone ? Math.min(.5, width / height * 1.08) : Math.min(1.1, width / height * .615);
     tunnelFade = ease(1 - passage.top / height);
     labVisible = start.top < height;
@@ -205,18 +216,23 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     }
     phase = galleryVisible ? 'gallery' : 'about';
     modelsInView = false;
+    let first = Infinity, last = -Infinity;
     modelSlots.forEach((selector, i) => {
       const slot = bounds(selector);
       const model = mounts[i]!;
       model.scale = 0;
       if (!slot || slot.top > height + slot.width * .3 || slot.top + slot.height < -slot.width * .3) return;
       modelsInView = true;
+      const top = slot.top - work.top;
+      first = Math.min(first, top - slot.width * .3);
+      last = Math.max(last, top + slot.height + slot.width * .3);
       anchor(slot, model, phone ? 4.55 : 4.14);
       // Align the face to the viewer, then rotate as the object sails past.
       const offset = (slot.top + slot.height / 2) / height - (phone ? .23 : .34);
       model.rotation = -Math.atan2(model.x, 9.3) - (options.reduced ? 0 : offset * 1.95);
       if (slot.top < height && slot.top + slot.height > 0) phase = selectedWork[i]!.scene;
     });
+    if (modelsInView) demosTop = projectSurfaceTop(first, last, viewportTop, height);
     const drift = options.reduced ? 0 : clamp((height - start.top) / (pageEnd.top - start.top + height));
     setProperty(stageElement, '--land-shift', (drift * -14).toFixed(2) + '%');
     playing = Boolean(root.querySelector('.mini-blaster[data-phase="running"]'));
@@ -232,24 +248,28 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     if (!options.reduced && !playing) elapsed += dt;
     const damp = options.reduced || playing ? 1 : 1 - Math.exp(-dt * 10);
     pointerSoft.lerp(pointer, damp * .45);
-    passageProgress = options.reduced ? passageTarget : advancePassage(passageProgress, passageTarget, dt);
+    if (passageInView) passageProgress = advancePassage(passageProgress, passageTarget, dt);
     const trip = passageTrajectory(passageProgress, portalScale);
-    const traversing = passageEnabled && (passageInView || (passageProgress > 0 && passageProgress < 1));
-    const entering = traversing && !trip.field;
-    const showTunnel = entering || (!traversing && tunnelFade >= .0005 && !labVisible && !galleryVisible);
-    const showLabs = labVisible && !entering;
+    const entering = passageInView && !trip.field;
+    // #raceflow may already intersect before the intro pins (svh < dvh
+    // with mobile browser chrome collapsed). Its hidden markup must not
+    // steal the one shared renderer until the camera hands it over.
+    const showTunnel = !galleryVisible && tunnelFade > 0 && (passageEnabled ? !trip.field : !labVisible);
+    const showLabs = labVisible && !showTunnel;
     // The six objects share a vertical strip. Keep the same pixel density and
     // projection while skipping bloom and compositing over the rest of the page.
     const nextCrop = showLabs && demoWidth > 0 && demoWidth < width ? 'labs'
       : galleryVisible && galleryWidth > 0 && galleryWidth < width ? 'gallery' : 'full';
-    const renderPhase = traversing ? trip.phase : showTunnel ? 'connections' : phase;
+    const renderPhase = passageInView ? trip.phase : showTunnel ? 'connections' : phase;
     if (canvas.dataset.phase !== renderPhase) canvas.dataset.phase = renderPhase;
     if (firstLab) {
       setProperty(firstLab, '--demo-reveal', (passageEnabled ? trip.reveal : 1).toFixed(4));
       setProperty(firstLab, '--demo-events', passageEnabled && trip.reveal < .1 ? 'none' : 'auto');
     }
-    setProperty(stageElement, '--passage-light', (traversing ? trip.light : 0).toFixed(4));
-    setProperty(stageElement, '--land-visibility', (showLabs ? (traversing ? trip.reveal : 1) : showTunnel ? tunnelFade * .52 : 0).toFixed(3));
+    setProperty(stageElement, '--passage-light', (passageInView ? trip.light : 0).toFixed(4));
+    const landscape = showLabs ? (passageInView ? trip.reveal : 1)
+      : showTunnel ? Math.max(tunnelFade * .52, passageInView ? trip.reveal : 0) : 0;
+    setProperty(stageElement, '--land-visibility', landscape.toFixed(3));
     if (passageElement) {
       setProperty(passageElement, '--passage-copy', (passageEnabled ? trip.copy : 1).toFixed(4));
       setProperty(passageElement, '--skip-visibility', passageEnabled && passageProgress > .71 ? 'hidden' : 'visible');
@@ -257,7 +277,7 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     }
     const drawGallery = galleryVisible && galleryInView;
     const drawDemos = showLabs && modelsInView;
-    const empty = (!drawGallery && !showTunnel && !drawDemos) || (traversing && trip.visibility === 0);
+    const empty = (!drawGallery && !showTunnel && !drawDemos) || (passageInView && trip.visibility === 0);
     const z = entering ? trip.camera : 9.3;
     if (canvas.dataset.cameraZ !== z.toFixed(2)) canvas.dataset.cameraZ = z.toFixed(2);
     // One real frame is required during loading to compile shaders and warm
@@ -271,7 +291,21 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     }
     const drawWidth = nextCrop === 'gallery' ? galleryWidth : nextCrop === 'labs' ? demoWidth : width;
     const left = nextCrop === 'gallery' ? galleryLeft : nextCrop === 'labs' ? demoLeft : 0;
-    if (crop !== nextCrop || projectionDirty || cropWidth !== drawWidth || cropLeft !== left) {
+    // The last composited frame is owned by the page, not the sticky camera.
+    // Offset the camera crop by the same amount as the surface, preserving
+    // the original perspective, lighting and rotation (including two demos).
+    const scrolling = !showTunnel && (drawGallery || drawDemos);
+    const top = drawGallery ? galleryTop : demosTop;
+    const viewY = scrolling ? top - viewportTop : 0;
+    if (scrolling) setProperty(host, '--surface-top', top + 'px');
+    host.toggleAttribute('data-page', scrolling);
+    const cropChanged = crop !== nextCrop || projectionDirty || cropWidth !== drawWidth || cropLeft !== left;
+    if (cropChanged || viewY !== cropTop) {
+      cropTop = viewY;
+      camera.setViewOffset(width, height, left, viewY, drawWidth, height);
+    }
+    // Scrolling changes the projection, never the size or resize timer.
+    if (cropChanged) {
       crop = nextCrop;
       projectionDirty = false;
       cropWidth = drawWidth;
@@ -279,7 +313,6 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
       canvas.style.width = (100 * drawWidth / width) + '%';
       canvas.style.left = (100 * left / width) + '%';
       canvas.style.maskImage = crop === 'full' ? 'none' : 'linear-gradient(90deg, transparent, black 12% 88%, transparent)';
-      camera.setViewOffset(width, height, left, 0, drawWidth, height);
       bufferResize.request(drawWidth, height);
     }
     camera.position.set(0, 0, z);
@@ -309,7 +342,7 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
       haloMaterial.opacity = mix(.3, .55, approach);
       passage.update(options.reduced ? 0 : elapsed, approach);
     }
-    const opacity = empty ? 0 : traversing ? trip.visibility : showTunnel ? tunnelFade : 1;
+    const opacity = empty ? 0 : passageInView ? trip.visibility : 1;
     setProperty(canvas, 'opacity', opacity.toFixed(3));
     try {
       bufferResize.flush((nextWidth, nextHeight) => {
@@ -321,7 +354,7 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     catch { fail(); return; }
     reportSceneFrame(host);
     if (firstRender) { firstRender = false; options.onReady(); }
-    if (!frameId && visible && (showTunnel || collection.root.visible || traversing) && !options.reduced && !playing && document.documentElement.dataset.siteLoading !== 'true') frameId = requestAnimationFrame(render);
+    if (!frameId && visible && (showTunnel || collection.root.visible || passageInView) && !options.reduced && !playing && document.documentElement.dataset.siteLoading !== 'true') frameId = requestAnimationFrame(render);
   };
   const schedule = () => {
     if (!frameId && !disposed && !unavailable && compiled && (visible || firstRender) && !document.hidden && !isSceneRenderingSuspended()) frameId = requestAnimationFrame(render);
@@ -353,7 +386,27 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     lastTime = 0;
     if (document.hidden || isSceneRenderingSuspended()) { cancelAnimationFrame(frameId); frameId = 0; } else requestMeasure();
   };
-  const fail = () => { unavailable = true; cancelAnimationFrame(frameId); frameId = 0; options.onUnavailable(); };
+  const resetPresentation = () => {
+    host.removeAttribute('data-page');
+    host.style.removeProperty('--surface-top');
+    stageElement.style.removeProperty('--passage-start');
+    stageElement.style.removeProperty('--passage-span');
+    stageElement.style.removeProperty('--land-shift');
+    stageElement.style.removeProperty('--land-visibility');
+    stageElement.style.removeProperty('--passage-light');
+    passageElement?.style.removeProperty('--skip-visibility');
+    passageElement?.style.removeProperty('--passage-copy');
+    passageElement?.style.removeProperty('--passage-skip');
+    firstLab?.style.removeProperty('--demo-reveal');
+    firstLab?.style.removeProperty('--demo-events');
+  };
+  const fail = () => {
+    unavailable = true;
+    cancelAnimationFrame(frameId);
+    frameId = 0;
+    resetPresentation();
+    options.onUnavailable();
+  };
   const contextLost = (event: Event) => { event.preventDefault(); fail(); };
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(host);
@@ -397,17 +450,10 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     window.removeEventListener(controlOverlayEvent, visibility);
     window.removeEventListener(sceneJumpEvent, jump);
     canvas.removeEventListener('webglcontextlost', contextLost);
-    stageElement.style.removeProperty('--land-shift');
-    stageElement.style.removeProperty('--land-visibility');
+    resetPresentation();
     collection.dispose();
     passage.dispose();
-    passageElement?.style.removeProperty('--skip-visibility');
-    passageElement?.style.removeProperty('--passage-copy');
-    passageElement?.style.removeProperty('--passage-skip');
     lightGeometry.dispose(); focalMaterial.dispose(); haloMaterial.dispose(); haloTexture.dispose();
-    stageElement.style.removeProperty('--passage-light');
-    firstLab?.style.removeProperty('--demo-reveal');
-    firstLab?.style.removeProperty('--demo-events');
     environment.dispose(); bloom.dispose(); output.dispose(); composer.dispose();
     renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
   };

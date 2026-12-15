@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('gallery retains pixel density and the tunnel resumes after its invisible handoff', async ({ page }) => {
+test('gallery retains pixel density and the demo bridges the reversible camera reset', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 810 });
   await page.goto('/#work');
   await expect(page.locator('.site[aria-busy=false]')).toBeVisible({ timeout: 20_000 });
@@ -25,7 +25,11 @@ test('gallery retains pixel density and the tunnel resumes after its invisible h
     dispatchEvent(new Event('portfolio:scene-jump'));
   }, progress);
   await jump(.77);
+  await expect(canvas).toHaveAttribute('data-phase', 'clearing');
   await expect(canvas).toHaveCSS('opacity', '0');
+  const demo = page.locator('#raceflow');
+  await expect(demo).toBeInViewport();
+  await expect.poll(() => demo.evaluate(el => Number(getComputedStyle(el).opacity))).toBeGreaterThan(.5);
   await jump(.43);
   await expect(canvas).toHaveAttribute('data-phase', 'through');
   await expect(canvas).toHaveCSS('opacity', '1');
@@ -33,6 +37,61 @@ test('gallery retains pixel density and the tunnel resumes after its invisible h
   await jump(-1);
   await expect(canvas).toHaveAttribute('data-phase', 'gallery');
   await expect.poll(survey).toEqual(gallery);
+});
+
+test('spiral follows the intro before pinning, even if the hidden lab already intersects', async ({ page }) => {
+  await page.goto('/#connections');
+  await expect(page.locator('.site-loader')).toHaveCount(0, { timeout: 20_000 });
+  const canvas = page.locator('.continuity-canvas canvas');
+  await expect(canvas).toHaveAttribute('data-phase', 'connections');
+
+  // Reproduce 200svh < 200dvh on mobile browsers with collapsed controls.
+  // The next lab intersects before the sticky intro reaches the viewport top.
+  await page.evaluate(() => {
+    const section = document.getElementById('connections')!;
+    section.style.height = '175dvh';
+    scrollTo({ top: section.getBoundingClientRect().top + scrollY - innerHeight * .15, behavior: 'instant' });
+    dispatchEvent(new Event('portfolio:scene-jump'));
+  });
+  await expect(page.locator('#raceflow')).toBeInViewport();
+  await expect(page.locator('#raceflow')).toHaveCSS('opacity', '0');
+  await expect.poll(() => canvas.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThan(30);
+  await expect(canvas).toHaveAttribute('data-phase', 'connections');
+  await expect(canvas).toHaveCSS('opacity', '1');
+
+  // One synchronous task: the last frame must track the heading through
+  // both sticky boundaries without a WebGL draw, forwards and backwards.
+  const offsets = await canvas.evaluate(el => {
+    const sticky = document.querySelector('.thread-passage__sticky')!;
+    const section = document.getElementById('connections')!.getBoundingClientRect();
+    const start = scrollY + section.top;
+    const travel = section.height - sticky.getBoundingClientRect().height;
+    return [-80, 80, travel / 2, travel + 80, travel / 2, -80].map(delta => {
+      scrollTo({ top: start + delta, behavior: 'instant' });
+      return el.getBoundingClientRect().top - sticky.getBoundingClientRect().top;
+    });
+  });
+  for (const offset of offsets) expect(Math.abs(offset)).toBeLessThan(1);
+  await expect(canvas).toHaveCSS('opacity', '1');
+});
+
+test('context loss mid-flight restores the passage text and skip link', async ({ page }) => {
+  await page.goto('/#connections');
+  await expect(page.locator('.site-loader')).toHaveCount(0, { timeout: 20_000 });
+  const canvas = page.locator('.continuity-canvas canvas');
+  await page.evaluate(() => {
+    const el = document.getElementById('connections')!;
+    scrollTo({ top: el.getBoundingClientRect().top + scrollY + (el.offsetHeight - innerHeight) * .72, behavior: 'instant' });
+    dispatchEvent(new Event('portfolio:scene-jump'));
+  });
+  await expect(canvas).toHaveAttribute('data-phase', 'clearing');
+  await expect(page.locator('.thread-passage__skip')).toHaveCSS('visibility', 'hidden');
+  await canvas.evaluate(el => el.dispatchEvent(new Event('webglcontextlost', { cancelable: true })));
+  await expect(page.locator('.continuous-story')).toHaveAttribute('data-renderer', 'fallback');
+  await expect(page.locator('.thread-passage__copy')).toHaveCSS('opacity', '1');
+  await expect(page.locator('.thread-passage__skip')).toHaveCSS('opacity', '1');
+  await expect(page.locator('.thread-passage__skip')).toBeVisible();
+  await expect(page.locator('#raceflow')).toHaveCSS('opacity', '1');
 });
 
 test('one middle canvas follows project anchors and a reversible scroll passage', async ({ page }) => {
@@ -89,4 +148,38 @@ test('middle content and the next-project link survive unavailable WebGL', async
   await expect(page.locator('.signal-world')).toHaveAttribute('data-check-status', 'complete');
   await expect(page.locator('.signal-world__outcome')).toContainText('Quiet hours are on.');
   await expect(page.locator('.signal-world__outcome')).toContainText('07:00');
+});
+
+test('the last project frame scrolls with its slot before the next draw, but the tunnel stays pinned', async ({ page }) => {
+  await page.goto('/#work');
+  await expect(page.locator('.site[aria-busy=false]')).toBeVisible({ timeout: 20_000 });
+  const canvas = page.locator('.continuity-canvas canvas');
+  await expect(canvas).toHaveCount(1);
+  const original = await canvas.elementHandle();
+
+  for (const section of ['work', 'connections', 'raceflow', 'abb', 'shadowops', 'nar', 'trendyol', 'blaster']) {
+    const tunnel = section === 'connections';
+    const phase = tunnel ? 'through' : section === 'work' ? 'gallery' : section;
+    await page.evaluate(id => {
+      const target = document.getElementById(id)!;
+      const inset = id === 'connections' ? (target.offsetHeight - innerHeight) * .43 : 2;
+      scrollTo({ top: target.getBoundingClientRect().top + scrollY + inset, behavior: 'instant' });
+      dispatchEvent(new Event('portfolio:scene-jump'));
+    }, section);
+    await expect(canvas).toHaveAttribute('data-phase', phase);
+    await expect(canvas).toHaveCSS('opacity', '1');
+
+    // Scroll and sample synchronously in the same task, before JS or WebGL
+    // gets a chance to move any geometry to compensate for the scroll.
+    const delta = await original!.evaluate((el, id) => {
+      const slot = document.querySelector(id === 'work' ? '.work-index__stage'
+        : id === 'connections' ? '#connections' : '#' + id + ' .lab__object')!;
+      const start = el.getBoundingClientRect().top;
+      const anchor = slot.getBoundingClientRect().top;
+      scrollBy({ top: 160, behavior: 'instant' });
+      return { canvas: el.getBoundingClientRect().top - start, slot: slot.getBoundingClientRect().top - anchor };
+    }, section);
+    expect(delta.slot, section).toBeCloseTo(-160, 0);
+    expect(delta.canvas, section).toBeCloseTo(tunnel ? 0 : delta.slot, 1);
+  }
 });
