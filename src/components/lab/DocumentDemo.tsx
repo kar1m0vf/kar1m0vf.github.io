@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useSound } from '../../audio/SoundProvider';
+import { glitchText } from './glitchText';
 import './Desk.css';
 
 const pages = {
@@ -17,7 +18,11 @@ const periods = [
 ] as const;
 type Period = (typeof periods)[number];
 
-function Statement({ phase, period }: { phase: Phase; period: Period }) {
+type Selection = { phase: Phase; period: Period };
+const initial: Selection = { phase: 'draft', period: periods[0] };
+
+function Statement({ previous, current }: { previous: Selection; current: Selection }) {
+  const { phase, period } = current;
   return (
     <div className="sample-desk__scene" aria-hidden="true">
       <div className="statement" data-phase={phase}>
@@ -25,12 +30,12 @@ function Statement({ phase, period }: { phase: Phase; period: Period }) {
         <div className="statement__paper" />
         <div className="statement__paper">
           <span className="desk-caption">Sample account ·· 0412</span>
-          <div key={period.days} className="statement__summary">
-            <strong>{period.days} days</strong>
-            <span>{period.transactions} transactions</span>
+          <div className="statement__summary">
+            <strong><span className="statement__days">{glitchText(previous.period.days, period.days)}</span> days</strong>
+            <span>{glitchText(previous.period.transactions, period.transactions)} transactions</span>
           </div>
           <span className="desk-caption statement__status">
-            <span key={phase}>{pages[phase].status}</span>
+            <span>{glitchText(pages[previous.phase].status, pages[phase].status)}</span>
             <svg viewBox="0 0 42 42" aria-hidden="true" fill="none" stroke="currentColor">
               <circle cx="21" cy="21" r="20" />
               <circle cx="21" cy="21" r="17" strokeDasharray="1 2" />
@@ -44,8 +49,9 @@ function Statement({ phase, period }: { phase: Phase; period: Period }) {
 }
 
 export function DocumentDemo() {
-  const [phase, setPhase] = useState<Phase>('draft');
-  const [period, setPeriod] = useState<Period>(periods[0]);
+  const [{ previous, current }, setSelection] = useState({ previous: initial, current: initial });
+  const { phase, period } = current;
+  const select = (next: Selection) => setSelection({ previous: current, current: next });
   const { playSound } = useSound();
   const page = pages[phase];
   const selectedButton = useRef<HTMLButtonElement>(null);
@@ -58,9 +64,9 @@ export function DocumentDemo() {
   }, [phase]);
   return (
     <div className="sample-desk">
-      <Statement period={period} phase={phase} />
+      <Statement previous={previous} current={current} />
       <div className="sample-desk__copy">
-        <span className="sr-only" role="status">{page.label}. {page.heading}. Sample account. {period.days} days, {period.transactions} transactions. {page.status}.</span>
+        <span className="sr-only" role="status" aria-atomic="true">{page.label}. {page.heading}. Sample account. {period.days} days, {period.transactions} transactions. {page.status}.</span>
         <div className="sample-desk__steps">
           {(Object.keys(pages) as Phase[]).map(step => (
             <div key={step} aria-hidden={phase !== step} inert={phase !== step}>
@@ -71,8 +77,9 @@ export function DocumentDemo() {
                   {periods.map(option => (
                     <button key={option.days} type="button" ref={period === option ? selectedButton : undefined}
                       aria-pressed={period === option} onClick={() => {
-                        if (period !== option) playSound('select');
-                        setPeriod(option);
+                        if (period === option) return;
+                        playSound('select');
+                        select({ phase, period: option });
                       }}>{option.days} days</button>
                   ))}
                 </div>
@@ -85,16 +92,15 @@ export function DocumentDemo() {
         </div>
         <div className="sample-desk__actions">
           <button type="button" onClick={() => {
-            if (phase === 'issued') setPeriod(periods[0]);
             playSound(page.next === 'issued' ? 'complete' : 'select');
-            setPhase(page.next);
+            select(phase === 'issued' ? initial : { phase: page.next, period });
           }}>
             <span key={phase}>{page.action}</span>
           </button>
           <button type="button" inert={phase !== 'review'} onClick={() => {
             editing.current = true;
             playSound('select');
-            setPhase('draft');
+            select({ phase: 'draft', period });
           }}>Edit period</button>
         </div>
       </div>

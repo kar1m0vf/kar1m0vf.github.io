@@ -1,0 +1,31 @@
+@media (prefers-reduced-motion: no-preference) {
+  /* Displace one scan line, never the whole readout. For digits that line
+     carries the previous value; the remaining strokes are already final. */
+  .readout-glitch {
+    display: inline-block;
+    position: relative;
+    animation: readout-signal .235s steps(1);
+  }
+  .readout-glitch:nth-child(even) { animation-duration: .205s; }
+  .readout-glitch > span {
+    display: block;
+    clip-path: polygon(0 0, 100% 0, 100% var(--cut), 0 var(--cut),
+      0 calc(var(--cut) + .14em), 100% calc(var(--cut) + .14em), 100% 100%, 0 100%);
+  }
+  .readout-glitch::before {
+    content: attr(data-echo);
+    position: absolute;
+    inset: 0;
+    clip-path: inset(var(--cut) 0 calc(100% - var(--cut) - .14em));
+    transform: translateX(var(--shift));
+    visibility: var(--signal, hidden);
+    pointer-events: none;
+  }
+  @keyframes readout-signal {
+    0%, 100% { --signal: visible; --cut: 36%; --shift: -.12em; }
+    21% { --cut: 55%; --shift: .09em; }
+    42% { --cut: 28%; --shift: -.07em; }
+    63% { --cut: 48%; --shift: .04em; }
+    82% { --cut: 64%; --shift: -.02em; }
+  }
+}

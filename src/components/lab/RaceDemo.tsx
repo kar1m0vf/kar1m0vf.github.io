@@ -1,11 +1,14 @@
 import { useId, useRef, useState } from 'react';
 import { useInView } from 'motion/react';
 import { useSound } from '../../audio/SoundProvider';
+import { glitchText } from './glitchText';
 import './RaceDemo.css';
 
 // Mean of the 95th-percentile waits in the two six-gate experiments.
 const nearest = 8.69;
 const split = 2.45;
+const direct = { wait: nearest, status: 'All fans head to Sahil' };
+const guided = { wait: split, status: `Split crowd · ${(nearest - split).toFixed(2)} min less` };
 
 // Schematic paths. The dots illustrate directions, not measured passenger counts.
 const routes = [
@@ -95,9 +98,10 @@ function RouteDiagram({ signs }: { signs: boolean }) {
 }
 
 export function RaceDemo() {
-  const [signs, setSigns] = useState(false);
+  const [{ previous, current }, setRoute] = useState({ previous: direct, current: direct });
+  const signs = current === guided;
   const { playSound } = useSound();
-  const wait = signs ? split : nearest;
+  const minutes = current.wait.toFixed(2);
   const group = useId();
 
   return (
@@ -106,19 +110,24 @@ export function RaceDemo() {
         {['Nearest entrance', 'Fixed signs'].map((label, index) => (
           <label key={label}>
             <input type="radio" name={group} checked={signs === Boolean(index)} onChange={() => {
+              const next = index ? guided : direct;
+              if (next === current) return;
               playSound('select');
-              setSigns(Boolean(index));
+              setRoute({ previous: current, current: next });
             }} />
             <span>{label}</span>
           </label>
         ))}
       </div>
       <div className="race-demo__view"><RouteDiagram signs={signs} /></div>
-      <div className="race-demo__reading" aria-live="polite" aria-atomic="true">
-        <i aria-hidden="true" style={{ transform: `scaleX(${wait / nearest})` }} />
-        <span key={wait}>{wait.toFixed(2)} <small>min</small></span>
+      <span className="sr-only" role="status" aria-atomic="true">
+        {`${minutes} min. ${current.status}. Regular riders’ wait · 95th percentile, averaged across runs.`}
+      </span>
+      <div className="race-demo__reading" aria-hidden="true">
+        <i style={{ transform: `scaleX(${current.wait / nearest})` }} />
+        <span>{glitchText(previous.wait.toFixed(2), minutes, true)} <small>min</small></span>
         <div>
-          <span key={wait}>{signs ? `Split crowd · ${(nearest - split).toFixed(2)} min less` : 'All fans head to Sahil'}</span>
+          <span>{glitchText(previous.status, current.status)}</span>
           <small>Regular riders’ wait · 95th percentile, averaged across runs</small>
         </div>
       </div>

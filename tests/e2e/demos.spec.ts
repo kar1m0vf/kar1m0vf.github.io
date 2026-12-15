@@ -70,3 +70,75 @@ test('Nar lets visitors price several cakes and return to the shop', async ({ pa
   await demo.getByRole('button', { name: 'Start over' }).click();
   await expect(demo.getByRole('tab', { selected: true })).toHaveText(/Shop/);
 });
+
+test('RaceFlow distorts changed text only, with one final accessible reading', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/#raceflow');
+  await expect(page.locator('.site[aria-busy=false]')).toBeVisible({ timeout: 25_000 });
+  const demo = page.locator('.race-demo');
+  const value = demo.locator('.race-demo__reading > span');
+  const status = demo.getByRole('status');
+  const nearest = demo.getByRole('radio', { name: 'Nearest entrance' });
+  const signs = demo.getByRole('radio', { name: 'Fixed signs' });
+  await nearest.click();
+  await expect(demo.locator('.readout-glitch')).toHaveCount(0);
+  const unit = await value.locator('small').elementHandle();
+  await nearest.press('ArrowRight');
+  await expect(signs).toBeChecked();
+  await expect(value).toHaveText('2.45 min');
+  await expect(value.locator('.readout-glitch')).toHaveText(['2', '4', '5']);
+  await expect(value.locator('.readout-glitch').first()).toHaveCSS('animation-name', 'readout-signal');
+  await expect(status).toHaveText(/^2\.45 min\. Split crowd · 6\.24 min less\./);
+  expect(await unit!.evaluate(el => el.isConnected)).toBe(true);
+  await signs.press('ArrowLeft');
+  await signs.check();
+  await expect(value).toHaveText('2.45 min');
+  await expect.poll(() => demo.locator('.readout-glitch').evaluateAll(parts =>
+    parts.flatMap(part => part.getAnimations()).length)).toBe(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await nearest.check();
+  await expect(value).toHaveText('8.69 min');
+  await expect(status).toHaveText(/^8\.69 min\. All fans head to Sahil\./);
+  expect(await value.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
+});
+
+test('ABB glitches only changed digits or stamp words and keeps the editing flow', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/#abb');
+  await expect(page.locator('.site[aria-busy=false]')).toBeVisible({ timeout: 25_000 });
+  const abb = page.locator('#abb');
+  const paper = abb.locator('.statement');
+  const fragments = paper.locator('.readout-glitch');
+  const live = abb.getByRole('status');
+  const button = (name: string) => abb.getByRole('button', { name, exact: true });
+  await button('30 days').click();
+  await expect(fragments).toHaveCount(0);
+  await button('90 days').click();
+  await expect(fragments).toHaveText(['9', '3', '9']);
+  await button('180 days').click();
+  await expect(fragments).toHaveText(['1', '8', '7', '8']);
+  await expect(fragments.first()).toHaveCSS('animation-name', 'readout-signal');
+  await expect(live).toHaveText(/180 days, 78 transactions\. Preview\./);
+  await button('Send request').click();
+  await expect(fragments).toHaveText(['In', 'review']);
+  await expect(abb.locator('.sample-desk__steps > div').first()).toHaveCSS('visibility', 'hidden');
+  await button('Edit period').click();
+  await expect(button('180 days')).toBeFocused();
+  await expect(fragments).toHaveText(['Preview']);
+  await button('Send request').click();
+  await button('Approve').click();
+  await expect(fragments).toHaveText(['Approved']);
+  await expect(live).toHaveText(/180 days, 78 transactions\. Approved\./);
+  await button('Start over').click();
+  await expect(fragments).toHaveText(['3', '1', '4', 'Preview']);
+  await expect(live).toHaveText(/30 days, 14 transactions\. Preview\./);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await button('90 days').click();
+  await button('Send request').click();
+  await expect(live).toHaveText(/90 days, 39 transactions\. In review\./);
+  // The site's 0.01ms reduced transitions on the paper itself are unrelated.
+  await expect(fragments.first()).toHaveCSS('animation-name', 'none');
+  expect(await fragments.evaluateAll(parts => parts.flatMap(part => part.getAnimations()).length)).toBe(0);
+});

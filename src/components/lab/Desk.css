@@ -58,6 +58,8 @@
 }
 .statement__summary { display: grid; line-height: 1.25; gap: .24rem; }
 .statement__summary strong { font-size: 16cqi; font-weight: 540; letter-spacing: -.06em; }
+/* Reserve one hundreds place so the final zero and unit stay still on 90 ↔ 180. */
+.statement__days { display: inline-block; min-width: calc(3ch - .18em); text-align: right; }
 .statement__summary > span { color: #ddd; font-size: clamp(.8rem, 7cqi, 1rem); }
 .statement__status {
   display: flex;
@@ -109,7 +111,7 @@
 }
 .dispute[data-stage=rejected] .dispute__charge { transform: none; }
 .dispute__status { padding-top: .6rem; }
-.dispute__status span, .statement__status span { display: block; }
+.dispute__status span, .statement__status > span { display: block; }
 .sample-desk__label, .sample-desk__plan li::before {
   font: .69rem/1.45 var(--instrument, monospace);
   text-transform: uppercase;
@@ -202,11 +204,14 @@
   .sample-desk__steps > div {
     transition: opacity .32s .1s, transform .44s .06s cubic-bezier(.22,1,.36,1), visibility .32s;
   }
+  /* Edit period restores focus in layout, before the incoming step's first frame. */
+  #abb .sample-desk__steps > div:not([inert]) { transition-property: opacity, transform; }
+  #abb .sample-desk__choice button { transition-property: background-color, border-color, color, opacity; }
   .sample-desk__steps > div[inert] {
     transform: translateY(.4rem);
     transition: opacity .15s, transform .24s, visibility .15s;
   }
-  .sample-desk__actions button span, .statement__summary, .dispute__status span, .statement__status span { animation: desk-copy .34s ease-out; }
+  .sample-desk__actions button span, .dispute__status span { animation: desk-copy .34s ease-out; }
   .statement, .statement__paper, .dispute, .dispute__charge {
     transition: transform .82s cubic-bezier(.19,1,.22,1), color .36s, border-color .36s, background-color .36s;
   }
