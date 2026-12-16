@@ -34,6 +34,8 @@ export function raceLanding(p: number, camera: PassageFrame, scale: number,
   return {
     gain: ramp(p, .56, .665),
     projection: 'translate3d(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px,0) scale(' + zoom.toFixed(4) + ')',
+    'mark-scale': radius / (50 * unit * zoom),
+    'mark-reveal': ramp(p, .89, .955),
     lens: 'rotate(' + (105 * close).toFixed(2) + 'deg) scale(' + (radius / (50 * unit * zoom)).toFixed(4) + ')',
     rim: 1 - ramp(p, .8, .874),
     bloom: ramp(p, .59, .711),

@@ -1,0 +1,197 @@
+.site:has(.builder-lens) .site-header { background: linear-gradient(#080808 0%, #080808fa 75%, #08080800); }
+/* Trade just the wordmark text for a live instrument. The K stays a home
+   link; desktop navigation, sound and K Control retain their own hit areas. */
+.site:has(.builder-lens) .site-header .wordmark {
+  width: 2.4rem;
+  overflow: hidden;
+  white-space: nowrap;
+  color: transparent;
+}
+.builder-lens {
+  position: fixed;
+  z-index: 64;
+  --lens-dock-top: calc(2.75rem - 22px);
+  --lens-panel-gap: .65rem;
+  top: var(--lens-dock-top);
+  left: calc(var(--gutter) + 2.65rem);
+  width: min(19rem, calc(42vw - 12rem));
+  font: 500 .77rem/1.3 var(--instrument);
+  color: #fafafa;
+  text-align: left;
+  --dim: #bababa;
+  pointer-events: none;
+}
+.builder-lens__trace, .builder-lens__panel { pointer-events: auto; }
+.builder-lens button, .builder-lens__spacing button {
+  appearance: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  min-height: 44px;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.builder-lens :is(button,a):focus-visible,
+.builder-lens__spacing button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.builder-lens__trace { position: relative; z-index: 1; container-type: inline-size; display: flex; align-items: center; }
+.builder-lens__trace button { min-width: 0; }
+.builder-lens__details svg, .builder-lens__pin svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.3; }
+.builder-lens__trace .builder-lens__details {
+  display: grid;
+  text-align: left;
+  grid-template-columns: minmax(0,1fr) 1.5rem;
+  align-content: center;
+  row-gap: .16rem;
+  padding-inline: .65rem .2rem;
+  flex: 1;
+  min-width: 0;
+  border-left: 1px solid #fff5;
+}
+.builder-lens__details svg { grid-column: 2; grid-row: 1/3; align-self: center; }
+.builder-lens__details[aria-expanded=true] svg { transform: rotate(180deg); }
+.builder-lens__details :is(small,strong) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.builder-lens__details strong { font-weight: normal; }
+.builder-lens__details small, .builder-lens__heading small, .builder-lens__reading small {
+  font: normal .64rem/1.25 var(--instrument);
+  color: var(--dim,#bfbfbf);
+  letter-spacing: .075em;
+  text-transform: uppercase;
+}
+.builder-lens__panel-tools { flex: none; display: flex; align-items: center; gap: .4rem; }
+.builder-lens__panel-tools .builder-lens__pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+  padding-inline: .55rem;
+  min-width: 44px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  font-size: .68rem;
+  border: 1px solid #ffffff38;
+}
+.builder-lens__panel-tools .builder-lens__pin[aria-pressed=true], .builder-lens__spacing button[aria-pressed=true] {
+  color: #101010;
+  background: #f3f3f3;
+}
+.builder-lens__pin[aria-pressed=true] svg { fill: currentColor; }
+.builder-lens__panel {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + var(--lens-panel-gap));
+  left: -2.65rem;
+  width: min(28rem, calc(100vw - 2 * var(--gutter)));
+  /* The dock is 44px tall. Keep the entire panel inside the live viewport. */
+  --lens-panel-room: calc(var(--lens-dock-top) + 44px + var(--lens-panel-gap) + .75rem + env(safe-area-inset-bottom));
+  max-height: min(38rem, calc(100svh - var(--lens-panel-room)));
+  max-height: min(38rem, calc(100dvh - var(--lens-panel-room)));
+  --lens-panel-padding: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  background: #101010;
+  border: 1px solid #ffffff40;
+  box-shadow: 0 .9rem 3.5rem #0006;
+  /* Clip without making this shell a second, programmatic scroller. */
+  overflow: clip;
+  color-scheme: dark;
+}
+.builder-lens__scroll {
+  min-height: 0;
+  padding: 0 var(--lens-panel-padding) .55rem;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.builder-lens__scroll::-webkit-scrollbar { display: none; }
+.builder-lens__scroll:focus-visible { outline: 2px solid white; outline-offset: -2px; }
+.builder-lens__heading { flex: none; padding: .95rem var(--lens-panel-padding) 0; }
+.builder-lens__heading, .builder-lens__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .9rem;
+}
+.builder-lens__heading h2 { margin: .2rem 0 0; font: 520 1.55rem/1.1 'Manrope Variable',sans-serif; letter-spacing: -.05em; }
+.builder-lens__panel-tools .builder-lens__close { min-width: 44px; font-size: 1.5rem; border: 1px solid #fff3; }
+.builder-lens__panel table { width: 100%; border-collapse: collapse; text-align: right; margin: 1rem 0 .65rem; }
+.builder-lens__panel :is(td,th) { padding: .45rem 0 .45rem .5rem; border-bottom: 1px solid #fff2; font-weight: normal; overflow-wrap: anywhere; }
+.builder-lens__panel th { color: var(--dim); }
+.builder-lens__panel th:first-child { text-align: left; padding-left: 0; }
+.builder-lens__pixels { color: #bebebe; font-size: .71rem; margin-bottom: .8rem; }
+.builder-lens__note { margin: .75rem 0; font: 450 .92rem/1.55 'Manrope Variable',sans-serif; color: #d7d7d7; }
+.builder-lens__actions { border-top: 1px solid #fff3; }
+.builder-lens__actions a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: .25rem; }
+.builder-lens__actions button { white-space: nowrap; color: var(--dim); }
+
+/* Anchor controls in existing, non-interactive text slots. Absolute children
+   cannot change a line box, chapter height, scroll position or camera crop. */
+.entry-credit:has(.builder-lens__spacing), .lab__intro > p:has(.builder-lens__reading) {
+  position: relative;
+  visibility: hidden;
+}
+.builder-lens__spacing, .builder-lens__reading {
+  position: absolute;
+  display: flex;
+  visibility: visible;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  font: .75rem/1.2 var(--instrument);
+  color: white;
+  text-shadow: none;
+}
+.builder-lens__spacing { width: max-content; border: 1px solid #ffffff5c; background: #0a0a0acc; }
+.builder-lens__spacing button { display: grid; justify-items: center; align-content: center; gap: .2rem; width: clamp(4.2rem,6.15vw,6.4rem); }
+.builder-lens__spacing button + button { border-left: 1px solid #ffffff38; }
+.builder-lens__spacing svg { width: 1.6rem; height: .85rem; }
+.builder-lens__reading { width: 100%; justify-content: space-between; gap: .35rem; pointer-events: none; }
+.builder-lens__reading > span { position: relative; display: grid; grid-template-columns: auto auto; gap: .2rem .35rem; text-align: left; }
+.builder-lens__reading small { grid-column: 1/-1; }
+.builder-lens__reading strong { font-weight: normal; white-space: nowrap; }
+.builder-lens__reading .builder-lens__delta { color: #d3d3d3; }
+.builder-lens__reading .builder-lens__delta::before { content: '('; }
+.builder-lens__reading .builder-lens__delta::after { content: ')'; }
+
+.builder-lens__panel[data-state=closing] { pointer-events: none; opacity: 0; }
+@media (hover:hover) {
+  .builder-lens__trace button:not([aria-pressed=true]):hover, .builder-lens__spacing button:not([aria-pressed=true]):hover,
+  .builder-lens__panel-tools .builder-lens__pin:not([aria-pressed=true]):hover, .builder-lens__close:hover { background: #ffffff18; }
+}
+@media (max-width:900px) {
+  .builder-lens { --lens-dock-top: calc(2.4rem - 22px + env(safe-area-inset-top)); left: calc(var(--gutter) + 2rem); width: min(20rem,calc(100% - 2 * var(--gutter) - 10.7rem)); }
+  .builder-lens__panel { left: -2rem; }
+  .site:has(.builder-lens) .site-header .wordmark { width: 1.9rem; }
+}
+@container (width < 225px) {
+  .builder-lens__trace .builder-lens__details { padding-inline: .35rem 0; grid-template-columns: minmax(0,1fr) 1.1rem; }
+  .builder-lens__trace .builder-lens__details small { font-size: .6rem; letter-spacing: 0; }
+  .builder-lens__trace .builder-lens__details strong { font-size: .68rem; }
+}
+@container (width < 130px) {
+  .builder-lens__details .builder-lens__spin { display: none; }
+  .builder-lens__details svg { width: .86rem; height: .86rem; }
+}
+@media (max-aspect-ratio:98/100) {
+  .builder-lens__spacing { left: 50%; transform: translate(-50%,-50%); }
+  .builder-lens__spacing button { width: clamp(4.8rem,22vw,6rem); }
+}
+@media (max-height:550px) and (orientation:landscape) {
+  .builder-lens__spacing button { width: 3.5rem; font-size: .66rem; }
+}
+@media (max-width:450px) {
+  .builder-lens__panel { --lens-panel-padding: .72rem; }
+  .builder-lens__panel td .builder-lens__delta { display: block; }
+  .builder-lens__reading { font-size: .69rem; }
+  .builder-lens__reading small { letter-spacing: .015em; font-size: .59rem; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .builder-lens__panel {
+    transition: opacity .15s ease, transform .18s cubic-bezier(.22,1,.36,1);
+  }
+  .builder-lens__panel[data-state=closing] { transform: translateY(-5px); }
+  @starting-style {
+    .builder-lens__panel[data-state=open] { opacity: 0; transform: translateY(-5px); }
+  }
+  .builder-lens__details svg { transition: transform .18s cubic-bezier(.22,1,.36,1); }
+}

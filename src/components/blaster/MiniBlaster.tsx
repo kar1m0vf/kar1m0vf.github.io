@@ -439,6 +439,7 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
       aria-labelledby={headingId}
       className="mini-blaster"
       data-phase={phase}
+      data-wave={hud.wave} data-hull={hud.hull}
       data-reduced-effects={reducedEffects || undefined}
       ref={rootRef}
     >

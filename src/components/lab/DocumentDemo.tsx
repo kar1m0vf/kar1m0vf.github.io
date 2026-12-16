@@ -25,7 +25,7 @@ function Statement({ previous, current }: { previous: Selection; current: Select
   const { phase, period } = current;
   return (
     <div className="sample-desk__scene" aria-hidden="true">
-      <div className="statement" data-phase={phase}>
+      <div className="statement" data-phase={phase} data-days={period.days} data-transactions={period.transactions}>
         <div className="statement__paper" />
         <div className="statement__paper" />
         <div className="statement__paper">

@@ -16,7 +16,7 @@ const routes = [
   'M346 149 H276 Q269 149 264 144 L241 121 Q236 116 229 116 H151 Q144 116 139 121 L79 181',
 ];
 
-function RouteDiagram({ signs }: { signs: boolean }) {
+function RouteDiagram({ signs, minutes }: { signs: boolean; minutes: string }) {
   const prefix = useId();
   const diagram = useRef<SVGSVGElement>(null);
   const visible = useInView(diagram);
@@ -24,7 +24,7 @@ function RouteDiagram({ signs }: { signs: boolean }) {
 
   return (
     <svg className="race-demo__diagram" viewBox="0 0 560 224" ref={diagram}
-      data-moving={visible} data-signs={signs} role="img"
+      data-moving={visible} data-signs={signs} data-p95={minutes} role="img"
       aria-label={'Metro routing diagram. Sahil has four gates and Icherisheher has two. ' +
         (signs ? 'Signs direct some spectators to Icherisheher.' : 'The nearest entrance is at Sahil.')}>
       <defs>
@@ -119,7 +119,7 @@ export function RaceDemo() {
           </label>
         ))}
       </div>
-      <div className="race-demo__view"><RouteDiagram signs={signs} /></div>
+      <div className="race-demo__view"><RouteDiagram signs={signs} minutes={minutes} /></div>
       <span className="sr-only" role="status" aria-atomic="true">
         {`${minutes} min. ${current.status}. Regular riders’ wait · 95th percentile, averaged across runs.`}
       </span>

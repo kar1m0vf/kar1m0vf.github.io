@@ -104,6 +104,10 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
   let firstRender = true;
   let compiled = false;
   let pointerBounds: DOMRect | null = null;
+  let inspecting = document.documentElement.dataset.builderMode === 'true';
+  let spacing: 'stack' | 'section' | 'explode' = 'section';
+  let spread = 0;
+  let lastSample = -Infinity;
   const pointer = new Vector2();
   const smoothedPointer = new Vector2();
 
@@ -130,8 +134,17 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
       const fullScale = portrait ? Math.min(.63, viewWidth * .18, Math.max(.36, (height - 355) / 660))
         : Math.min(height < 550 ? .57 : .81, viewWidth * .073);
       const entryScale = entry ? entry.width * viewWidth / 3.7 : fullScale;
-      monogram.root.scale.setScalar(mix(entryScale, fullScale, reveal));
-      monogram.pose(elapsed, smoothedPointer.x, smoothedPointer.y, travel, reveal);
+      // Disassemble the original seven slices, not a second model or camera.
+      // Keep the loader silhouette and rejoin the normal scroll trajectory.
+      if (inspecting || spread) {
+        const target = !inspecting || spacing === 'stack' ? 0 : spacing === 'section' ? 1 : 2;
+        spread = options.reduced || firstRender ? target : mix(spread, target, 1 - Math.exp(-dt * 9));
+        if (Math.abs(spread - target) < .001) spread = target;
+      }
+      const cutaway = spread * reveal * (1 - travel);
+      const fit = 1 - cutaway * (portrait ? .085 : .132);
+      monogram.root.scale.setScalar(mix(entryScale, fullScale, reveal) * fit);
+      monogram.pose(elapsed, smoothedPointer.x, smoothedPointer.y, travel, reveal, cutaway);
       camera.position.set(0, 0, 9.3 - travel * 5.4);
       keyLight.position.x = -2.5 + smoothedPointer.x * 2 + Math.sin(elapsed * .49);
       stars.rotation.z = -p * .32;
@@ -157,6 +170,10 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
       options.onUnavailable();
       return;
     }
+    if (monogram && inspecting && (options.reduced || time - lastSample >= 1000 / 12)) {
+      lastSample = time;
+      emitMonogram();
+    }
     reportSceneFrame(host);
     if (firstRender) { firstRender = false; options.onReady(); }
     // One prepared frame is sufficient behind the opaque loader. The handoff
@@ -170,6 +187,34 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
       frameId = requestAnimationFrame(render);
     }
   };
+  // Samples are extracted only from completed frames, including the single
+  // frame rendered per change in reduced-motion mode.
+  const emitMonogram = () => {
+    if (!monogram || !contextAvailable || !inspecting) return;
+    window.dispatchEvent(new CustomEvent('builder:monogram', { detail: {
+      spacing, angle: monogram.root.rotation.y * 360 / TAU, gap: monogram.gap, layers: monogram.layerCount,
+    } }));
+  };
+  const replay = () => { if (!firstRender) emitMonogram(); };
+  const setSpacing = (event: Event) => {
+    if (!inspecting) return;
+    const value = (event as CustomEvent<unknown>).detail;
+    if (value !== 'stack' && value !== 'section' && value !== 'explode') return;
+    spacing = value;
+    lastSample = -Infinity;
+    schedule();
+  };
+  const mode = monogram && new MutationObserver(() => {
+    inspecting = document.documentElement.dataset.builderMode === 'true';
+    if (!inspecting) spacing = 'section';
+    lastSample = -Infinity;
+    schedule();
+  });
+  if (mode) {
+    mode.observe(document.documentElement, { attributes: true, attributeFilter: ['data-builder-mode'] });
+    window.addEventListener('builder:spacing', setSpacing);
+    window.addEventListener('builder:request', replay);
+  }
   const bufferResize = new SceneBufferResize(schedule);
   const resize = () => {
     pointerBounds = null;
@@ -248,6 +293,11 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
     window.removeEventListener(sceneJumpEvent, schedule);
     canvas.removeEventListener('webglcontextlost', contextLost);
     canvas.removeEventListener('webglcontextrestored', contextRestored);
+    if (mode) {
+      mode.disconnect();
+      window.removeEventListener('builder:spacing', setSpacing);
+      window.removeEventListener('builder:request', replay);
+    }
     monogram?.dispose();
     rotation?.dispose();
     glider?.dispose();

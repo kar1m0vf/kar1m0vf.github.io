@@ -133,7 +133,6 @@
 }
 .lab__stage > .exhibit-brackets { pointer-events: none; }
 .lab__stage > :not(.exhibit-brackets) { width: 100%; }
-.lab .builder-layer-panel { width: 100%; margin-top: 2.5rem; }
 .lab :is(button, input, a):focus-visible { outline: 2px solid white; outline-offset: 3px; }
 .continuous-story[data-renderer=fallback] .lab__object { display: none; }
 .continuous-story[data-renderer=fallback] .lab {

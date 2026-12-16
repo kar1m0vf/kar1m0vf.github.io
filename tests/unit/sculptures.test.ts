@@ -98,3 +98,33 @@ describe('3D exhibition', () => {
     } finally { mark.dispose(); }
   });
 });
+
+describe('Builder monogram section', () => {
+  it('separates the same seven slabs and rims and returns to the exact original pose', () => {
+    const mark = createMonogram();
+    const body = mark.root.children[0]!;
+    const parts = body.children.flatMap(slice => slice.children);
+    const transforms = () => {
+      mark.root.updateMatrixWorld();
+      return parts.map(p => p.matrixWorld.toArray());
+    };
+    try {
+      mark.pose(0, 0, 0, 0, 1);
+      const original = transforms();
+      expect(mark.layerCount).toBe(7);
+      expect(mark.gap).toBeCloseTo(.195);
+      for (const spread of [1, 2]) {
+        mark.pose(0, 0, 0, 0, 1, spread);
+        expect(mark.gap).toBeCloseTo(.195 + .26 * spread);
+        body.children.forEach((layer, i) => {
+          expect(layer.position.z).toBeCloseTo((i - 3) * mark.gap);
+          expect(layer.children[0]).toBe(parts[2 * i]);
+          expect(layer.children[1]).toBe(parts[2 * i + 1]);
+        });
+        expect(transforms()).not.toEqual(original);
+      }
+      mark.pose(0, 0, 0, 0, 1, 0);
+      expect(transforms()).toEqual(original);
+    } finally { mark.dispose(); }
+  });
+});

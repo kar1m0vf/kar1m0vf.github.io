@@ -154,6 +154,7 @@ export function PriceObservatory({
 
   return (
     <div className={`signal-world${running ? ' is-running' : ''}`} data-handoff={handoffStatus}
+      data-match={targetMatched} data-quiet={quietHours}
       data-outcome={completedCheck?.outcome ?? checkStatus} data-check-status={checkStatus} data-signal-position={position}>
       <div className="signal-world__constellation">
         <PriceHistoryChart currentPrice={currentPrice} targetPrice={targetPrice}

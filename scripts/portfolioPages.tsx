@@ -128,7 +128,15 @@ export function portfolioPages(): Plugin {
           sceneChunks.add(path);
           chunk.imports.forEach(visit);
         };
-        entry.dynamicImports.forEach(visit);
+        // Dynamic imports also include tools opened on demand, e.g. the Builder
+        // lens. Only seed the traversal with the three scene entry modules.
+        for (const path of entry.dynamicImports) {
+          const chunk = bundle[path];
+          if (chunk?.type === 'chunk' &&
+            /\/thread\/(createThreadScene|createMiddleScene|threadLight)\.ts$/.test(chunk.facadeModuleId ?? '')) {
+            visit(path);
+          }
+        }
         const hints = [...sceneChunks].map(file =>
           '<link rel="modulepreload" crossorigin fetchpriority="low" href="/' + file + '">');
         // The monogram has its own inline styles. Discover the rest of the

@@ -92,7 +92,7 @@ function NarVisual({ project }: { project: ProjectWorld }) {
 
   return (
     <>
-      <div className="nar-world" data-saved={savedCake} data-step={activeIndex}>
+      <div className="nar-world" data-saved={savedCake} data-step={activeIndex} data-quantity={quantity}>
         <div className="nar-world__stage">
           <div className="nar-world__screen">
             {project.media.map((media, index) => (

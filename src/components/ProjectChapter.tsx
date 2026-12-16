@@ -1,13 +1,11 @@
 import { memo, useRef } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import type { ProjectWorld, TrackerHandoffState, TrackerSignalResult } from '../types';
-import { BuilderLayerPanel } from './BuilderMode';
 import { ArrowIcon, GitHubIcon, TelegramIcon } from './Icons';
 import { ProjectVisual } from './ProjectVisuals';
 import { ProjectBuildDetails } from './ProjectBuildDetails';
 
 interface ProjectChapterProps {
-  builderMode: boolean;
   handoff: TrackerHandoffState | null;
   onHandoffReset: (() => void) | null;
   onHandoffResolved: ((result: TrackerSignalResult) => void) | null;
@@ -15,7 +13,6 @@ interface ProjectChapterProps {
 }
 
 function ProjectChapterComponent({
-  builderMode,
   handoff,
   onHandoffReset,
   onHandoffResolved,
@@ -27,7 +24,6 @@ function ProjectChapterComponent({
   return (
     <section
       className={`project project--${project.theme}`}
-      data-builder-world={project.id}
       id={project.id}
       ref={sectionRef}
     >
@@ -58,8 +54,6 @@ function ProjectChapterComponent({
               trackerHandoff={handoff}
             />
           </div>
-
-          {builderMode ? <BuilderLayerPanel project={project} /> : null}
         </div>
 
         <div className="project__after">

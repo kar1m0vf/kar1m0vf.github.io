@@ -13,6 +13,7 @@ import { OverlayScrollArea } from './OverlayScrollArea';
 export interface KControlProps {
   activeSection: SiteSectionId;
   builderMode: boolean;
+  builderUnavailable?: boolean;
   disabled?: boolean;
   project?: Work | undefined;
   onBuilderModeChange: (enabled: boolean) => void;
@@ -61,7 +62,7 @@ function isOutsideDialog(event: ReactPointerEvent<HTMLDialogElement>) {
   return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
 }
 
-export function KControl({ activeSection, builderMode, disabled = false, onBuilderModeChange, project }: KControlProps) {
+export function KControl({ activeSection, builderMode, builderUnavailable, disabled = false, onBuilderModeChange, project }: KControlProps) {
   const { playSound, setSoundEnabled, soundEnabled, musicEnabled, toggleMusic } = useSound();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -69,7 +70,15 @@ export function KControl({ activeSection, builderMode, disabled = false, onBuild
   const destinationRef = useRef<SiteSectionId | null>(null);
   const outsidePointerRef = useRef(false);
   const [isOpen, setIsOpen] = useState(false);
+  const [showFailure, setShowFailure] = useState(false);
   const [shortcut, setShortcut] = useState('Ctrl K');
+
+  useEffect(() => {
+    if (!builderUnavailable) return;
+    setShowFailure(true);
+    const timeout = window.setTimeout(() => setShowFailure(false), 5500);
+    return () => window.clearTimeout(timeout);
+  }, [builderUnavailable]);
 
   useEffect(() => {
     if (/Mac|iPhone|iPad/.test(navigator.platform)) setShortcut('Cmd K');
@@ -183,6 +192,9 @@ export function KControl({ activeSection, builderMode, disabled = false, onBuild
 
   return (
     <>
+      {showFailure && !isOpen && <span className="k-control__notice" role="status">
+        Builder Mode unavailable. Refresh to retry.
+      </span>}
       <button aria-controls="k-control-dialog" aria-expanded={isOpen} aria-haspopup="dialog"
         aria-keyshortcuts="Control+K Meta+K" aria-label="Open K Control" className="k-control__trigger"
         disabled={disabled} onClick={(event) => openPalette(event.detail === 0 ? 'keyboard' : 'pointer')} ref={triggerRef} type="button">
@@ -226,12 +238,15 @@ export function KControl({ activeSection, builderMode, disabled = false, onBuild
               ))}
             </nav>
             <div className="k-control__settings">
-              <button aria-checked={builderMode} aria-labelledby="k-control-builder-label" aria-describedby="k-control-builder-description"
+              <button aria-checked={builderMode} aria-disabled={builderUnavailable || undefined} aria-labelledby="k-control-builder-label" aria-describedby="k-control-builder-description"
                 className="k-control__setting" onClick={() => {
+                  if (builderUnavailable) return;
                   playSound(builderMode ? 'toggle-off' : 'toggle-on'); onBuilderModeChange(!builderMode);
                 }} role="switch" type="button">
                 <BuilderCubeIcon /><span className="k-control__setting-copy"><strong id="k-control-builder-label">Builder Mode</strong>
-                  <small id="k-control-builder-description">Methods and sources below each demo</small></span>
+                  <small id="k-control-builder-description" aria-live="polite">
+                    {builderUnavailable ? 'Unavailable. Refresh to retry.' : 'Trace 3D scenes and demo state'}
+                  </small></span>
                 <i aria-hidden="true" className="k-control__switch"><span /></i>
               </button>
               <button aria-checked={musicEnabled} aria-labelledby="k-control-music-label" aria-describedby="k-control-music-description"

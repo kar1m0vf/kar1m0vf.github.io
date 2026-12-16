@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BuilderModeHud } from './components/BuilderMode';
 import { Contact } from './components/Contact';
 import { CaseStudy } from './components/CaseStudy';
 import { ExperienceRail } from './components/ExperienceRail';
@@ -20,6 +19,11 @@ import { usePortfolioRoute } from './hooks/usePortfolioRoute';
 
 const builderPreferenceKey = 'portfolio:builder:v1';
 
+// Reuse the same JS + CSS request across rapid toggles. After a failed CSS
+// preload, retrying the import alone can mount a completely unstyled tool.
+type LensModule = typeof import('./components/builderLens/BuilderLens');
+let lensRequest: Promise<LensModule> | undefined;
+
 function readBuilderPreference() {
   try { return window.localStorage.getItem(builderPreferenceKey) === 'true'; }
   catch { return false; }
@@ -33,6 +37,9 @@ export default function App() {
   const [middleReady, setMiddleReady] = useState(false);
   const [closingReady, setClosingReady] = useState(false);
   const [builderMode, setBuilderMode] = useState(readBuilderPreference);
+  const [BuilderLens, setBuilderLens] = useState<LensModule['default']>();
+  const [lensUnavailable, setLensUnavailable] = useState(false);
+  const disableBuilder = useCallback(() => setBuilderMode(false), []);
   const homeSection = useActiveSection(isLoading || Boolean(project));
   const activeSectionId = project ? 'work' : homeSection;
   useOrientationAnchor(isLoading || Boolean(project));
@@ -55,6 +62,22 @@ export default function App() {
     return () => { delete root.dataset.builderMode; };
   }, [builderMode]);
 
+  // An optional instrument, never a dependency of the entry animation or
+  // scene graph. Unmounting it must not reset a demo or change the scroll.
+  useEffect(() => {
+    if (!builderMode || isLoading || BuilderLens) return;
+    let active = true;
+    void (lensRequest ??= import('./components/builderLens/BuilderLens')).then(
+      module => { if (active) setBuilderLens(() => module.default); },
+      () => {
+        if (!active) return;
+        setLensUnavailable(true);
+        disableBuilder();
+      },
+    );
+    return () => { active = false; };
+  }, [builderMode, isLoading, BuilderLens, disableBuilder]);
+
   // Navigation and loader updates can reuse all of the mounted demos and their
   // dialogs. Each scene still receives its own interaction and context updates.
   const story = useMemo(() => (
@@ -63,11 +86,11 @@ export default function App() {
       <MiddleThread onReady={handleMiddleReady}>
         <WorkIndex />
         <Journey />
-        <WorkSequence builderMode={builderMode} onCaseStudy={openCaseStudy} />
+        <WorkSequence onCaseStudy={openCaseStudy} />
       </MiddleThread>
       <Contact onReady={handleClosingReady} />
     </main>
-  ), [builderMode, handleHeroReady, handleMiddleReady, handleClosingReady, openCaseStudy]);
+  ), [handleHeroReady, handleMiddleReady, handleClosingReady, openCaseStudy]);
 
   if (mediaFailed) return <Profile retry />;
 
@@ -81,14 +104,16 @@ export default function App() {
         <KControl
           activeSection={activeSectionId}
           builderMode={builderMode}
+          builderUnavailable={lensUnavailable}
           disabled={isLoading}
           onBuilderModeChange={setBuilderMode}
           project={project}
         />
-        {!project && <BuilderModeHud
-          activeSection={activeSectionId}
+        {!isLoading && BuilderLens && <BuilderLens
           enabled={builderMode}
-          onDisable={() => setBuilderMode(false)}
+          {...(project ? { project } : {})}
+          activeSection={activeSectionId}
+          onDisable={disableBuilder}
         />}
         {hasHome && <div className="portfolio-home" hidden={Boolean(project)}>{story}</div>}
         {project && <CaseStudy key={project.slug} work={project} headingRef={headingRef} />}

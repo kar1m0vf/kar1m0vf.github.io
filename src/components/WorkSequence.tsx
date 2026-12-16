@@ -1,7 +1,6 @@
 import { projectWorlds } from '../data/projects';
 import { selectedWork, repositoryUrl, type DemoId, type Work } from '../data/work';
 import { ArrowDownIcon, ArrowIcon } from './Icons';
-import { BuilderLayerPanel } from './BuilderMode';
 import { ProjectBuildDetails } from './ProjectBuildDetails';
 import { ThreadPassage } from './thread/ThreadPassage';
 import { RaceDemo } from './lab/RaceDemo';
@@ -20,8 +19,7 @@ const prompts: Record<DemoId, string> = {
 
 const number = (value: number) => String(value).padStart(2, '0');
 
-export function WorkSequence({ builderMode, onCaseStudy }: {
-  builderMode: boolean;
+export function WorkSequence({ onCaseStudy }: {
   onCaseStudy: (work: Work, opener: HTMLButtonElement | null) => void;
 }) {
   const handoff = useTrackerHandoff();
@@ -44,7 +42,7 @@ export function WorkSequence({ builderMode, onCaseStudy }: {
           stack: projectWorlds.find(item => item.id === id)?.stack ?? work.tech.split(' · '),
         };
         return (
-          <section className="lab" id={id} key={id} aria-labelledby={id + '-title'} data-builder-world={id}>
+          <section className="lab" id={id} key={id} aria-labelledby={id + '-title'}>
             <div className="section-shell lab__shell">
               <div className="lab__head">
                 <span>Demo　{project.index} / {number(selectedWork.length)}</span>
@@ -76,7 +74,6 @@ export function WorkSequence({ builderMode, onCaseStudy }: {
                   {next && <strong>{next.title}</strong>} <ArrowDownIcon />
                 </a>
               </div>
-              {builderMode && <BuilderLayerPanel project={project} />}
             </div>
           </section>
         );

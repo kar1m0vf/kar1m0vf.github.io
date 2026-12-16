@@ -154,6 +154,18 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
   let galleryInView = false;
   let crop: 'gallery' | 'labs' | 'full' | null = null;
   let projectionDirty = true;
+  const beaconProjection = new Vector3();
+  let hasBuilderAperture = false;
+  const clearBuilderAperture = () => {
+    if (!hasBuilderAperture) return;
+    hasBuilderAperture = false;
+    host.removeAttribute('data-builder-aperture');
+    for (const name of ['--builder-aperture-x', '--builder-aperture-y', '--builder-aperture-alpha']) {
+      host.style.removeProperty(name);
+      properties.delete(name);
+    }
+  };
+
   let cropWidth = 0;
   let cropLeft = 0;
   let cropTop = 0;
@@ -276,6 +288,10 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
           setProperty(firstLab, '--landing-' + name, typeof value === 'string' ? value : value.toFixed(4));
         }
       }
+      // The map mark must still be visible at the frame where the projection
+      // attribute goes away, including at the short-layout non-flight reveal.
+      if (!landing) setProperty(firstLab, '--landing-mark-reveal',
+        ease((passageProgress - .80) / .15).toFixed(4));
       setProperty(firstLab, '--demo-reveal', (landing?.gain ?? (passageEnabled ? trip.reveal : 1)).toFixed(4));
       const interactive = landing ? landing.labels > .55 : !passageEnabled || trip.reveal >= .1;
       setProperty(firstLab, '--demo-events', interactive ? 'auto' : 'none');
@@ -301,6 +317,7 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     // One real frame is required during loading to compile shaders and warm
     // targets. After that, scrolling through the biography needs no GPU work.
     if (empty && !firstRender) {
+      clearBuilderAperture();
       setProperty(canvas, 'opacity', '0');
       reportSceneFrame(host);
       if (passageProgress !== passageTarget && !options.reduced && !playing) schedule();
@@ -369,7 +386,25 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
       });
       composer.render(dt);
     }
-    catch { fail(); return; }
+    catch { clearBuilderAperture(); fail(); return; }
+    // The aperture shares the existing canvas surface and the exact transform
+    // of the completed WebGL frame. Native scrolling moves the last good frame
+    // and its registration together, including when this clock stalls.
+    if (showTunnel && !empty && opacity > 0 && (landing?.gain ?? 0) < 1
+      && (document.documentElement.dataset.builderMode === 'true'
+        || hasBuilderAperture && host.lastElementChild?.classList.contains('builder-lens__marks'))) {
+      focalPoint.getWorldPosition(beaconProjection).project(camera);
+      const { x, y } = beaconProjection;
+      if (Number.isFinite(x) && Number.isFinite(y) && Math.abs(x) <= 1 && Math.abs(y) <= 1) {
+        setProperty(host, '--builder-aperture-x', ((x + 1) * 50).toFixed(2) + '%');
+        setProperty(host, '--builder-aperture-y', ((1 - y) * 50).toFixed(2) + '%');
+        setProperty(host, '--builder-aperture-alpha', (opacity * (1 - trip.copy) * (1 - (landing?.gain ?? 0))).toFixed(4));
+        if (!hasBuilderAperture) {
+          hasBuilderAperture = true;
+          host.setAttribute('data-builder-aperture', '');
+        }
+      } else clearBuilderAperture();
+    } else clearBuilderAperture();
     reportSceneFrame(host);
     if (firstRender) { firstRender = false; options.onReady(); }
     if (!frameId && visible && (showTunnel || collection.root.visible || passageInView) && !options.reduced && !playing && document.documentElement.dataset.siteLoading !== 'true') frameId = requestAnimationFrame(render);
@@ -407,6 +442,7 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
   const resetPresentation = () => {
     host.removeAttribute('data-page');
     host.style.removeProperty('--surface-top');
+    clearBuilderAperture();
     stageElement.style.removeProperty('--passage-start');
     stageElement.style.removeProperty('--passage-span');
     stageElement.style.removeProperty('--land-shift');

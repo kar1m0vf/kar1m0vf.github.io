@@ -13,6 +13,14 @@ body.k-control-open { overflow: hidden; }
 .k-control__trigger:hover { background: #12171d; }
 .k-control__trigger:disabled, html[data-site-loading='true'] .k-control__trigger { visibility: hidden; pointer-events: none; }
 
+.k-control__notice {
+  position: fixed; z-index: 71; pointer-events: none;
+  inset-inline: 1rem; bottom: max(5rem, env(safe-area-inset-bottom));
+  width: fit-content; max-width: calc(100% - 2rem); margin-inline: auto;
+  padding: .75rem 1rem; color: #fff; background: #101010; border: 1px solid #666;
+  font: 500 .8125rem/1.4 'Manrope Variable', Manrope, system-ui, sans-serif;
+}
+
 .k-control-logo {
   position: relative; display: inline-flex; align-items: baseline; gap: .45rem;
   padding-bottom: .6rem; color: var(--overlay-ink, #f5f0e8); vertical-align: middle;

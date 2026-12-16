@@ -1,0 +1,174 @@
+/* Native registration: the mark's local position and transform are owned by
+   its subject. Motion is painted on the four children; the anchor is static. */
+:is(.life-story__panels > [role=tabpanel], .price-history-chart, .dispute):has(> .builder-lens__marks) {
+  position: relative;
+}
+
+.builder-lens__marks {
+  --mark-ink: #fafafa;
+  --mark-edge: #0b0b0b;
+  --mark-corner: clamp(16px, 1.7vw, 23px);
+  --mark-weight: 2.5px;
+  --mark-travel: clamp(6px, .65vw, 9px);
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: block;
+  pointer-events: none;
+  color: var(--mark-ink);
+}
+
+.builder-lens__marks > i {
+  position: absolute;
+  width: var(--mark-corner);
+  height: var(--mark-corner);
+}
+.builder-lens__marks > i::before, .builder-lens__marks > i::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+.builder-lens__marks > i::before {
+  inset: -1px;
+  --shadow-width: calc(var(--mark-weight) + 2px);
+  --edge: linear-gradient(var(--mark-edge) 0 0);
+  background: var(--edge) left top / 100% var(--shadow-width) no-repeat,
+              var(--edge) left top / var(--shadow-width) 100% no-repeat;
+}
+.builder-lens__marks > i::after {
+  inset: 0;
+  --ink: linear-gradient(currentColor 0 0);
+  background: var(--ink) left top / 100% var(--mark-weight) no-repeat,
+              var(--ink) left top / var(--mark-weight) 100% no-repeat;
+}
+.builder-lens__marks > i:nth-child(1) { top: 0; left: 0; }
+.builder-lens__marks > i:nth-child(2) { top: 0; right: 0; transform: scaleX(-1); }
+.builder-lens__marks > i:nth-child(3) { bottom: 0; left: 0; transform: scaleY(-1); }
+.builder-lens__marks > i:nth-child(4) { bottom: 0; right: 0; transform: scale(-1); }
+
+/* Breathe away from the anchor and then settle at its edge. */
+.builder-lens__marks > :is(i,.builder-lens__corner) {
+  --mark-dx: calc(-1 * var(--mark-travel));
+  --mark-dy: calc(-1 * var(--mark-travel));
+}
+.builder-lens__marks > :is(i,.builder-lens__corner):nth-child(even) { --mark-dx: var(--mark-travel); }
+.builder-lens__marks > :is(i,.builder-lens__corner):nth-child(n+3) { --mark-dy: var(--mark-travel); }
+@media (prefers-reduced-motion: no-preference) {
+  .builder-lens__marks > :is(i,.builder-lens__corner) {
+    animation: builder-register-pulse 3.6s ease-in-out infinite;
+  }
+  /* The map artwork has its own clip path. Only the registration needs to
+     extend past the SVG viewport when it reaches the outside of the map. */
+  .race-demo__diagram:has(> .builder-lens__marks) { overflow: visible; }
+}
+@keyframes builder-register-pulse {
+  0%, 100% { translate: 0 0; }
+  50% { translate: var(--mark-dx) var(--mark-dy); }
+}
+
+.statement__paper > .builder-lens__marks { inset: -4px; }
+.life-story__panels > [role=tabpanel] > .builder-lens__marks { inset: -6px; }
+.mini-blaster__arena > .builder-lens__marks { inset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  /* The game's arena clips particles. Keep the marks inside that clip at
+     their widest, without changing the game's own overflow. */
+  .mini-blaster__arena > .builder-lens__marks { inset: calc(2px + var(--mark-travel)); }
+}
+
+/* One visual frame, not a second set of brackets around the same scene. */
+.work-index__stage:has(> .builder-lens__marks) > .exhibit-brackets,
+.lab__stage:has(> .builder-lens__marks) > .exhibit-brackets { visibility: hidden; }
+
+.builder-lens__marks--svg {
+  position: static;
+  fill: none;
+  stroke-linejoin: miter;
+}
+.builder-lens__path--edge { stroke: var(--mark-edge); stroke-width: 5px; }
+.builder-lens__path--face { stroke: var(--mark-ink); stroke-width: 2.5px; }
+.builder-lens__marks--lens { display: none; }
+#raceflow[data-landing]:not(:has(:focus-visible:not([data-scene-focus]))) .builder-lens__marks--lens {
+  display: inline;
+  transform: scale(var(--landing-mark-scale, 1));
+}
+
+.builder-lens__marks[data-registration=top][data-anchor-kind=aperture] {
+  inset: 46% auto auto 50%;
+  width: min(32vw, 51svh);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+.builder-lens__marks[data-registration=connections][data-anchor-kind=aperture] {
+  inset: var(--builder-aperture-y, 50%) auto auto var(--builder-aperture-x, 50%);
+  width: clamp(84px, min(24vw, 32svh), 240px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+.continuity-canvas > .builder-lens__marks[data-registration=connections] > i {
+  opacity: var(--builder-aperture-alpha, 0);
+  animation: none;
+}
+.builder-lens__marks[data-registration=contact][data-anchor-kind=aperture] {
+  inset: 9% max(6%, 10px);
+}
+
+.entry-rotate > .builder-lens__marks,
+.builder-lens__marks[data-registration=top][data-anchor-kind=aperture] {
+  --mark-corner: clamp(18px, 2vw, 28px);
+  background:
+    linear-gradient(#fafafa66, #fafafa66) center top / min(60%, 13rem) 1px no-repeat,
+    linear-gradient(#fafafa66, #fafafa66) center bottom / min(60%, 13rem) 1px no-repeat;
+}
+.entry-rotate > .builder-lens__marks[data-size]::before,
+.builder-lens__marks[data-registration=top][data-anchor-kind=aperture]::before,
+.builder-lens__marks[data-registration=contact][data-anchor-kind=aperture]::before {
+  content: attr(data-size);
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  padding: .14rem .43rem;
+  background: #101010;
+  border: 1px solid #6c6c6c;
+  color: #f4f4f4;
+  font: .65rem/1.2 var(--instrument);
+  letter-spacing: .045em;
+}
+.builder-lens__marks[data-registration=top][data-anchor-kind=aperture]::before { content: 'WebGL view'; }
+.builder-lens__marks[data-registration=contact][data-anchor-kind=aperture]::before { content: 'GLIDER STAGE'; }
+
+@media (max-aspect-ratio: 98/100) {
+  .builder-lens__marks[data-registration=top][data-anchor-kind=aperture] {
+    top: 49%;
+    width: min(75vw, 36svh);
+  }
+}
+@media (max-width: 440px) {
+  .builder-lens__marks { --mark-corner: 16px; }
+  .builder-lens__marks[data-registration=contact][data-anchor-kind=aperture] { inset: 11% 8%; }
+}
+
+/* The landing point follows the SVG projection, but its brackets do not
+   rotate with the decorative ring or pulse during an already moving shot. */
+.builder-lens__marks--lens > .builder-lens__corner {
+  /* The enclosing RaceFlow section already applies --landing-gain. */
+  opacity: calc(1 - var(--landing-mark-reveal, 0));
+  animation: none;
+}
+.builder-lens__marks[data-standby] > .builder-lens__corner {
+  opacity: var(--landing-mark-reveal, 0);
+  animation-play-state: paused;
+}
+#raceflow[data-landing] .builder-lens__marks[data-registration=raceflow] > .builder-lens__corner { animation-play-state: paused; }
+#raceflow:has(:focus-visible:not([data-scene-focus])) .builder-lens__marks[data-standby] > .builder-lens__corner { opacity: 1; }
+
+/* Presence fades and scroll-driven opacity are separate. Scroll never eases
+   a subject's position or waits for a timer. */
+.builder-lens__marks[data-leaving],
+.k-control-open .builder-lens__marks,
+.site:has(dialog[open]) .builder-lens__marks { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .builder-lens__marks { transition: opacity .16s ease; }
+  @starting-style { .builder-lens__marks { opacity: 0; } }
+}
