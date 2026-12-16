@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 
 test.describe('The opening sculpture', () => {
   test('renders WebGL and follows the story in both scroll directions', async ({ page }) => {
+    // This complete WebGL trip runs on software rendering in CI. Keep each assertion bounded.
+    test.setTimeout(60_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('/');
