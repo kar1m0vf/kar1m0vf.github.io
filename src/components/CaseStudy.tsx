@@ -55,7 +55,7 @@ function CaseStudyArticle({ work, headingRef, interactive = false, openPhoto }: 
               <a href={repositoryUrl(work)}>GitHub ↗</a>
             </nav>
           </div>
-          <figure className="cover">
+          <figure className={work.scene === 'trendyol' ? 'cover cover--trendyol' : 'cover'}>
             <button type="button" onClick={openPhoto} aria-haspopup="dialog" aria-label={'Open full view of ' + work.title} disabled={!interactive}>
               <ResponsiveImage media={cover} alt={work.alt} />
             </button>

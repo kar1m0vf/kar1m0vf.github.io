@@ -128,6 +128,8 @@
     box-shadow: 0 1.2rem 5rem #0006;
     filter: grayscale(1);
   }
+  /* Trim only the square logo's blank margins; the mark sits above center. */
+  .cover--trendyol img { object-fit: cover; object-position: center 43%; }
   .cover > button:is(:hover,:focus) img { filter: none; }
   .cover figcaption {
     display: flex;
