@@ -160,54 +160,9 @@
 
 /* Keep the controls fixed while a run is paused or resumed. */
 .demo-instrument .blaster-experience { position: relative; width: 100%; min-width: 0; }
-.demo-instrument .blaster-experience .mini-blaster { filter: grayscale(1); color: #fff; --mini-cyan: white; --mini-cyan-soft: #fff6; }
-.demo-instrument .mini-blaster :is(.mini-blaster__heading,.mini-blaster__instructions,.mini-blaster__inbound) {
-  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%);
-}
-.demo-instrument .mini-blaster .mini-blaster__hud {
-  width: 100%; min-height: 3.6rem; margin: 0; border: 0; background: transparent; box-shadow: none;
-  grid-template-columns: 1fr 1fr .8fr .9fr 44px; align-items: center;
-}
-.demo-instrument .mini-blaster__hud::before,
-.demo-instrument .mini-blaster__metric::before,
-.demo-instrument .mini-blaster__pause::before,
-.demo-instrument .mini-blaster__arena::after { content: none; }
-.demo-instrument .mini-blaster .mini-blaster__metric { padding: 0; gap: .23rem; }
-.demo-instrument .mini-blaster__metric > strong { font-size: clamp(.95rem, 3.65cqw, 1.4rem); text-shadow: none; }
-.demo-instrument .mini-blaster__pause { width: 44px; height: 44px; border: 0; min-width: 0; margin: 0; background: none; }
-.demo-instrument .mini-blaster .mini-blaster__arena {
-  --blaster-radius: 0px; aspect-ratio: 2; border-radius: 0; border: 1px solid #fff5;
-  box-shadow: none; background: #080808;
-}
-.demo-instrument .mini-blaster .mini-blaster__overlay {
-  gap: .55rem; padding: 1rem; font-family: 'Manrope Variable',sans-serif;
-}
-.demo-instrument .mini-blaster .mini-blaster__overlay[data-overlay=ready] { padding-top: 22%; background: transparent; backdrop-filter: none; }
-.demo-instrument .mini-blaster__overlay strong { font: 500 clamp(1.35rem,5cqw,2rem)/1.1 'Manrope Variable',sans-serif; letter-spacing: -.055em; }
-.demo-instrument .mini-blaster__overlay p { font-size: .8rem; color: #ccc; }
-.demo-instrument .mini-blaster__overlay button { margin: 0; }
-.demo-instrument .mini-blaster[data-phase=ready] .mini-blaster__wave,
-.demo-instrument .mini-blaster .mini-blaster__overlay[data-overlay=ready] > span { display: none; }
-.demo-instrument .mini-blaster__attract > img { width: 8%; left: 46%; top: 19%; }
-.demo-instrument .mini-blaster__attract > svg { height: 58%; }
-.demo-instrument .mini-blaster .mini-blaster__controls {
-  display: flex; justify-content: flex-end; margin-top: .75rem; gap: .6rem; padding: 0;
-}
-.demo-instrument .mini-blaster .mini-blaster__controls button {
-  background: none; border-radius: 0; box-shadow: none; width: 44px; height: 44px; min-height: 44px;
-  padding: 0; gap: 0; border: 1px solid #ffffff65;
-}
-.demo-instrument .mini-blaster__controls button:disabled { opacity: .45; }
-.demo-instrument .mini-blaster__controls button:not(:disabled):hover { border-color: white; transform: none; }
-.demo-instrument .mini-blaster .mini-blaster__footer {
-  display: block; min-height: 0; text-align: right; line-height: 1; padding: 0; margin: 0;
-}
-.demo-instrument .mini-blaster__footer span { display: none; }
-.demo-instrument .mini-blaster__footer strong { display: block; font-size: .65rem; padding-top: .65rem; color: #ccc; }
 .demo-instrument .blaster-experience .blaster-evidence {
   position: absolute; left: 0; bottom: 0; width: min(calc(100% - 7rem), 16rem); margin: 0; padding: 0; border: 0;
 }
-.demo-instrument .mini-blaster[data-reduced-effects] + .blaster-evidence { bottom: 1.3rem; }
 .demo-instrument .blaster-evidence__grid { display: grid; gap: .5rem; grid-template-columns: repeat(3,minmax(0,1fr)); }
 .demo-instrument .blaster-evidence__shot { height: 44px; }
 .demo-instrument .blaster-evidence__shot .media-shot__open { display: none; }
@@ -231,10 +186,6 @@
   .signal-world__details ol { gap: .35rem; overflow-wrap: anywhere; }
   .signal-world__stations button { font-size: .75rem; }
   .signal-world__stations button span { display: none; }
-  .demo-instrument .mini-blaster .mini-blaster__arena { aspect-ratio: 4/3; }
-  .demo-instrument .mini-blaster__lives { display: none; }
-  .demo-instrument .mini-blaster .mini-blaster__overlay { gap: .4rem; padding-inline: .5rem; }
-  .demo-instrument .mini-blaster__overlay p { font-size: .75rem; }
 }
 @media (hover: hover) {
   .signal-world__toggle:hover strong, .signal-world__stations button:hover { color: white; }

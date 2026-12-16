@@ -6,7 +6,7 @@ import {
   useState,
 } from 'react';
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type {
   FocusEvent as ReactFocusEvent,
   KeyboardEvent as ReactKeyboardEvent,
@@ -25,6 +25,7 @@ import {
 } from './engine';
 import { renderGame } from './renderer';
 import {
+  MINI_BLASTER_DURATION_MS,
   MINI_BLASTER_MAX_HULL,
   MINI_BLASTER_MAX_SCORE,
   MINI_BLASTER_BEST_KEY,
@@ -50,12 +51,15 @@ const formatTime = (milliseconds: number) => `${(milliseconds / 1_000).toFixed(1
 function PhaseOverlay({ phase, children }: { phase: GamePhase; children: ReactNode }) {
   const present = useIsPresent();
   const reduced = useReducedMotion();
+  const isResult = phase === 'complete' || phase === 'failed';
   return (
     <motion.div className="mini-blaster__overlay" data-overlay={phase} inert={!present}
-      initial={reduced ? false : { opacity: 0, y: 5 }}
+      initial={reduced ? false : { opacity: 0, y: isResult ? 0 : 5 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: reduced ? 0 : present ? .26 : .16, ease: [.22, 1, .36, 1] }}>
+      exit={reduced || phase !== 'ready' ? { opacity: 0 } : { opacity: 0, y: -12 }}
+      transition={reduced ? { duration: 0 } : isResult && present
+        ? { duration: phase === 'failed' ? .56 : .44, ease: [.34, .02, .34, 1] }
+        : { duration: present ? .26 : .16, ease: [.22, 1, .36, 1] }}>
       {children}
     </motion.div>
   );
@@ -162,7 +166,7 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
     if (time - lastHudAtRef.current >= hudIntervalMs || result) {
       lastHudAtRef.current = time;
       const nextHud = getHudSnapshot(gameRef.current);
-      if (nextHud.hull < lastHullRef.current) playSound('hit');
+      if (nextHud.hull < lastHullRef.current && result !== 'failed') playSound('hit');
       lastHullRef.current = nextHud.hull;
       setHud(nextHud);
     }
@@ -428,21 +432,7 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
   };
 
   const showInbound = Boolean(inboundSignal && (phase === 'ready' || phase === 'loading'));
-  const primaryLabel = phase === 'running'
-    ? 'Pause'
-    : phase === 'paused'
-      ? 'Resume'
-      : phase === 'loading'
-        ? 'Loading'
-        : phase === 'ready'
-          ? 'Play 15-second run'
-          : 'Run again';
-
-  const handlePrimaryAction = () => {
-    if (phase === 'running') pauseRun();
-    else if (phase === 'paused') resumeRun();
-    else if (phase !== 'loading') void startRun();
-  };
+  const inFlight = phase === 'running' || phase === 'paused';
 
   return (
     <section
@@ -485,15 +475,13 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
           <span>Time</span>
           <strong>{formatTime(hud.timeLeftMs)}</strong>
         </div>
-        <button
-          aria-label={phase === 'paused' ? 'Resume Mini Blaster' : 'Pause Mini Blaster'}
-          className="mini-blaster__pause"
-          disabled={phase !== 'running' && phase !== 'paused'}
-          onClick={togglePause}
-          type="button"
-        >
-          {phase === 'paused' ? <PlayIcon /> : <PauseIcon />}
-        </button>
+        <div className="mini-blaster__metric mini-blaster__wave">
+          <span>Wave</span>
+          <strong>{hud.wave.replace('WAVE ', '')}</strong>
+        </div>
+        <div className="mini-blaster__timeline" aria-hidden="true">
+          <i style={{ transform: `scaleX(${1 - hud.timeLeftMs / MINI_BLASTER_DURATION_MS})` }} />
+        </div>
       </div>
 
       <div
@@ -514,21 +502,48 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
         <canvas aria-hidden="true" className="mini-blaster__canvas" ref={canvasRef} />
         <AnimatePresence initial={false}>
           {phase === 'ready' && <motion.div aria-hidden="true" className="mini-blaster__attract"
-            exit={{ opacity: 0 }} transition={{ duration: reducedEffects ? 0 : .2 }}>
-            <div /><svg fill="none" viewBox="0 0 1000 500" preserveAspectRatio="none"><path d="M-40 -30C60 210 200 80 420 210C520 270 560 220 500 260" /></svg><img alt="" src="/media/blaster/mini/player.webp" />
+            exit={reducedEffects ? { opacity: 0 } : { y: '-101%' }}
+            transition={{ duration: reducedEffects ? 0 : .43, ease: [.42, 0, .19, 1] }}>
+            <svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMin slice" fill="none">
+              <g stroke="currentColor">
+                <circle cx="300" cy="88" r="55" strokeDasharray="2 6.64" />
+                <circle cx="300" cy="88" r="83" opacity=".38" />
+                <circle cx="300" cy="88" r="153" opacity=".3" />
+                <path d="M-10 187Q110 155 240 72T610 43" opacity=".7"/>
+                <path d="M-10 46C156 56 178 177 300 164S430 39 610 3" opacity=".54"/>
+                <path d="M-10 224Q110 126 300 88T610 115" strokeDasharray="3 5" />
+                <path d="M173 64h8m-4-4v8M420 119h8m-4-4v8M103 104h8m-4-4v8M485 63h8m-4-4v8"/>
+              </g>
+              <g fill="#dedede">
+                <circle cx="230" cy="78" r="2.75" />
+                <circle cx="410" cy="75.5" r="2" />
+                <circle cx="181" cy="132" r="2" />
+              </g>
+            </svg>
+            <img alt="" src="/media/blaster/mini/player.webp" />
           </motion.div>}
         </AnimatePresence>
-        <span aria-hidden="true" className="mini-blaster__scanlines" />
-        <span aria-hidden="true" className="mini-blaster__wave">{hud.wave}</span>
-
+        {phase === 'failed' && !reducedEffects && (
+          <div aria-hidden="true" className="mini-blaster__loss-layer">
+            <div
+              className="mini-blaster__loss"
+              style={{
+                '--loss-x': `${gameRef.current.player.x * 100}%`,
+                '--loss-y': `${gameRef.current.player.y * 100}%`,
+              } as CSSProperties}
+            >
+              <img alt="" src="/media/blaster/mini/player.webp" />
+            </div>
+          </div>
+        )}
         <AnimatePresence initial={false}>
           {phase !== 'running' && <PhaseOverlay key={phase} phase={phase}>
             {phase === 'ready' ? (
               <>
-                <span>15 seconds. Your best shot.</span>
-                <strong>Ready when you are.</strong>
-                <p>Drag or use WASD. Your weapon fires automatically.</p>
-                <button onClick={() => void startRun()} type="button">Play 15 seconds</button>
+                <strong>Two waves. One boss.</strong>
+                <button onClick={() => void startRun()} type="button">
+                  <PlayIcon /> Play 15 seconds
+                </button>
               </>
             ) : null}
             {phase === 'loading' ? (
@@ -540,9 +555,7 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
             ) : null}
             {phase === 'paused' ? (
               <>
-                <span>Take your time</span>
                 <strong>Paused.</strong>
-                <p>Your position and score are preserved.</p>
                 <button onClick={resumeRun} type="button">Resume</button>
               </>
             ) : null}
@@ -556,9 +569,8 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
             ) : null}
             {phase === 'failed' ? (
               <>
-                <span>Signal lost</span>
-                <strong>Ship down.</strong>
-                <p>One more try?</p>
+                <span>Ship down</span>
+                <strong>{formatScore(hud.score)} points.</strong>
                 <button onClick={restartRun} type="button">Retry</button>
               </>
             ) : null}
@@ -580,14 +592,25 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
       </p>
 
       <div className="mini-blaster__controls">
-        <button disabled={phase === 'loading'} onClick={handlePrimaryAction} title={primaryLabel} type="button">
-          {phase === 'running' ? <PauseIcon /> : <PlayIcon />}
-          <span className="mini-blaster__sr">{primaryLabel}</span>
-        </button>
-        <button disabled={phase === 'loading' || phase === 'ready'} onClick={restartRun} title="Restart" type="button">
-          <RestartIcon />
-          <span className="mini-blaster__sr">Restart</span>
-        </button>
+        {inFlight || phase === 'complete' || phase === 'failed' ? (
+          <>
+            {inFlight && (
+              <button
+                aria-label={phase === 'paused' ? 'Resume Mini Blaster' : 'Pause Mini Blaster'}
+                className="mini-blaster__pause"
+                onClick={togglePause}
+                type="button"
+              >
+                {phase === 'paused' ? <PlayIcon /> : <PauseIcon />}
+              </button>
+            )}
+            <button aria-label="Restart" onClick={restartRun} type="button">
+              <RestartIcon />
+            </button>
+          </>
+        ) : (
+          <span className="mini-blaster__caption">Original game</span>
+        )}
       </div>
 
       <footer className="mini-blaster__footer">

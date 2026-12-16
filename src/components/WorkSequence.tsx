@@ -15,7 +15,7 @@ const prompts: Record<DemoId, string> = {
   shadowops: 'ShadowOps learns browser tasks. Review its plan to flag a duplicate payment.',
   nar: 'Pick a cake from my bakery storefront, change the quantity or save it for later.',
   trendyol: 'My Telegram bot tracks prices. Set a target and test a midnight discount.',
-  blaster: 'Try a 15-second round of my desktop game. Drag to move or use the arrow keys.',
+  blaster: 'Drag or use the arrow keys to dodge the drones. Your ship fires automatically.',
 };
 
 const number = (value: number) => String(value).padStart(2, '0');

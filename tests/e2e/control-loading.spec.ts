@@ -245,7 +245,7 @@ test('reduced motion and blocked storage keep controls and game icons usable', a
   await expect(page.locator('html')).toHaveAttribute('data-builder-mode', 'true');
   await dialog(page).getByRole('link', { name: 'Blaster', exact: true }).click();
   const game = page.locator('.mini-blaster');
-  await game.getByRole('button', { name: 'Play 15-second run', exact: true }).click();
+  await game.getByRole('button', { name: 'Play 15 seconds', exact: true }).click();
   await expect(game).toHaveAttribute('data-phase', 'running');
   const pause = game.getByRole('button', { name: 'Pause Mini Blaster', exact: true });
   await expect(pause.locator('svg')).toHaveCount(1);
