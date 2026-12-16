@@ -3,7 +3,7 @@ import { selectedWork, repositoryUrl, workIndexPath, workPath, type Work } from 
 import { galleryFor } from '../data/projects';
 import { caseNotes } from '../data/caseNotes';
 import { ResponsiveImage } from './ResponsiveImage';
-import { ChevronLeftIcon } from './Icons';
+import { ArrowIcon, ChevronLeftIcon } from './Icons';
 import { ContactLinks } from './ContactLinks';
 import { MediaLightbox } from './MediaLightbox';
 
@@ -50,8 +50,11 @@ function CaseStudyArticle({ work, headingRef, interactive = false, openPhoto }: 
             </div>
             <p className="lead">{work.description}</p>
             <nav aria-label="Project links" className="case-project-links">
-              {work.scene && <a href={`/#${work.scene}`}>Try it on my site ↓</a>}
-              {work.demo && <a href={work.demo}>{work.scene === 'trendyol' ? 'Open Telegram' : 'Open demo'} ↗</a>}
+              {work.scene === 'raceflow' && work.demo && <a href={work.demo}>
+                {work.demoLabel} <ArrowIcon width="1em" height="1em" style={{ verticalAlign: '-.12em' }} />
+              </a>}
+              <a href={`/#${work.scene}`}>{work.scene === 'raceflow' ? 'Try mini demo' : 'Try it on my site'} ↓</a>
+              {work.scene !== 'raceflow' && work.demo && <a href={work.demo}>{work.scene === 'trendyol' ? 'Open Telegram' : 'Open demo'} ↗</a>}
               <a href={repositoryUrl(work)}>GitHub ↗</a>
             </nav>
           </div>

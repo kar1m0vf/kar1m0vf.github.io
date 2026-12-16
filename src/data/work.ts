@@ -15,6 +15,7 @@ export interface Work {
   alt: string;
   repository: string;
   demo?: string;
+  demoLabel?: string;
   scene: DemoId;
 }
 
@@ -31,6 +32,8 @@ export const selectedWork: readonly Work[] = [
     small: '/media/field/raceflow-small.webp',
     alt: 'Map of spectator routes to Sahil and Icherisheher in Baku RaceFlow',
     repository: 'baku-raceflow',
+    demo: 'https://baku-raceflow.vercel.app/',
+    demoLabel: 'Open full simulator',
     scene: 'raceflow',
   },
   {
