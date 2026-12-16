@@ -11,6 +11,8 @@ async function openIndex(page: Page) {
 }
 
 test('project tabs, arrows and demo links follow the same selection', async ({ page }) => {
+  // Allow the full keyboard and click sequence on mobile without extending individual assertions.
+  test.setTimeout(60_000);
   const work = await openIndex(page);
   const checkSelection = async (index: number) => {
     const project = selectedWork[index]!;

@@ -6,6 +6,8 @@ const loaded = async (page: import('@playwright/test').Page, hash: string) => {
 };
 
 test('the old About URL opens the new biography and its four keyboard-accessible stories', async ({ page }) => {
+  // Exercise the legacy link and keyboard controls independently of the scroll animation.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await loaded(page, '#method');
   const about = page.locator('#journey');
   await expect(about).toBeInViewport();
