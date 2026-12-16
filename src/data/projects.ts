@@ -118,16 +118,34 @@ export const projectWorlds: readonly ProjectWorld[] = [
   },
 ] as const;
 
+// These screenshots belong only to the case-study lightbox, not to projectWorlds
+// (whose media are shared with the interactive demos and the home loader).
+const caseGalleryExtras: Partial<Record<Work['scene'], readonly ProjectMedia[]>> = {
+  raceflow: [
+    responsiveMedia('case/raceflow/nearest-station', [720, 1440], 'Baku RaceFlow simulation at 30 minutes: 102 people queue at Sahil when spectators use the nearest station', 'Nearest station · Simulated queue at 30:00', 1440, 960),
+    responsiveMedia('case/raceflow/queue-routing', [720, 1440], 'Baku RaceFlow simulation at 30 minutes with queue-aware routing: 46 people queue at Sahil and 13 at Icherisheher', 'Queue-aware routing · Simulated queue at 30:00', 1440, 960),
+  ],
+  shadowops: [
+    responsiveMedia('case/shadowops/workflow-overview', [720, 1440], 'ShadowOps archive overview showing recorded actions, workflow steps and verified synthetic dispute DSP-1002', 'Workflow · Demo run overview', 1440, 900),
+    responsiveMedia('case/shadowops/archived-confirmation', [720, 1265], 'Archived ShadowBank sandbox screenshot confirming the synthetic dispute DSP-1002 and its verified payment', 'Archive · Verified synthetic dispute', 1265, 942),
+  ],
+  nar: [
+    responsiveMedia('case/nar/favorites', [720, 1440], 'Nar Patisserie shortlist with strawberry cheesecake, macarons and iced latte', 'Favorites · Saved shortlist', 1440, 900),
+    responsiveMedia('case/nar/basket', [720, 1440], 'Nar Patisserie cart with three product lines, editable quantities and an order total', 'Basket · Quantities and totals', 1440, 1000),
+  ],
+};
+
 export function galleryFor(work: Work): readonly ProjectMedia[] {
   const captures = projectWorlds.find(project => project.id === work.scene)?.media;
-  if (captures?.length) {
-    // The cover is the gameplay frame, while the game demo starts with its menu.
-    const first = captures.find(photo => photo.src === work.cover);
-    return first ? [first, ...captures.filter(photo => photo !== first)] : captures;
-  }
-  return [{
-    alt: work.alt, caption: work.title, width: 1400,
-    height: work.scene === 'raceflow' ? 890 : 875,
-    src: work.cover, srcSet: `${work.small} 680w, ${work.cover} 1400w`, avifSrcSet: '',
-  }];
+  // The Blaster cover is the gameplay frame, while its embedded demo starts with the menu.
+  const cover = captures?.find(photo => photo.src === work.cover);
+  const existing = captures?.length
+    ? cover ? [cover, ...captures.filter(photo => photo !== cover)] : captures
+    : [{
+      alt: work.alt, caption: work.title, width: 1400,
+      height: work.scene === 'raceflow' ? 890 : 875,
+      src: work.cover, srcSet: `${work.small} 680w, ${work.cover} 1400w`, avifSrcSet: '',
+    }];
+  const extras = caseGalleryExtras[work.scene];
+  return extras ? [...existing, ...extras] : existing;
 }

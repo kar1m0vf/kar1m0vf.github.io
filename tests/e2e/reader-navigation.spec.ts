@@ -1,6 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { selectedWork, workPath } from '../../src/data/work';
 
+const galleryCounts = { raceflow: 3, abb: 1, shadowops: 3, nar: 5, trendyol: 1, blaster: 3 } as const;
+const photoLabel = (index: number, total: number) => `${String(index).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+
 const viewer = (page: Page) => page.getByRole('dialog', { name: /image viewer/i });
 const ready = (page: Page) => expect(page.locator('.site')).toHaveAttribute('aria-busy', 'false', { timeout: 25000 });
 
@@ -14,7 +17,9 @@ test('all six covers open the shared viewer, including single photographs with i
     await expect(dialog).toBeVisible();
     await expect(page.locator('.cover a[href^="/media/"]')).toHaveCount(0);
     await expect.poll(() => dialog.locator('img').first().evaluate(e => (e as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-    const single = !['nar','blaster'].includes(project.scene);
+    const count = galleryCounts[project.scene];
+    const single = count === 1;
+    await expect(dialog.locator('.media-lightbox__footer')).toContainText(photoLabel(1, count));
     for (const name of ['Previous','Next']) {
       const button = dialog.getByRole('button', { name, exact: true });
       await expect(button).toBeVisible();
@@ -24,7 +29,7 @@ test('all six covers open the shared viewer, including single photographs with i
       } else await expect(button).toBeEnabled();
     }
     await page.keyboard.press('ArrowRight');
-    await expect(dialog.locator('.media-lightbox__footer')).toContainText(single ? '01 / 01' : '02 / 03');
+    await expect(dialog.locator('.media-lightbox__footer')).toContainText(photoLabel(single ? 1 : 2, count));
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(opener).toBeFocused();
@@ -39,14 +44,14 @@ test('Back closes a gallery before leaving the article and Forward restores its 
   await opener.click();
   const dialog = viewer(page);
   await dialog.getByRole('button', { name: 'Next', exact: true }).click();
-  await expect(dialog.locator('.media-lightbox__footer')).toContainText('02 / 03');
+  await expect(dialog.locator('.media-lightbox__footer')).toContainText(photoLabel(2, galleryCounts.nar));
   await page.goBack();
   await expect(dialog).toHaveCount(0);
   await expect(opener).toBeFocused();
   await page.goForward();
-  await expect(dialog.locator('.media-lightbox__footer')).toContainText('02 / 03');
+  await expect(dialog.locator('.media-lightbox__footer')).toContainText(photoLabel(2, galleryCounts.nar));
   await page.reload();
-  await expect(dialog.locator('.media-lightbox__footer')).toContainText('02 / 03');
+  await expect(dialog.locator('.media-lightbox__footer')).toContainText(photoLabel(2, galleryCounts.nar));
   await dialog.getByRole('button', { name: 'Zoom in' }).click();
   await expect(dialog.locator('output')).toHaveText('150%');
   await dialog.getByRole('button', { name: 'Fit image' }).click();
