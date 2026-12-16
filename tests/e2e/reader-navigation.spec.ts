@@ -211,11 +211,19 @@ test('details support Back, Forward and Escape without leaving the demo', async 
 });
 
 test('Case study waits for the details exit and Back returns to the closed demo', async ({ page }) => {
+  test.setTimeout(60_000);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/#abb');
   await ready(page);
   const opener = page.locator('#abb .project-build-trigger');
   const dialog = page.locator('#abb-build-details');
+  // A busy frame can delay the CSS timeline beyond the old 320 ms timer.
+  await page.addStyleTag({ content: `
+    #abb-build-details[data-state="closing"] .project-build__surface {
+      animation-delay: 100ms;
+      animation-duration: 450ms;
+    }
+  ` });
   await opener.click();
   await dialog.evaluate(element => {
     const el = element as HTMLDialogElement;
@@ -241,4 +249,19 @@ test('Case study waits for the details exit and Back returns to the closed demo'
   await expect(article).toBeFocused();
   await expect(dialog).not.toBeVisible();
   await expect(page.locator('.site-loader')).toHaveCount(0);
+});
+
+test('a disabled details animation cannot strand the Case study navigation', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/#abb');
+  await ready(page);
+  const dialog = page.locator('#abb-build-details');
+  await page.addStyleTag({ content: '#abb-build-details[data-state="closing"] .project-build__surface { animation: none; }' });
+  await page.locator('#abb .project-build-trigger').click();
+  await dialog.getByRole('link', { name: 'Case study' }).click();
+  await expect(page).toHaveURL(/\/work\/abb-digital-documents\/$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'ABB Digital Documents' })).toBeFocused();
+  await expect(dialog).not.toHaveAttribute('open');
+  await expect(page.locator('body')).not.toHaveClass(/k-control-open/);
 });

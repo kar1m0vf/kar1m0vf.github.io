@@ -12,6 +12,10 @@ import { ProjectProcess } from './ProjectProcess';
 import { OverlayScrollArea } from './OverlayScrollArea';
 import './ProjectBuildDetails.css';
 
+// The normal exit is 240 ms. Leave ample time for it to receive a frame,
+// but release the modal if the browser suppresses the animation event.
+const exitFallbackMs = 1200;
+
 export function ProjectBuildDetails({ project, onCaseStudy }: {
   project: { id: DemoId; title: string; index: string; stack: readonly string[] };
   onCaseStudy?: (work: Work, opener: HTMLButtonElement | null) => void;
@@ -70,6 +74,12 @@ export function ProjectBuildDetails({ project, onCaseStudy }: {
     if (!restore) playSound('open');
   };
 
+  const finishClosing = (dialog: HTMLDialogElement) => {
+    if (!dialog.open || dialog.dataset.state !== 'closing') return;
+    window.clearTimeout(closeTimerRef.current);
+    dialog.close();
+  };
+
   const closeDetails = () => {
     const dialog = dialogRef.current;
     if (!dialog?.open || dialog.dataset.state === 'closing' || waitingForBack.current) return;
@@ -87,10 +97,9 @@ export function ProjectBuildDetails({ project, onCaseStudy }: {
     }
     dialog.style.setProperty('--exit-backdrop-opacity', getComputedStyle(dialog, '::backdrop').opacity);
     dialog.dataset.state = 'closing';
-    if (reducedMotion) dialog.close();
+    if (reducedMotion) finishClosing(dialog);
     else {
-      // A bounded fallback also releases the modal in background tabs.
-      closeTimerRef.current = window.setTimeout(() => dialog.close(), 320);
+      closeTimerRef.current = window.setTimeout(() => finishClosing(dialog), exitFallbackMs);
     }
   };
 
@@ -174,7 +183,8 @@ export function ProjectBuildDetails({ project, onCaseStudy }: {
           }}
           onPointerCancel={() => { outsidePointerRef.current = false; }}>
           <div className="project-build__surface" onAnimationEnd={(event) => {
-            if (event.target === event.currentTarget && event.animationName === 'project-build-exit') dialogRef.current?.close();
+            const dialog = dialogRef.current;
+            if (dialog && event.target === event.currentTarget && event.animationName === 'project-build-exit') finishClosing(dialog);
           }}>
             <header className="project-build__header">
               <div className="project-build__intro">

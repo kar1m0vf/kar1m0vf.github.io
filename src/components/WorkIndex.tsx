@@ -20,7 +20,6 @@ export function WorkIndex() {
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const { playSound } = useSound();
   const drag = useRef<{ x: number; y: number } | null>(null);
-  const dragTime = useRef(0);
   const swiped = useRef(false);
 
   const select = (index: number, focus = false) => {
@@ -47,7 +46,6 @@ export function WorkIndex() {
 
   const startDrag = (event: PointerEvent<HTMLAnchorElement>) => {
     if (!event.isPrimary || event.button !== 0) return;
-    dragTime.current = event.timeStamp;
     swiped.current = false;
     drag.current = { x: event.clientX, y: event.clientY };
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -57,13 +55,7 @@ export function WorkIndex() {
     const dx = event.clientX - drag.current.x;
     const dy = event.clientY - drag.current.y;
     drag.current = null;
-    // Chromium may suppress a tap immediately after a fast swipe.
-    if (event.pointerType === 'touch' && Math.hypot(dx, dy) < 8 && event.timeStamp - dragTime.current < 550) {
-      event.preventDefault();
-      event.currentTarget.click();
-      swiped.current = true;
-      return;
-    }
+    // Let a tap activate the link natively. Only suppress the click after a swipe.
     if (Math.abs(dx) > Math.max(38, Math.abs(dy) * 1.25)) {
       swiped.current = true;
       select(active + (dx < 0 ? 1 : -1));

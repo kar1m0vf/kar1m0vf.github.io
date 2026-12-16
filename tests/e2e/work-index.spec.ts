@@ -49,25 +49,39 @@ test('project tabs, arrows and demo links follow the same selection', async ({ p
 test.describe('Touch navigation', () => {
   test.use({ hasTouch: true });
 
-  test('a touch swipe changes the preview without opening the case study', async ({ page }) => {
-    const work = await openIndex(page);
-    const stage = work.locator('.work-index__stage');
-    await stage.scrollIntoViewIfNeeded();
-    const box = (await stage.boundingBox())!;
-    const session = await page.context().newCDPSession(page);
-    const point = (fraction: number) => ({ x: box.x + box.width * fraction, y: box.y + box.height / 2 });
-    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point(.8)] });
-    for (const x of [.7, .55, .4, .2]) {
-      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point(x)] });
-    }
-    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await session.detach();
-    await expect(work.getByRole('tab', { selected: true })).toHaveAccessibleName('ABB Digital Documents');
-    await expect(page).toHaveURL(/#work$/);
-    await stage.tap();
-    await expect(page).toHaveURL(/\/work\/abb-digital-documents\/$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('ABB Digital Documents');
-  });
+  for (const [initial, target] of [[0, 1], [2, 3]]) {
+    const startingProject = selectedWork[initial]!;
+    const nextProject = selectedWork[target]!;
+    test(`a touch swipe previews ${nextProject.title} and one tap opens only its case study`, async ({ page }) => {
+      test.setTimeout(60_000);
+      const work = await openIndex(page);
+      if (initial !== 0) await work.getByRole('tab', { name: startingProject.title }).tap();
+      const stage = work.locator('.work-index__stage');
+      await stage.scrollIntoViewIfNeeded();
+      const box = (await stage.boundingBox())!;
+      const session = await page.context().newCDPSession(page);
+      const point = (fraction: number) => ({ x: box.x + box.width * fraction, y: box.y + box.height / 2 });
+      await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point(.8)] });
+      for (const x of [.7, .55, .4, .2]) {
+        await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point(x)] });
+      }
+      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await session.detach();
+      await expect(work.getByRole('tab', { selected: true })).toHaveAccessibleName(nextProject.title);
+      await expect(page).toHaveURL(/#work$/);
+
+      const previousHistoryLength = await page.evaluate(() => history.length);
+      await stage.tap();
+      await expect(page).toHaveURL(workPath(nextProject));
+      await expect(page.getByRole('dialog', { name: /image viewer/i })).toHaveCount(0);
+      await expect(page.getByRole('heading', { level: 1, name: nextProject.title })).toBeFocused();
+      expect(await page.evaluate(() => history.length)).toBe(previousHistoryLength + 1);
+
+      await page.goBack();
+      await expect(page).toHaveURL(/#work$/);
+      await expect(work.getByRole('tab', { selected: true })).toHaveAccessibleName(nextProject.title);
+    });
+  }
 });
 
 test.describe('Static project pages', () => {
