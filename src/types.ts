@@ -15,19 +15,11 @@ export interface ProjectBuildStory {
   layers: readonly [ProjectBuildLayer, ProjectBuildLayer, ProjectBuildLayer];
 }
 
-export interface ProjectStoryChapter {
-  label: string;
-  title: string;
-  detail: string;
-}
-
 export interface ProjectStory {
-  flow: readonly string[];
-  check: string;
+  flow: readonly [string, string, string, string, string];
   decision: string;
-  scope: string;
-  contribution: string;
-  chapters: readonly [ProjectStoryChapter, ProjectStoryChapter, ProjectStoryChapter];
+  reason: string;
+  tryIt: string;
 }
 
 export interface ProjectLink {
@@ -53,10 +45,6 @@ export interface SignalGate {
 }
 
 export interface PriceObservatoryConfig {
-  facts: readonly {
-    detail: string;
-    label: string;
-  }[];
   gates: readonly SignalGate[];
   instruction: string;
   sampleLabel: string;

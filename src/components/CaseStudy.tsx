@@ -72,7 +72,7 @@ function CaseStudyArticle({ work, headingRef, interactive = false, openPhoto }: 
             </div>
             <div>
               <h3>What I built</h3><p>{notes.approach}</p>
-              <h3>What changed</h3><p>{notes.result}</p>
+              <h3>Result</h3><p>{notes.result}</p>
               <h3>Scope</h3><p>{notes.scope}</p>
               {work.slug === 'baku-raceflow' && <RaceComparison />}
               <a className="proof" href={notes.proof.href}>{notes.proof.label} ↗</a>

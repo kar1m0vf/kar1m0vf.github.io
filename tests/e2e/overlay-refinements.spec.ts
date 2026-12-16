@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { selectedWork, workPath } from '../../src/data/work';
 
 const ready = async (page: Page, hash: string) => {
   await page.goto(`/${hash}`);
@@ -281,4 +282,32 @@ test('project custom rail stays synchronized without moving its header', async (
     headerSelector: '.project-build__header',
     closeName: 'Close project details',
   });
+});
+
+test('each demo explains one decision, suggests a local action and hides the unused rail', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await ready(page, '#raceflow');
+  const actions = {
+    raceflow: 'Fixed signs', abb: 'Edit period', shadowops: 'Check record',
+    nar: 'Start over', trendyol: 'Quiet hours', blaster: 'Play 15 seconds',
+  };
+  for (const work of selectedWork) {
+    const { scene } = work;
+    const opener = page.locator(`#${scene} .project-build-trigger`);
+    await opener.click();
+    const dialog = page.locator(`#${scene}-build-details`);
+    await expect(dialog.locator('.project-process li')).toHaveCount(5);
+    await expect(dialog.locator('.project-build__decision')).toHaveText(/\S/);
+    await expect(dialog.getByRole('heading', { name: 'Try it here', exact: true })).toBeVisible();
+    await expect(dialog.locator('.project-build__copy').last()).toContainText(actions[scene]);
+    await expect(dialog.getByRole('link', { name: 'Case study', exact: true })).toHaveAttribute('href', workPath(work));
+    const body = dialog.locator('.project-build__body');
+    await expect.poll(() => body.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    await expect(dialog.locator('.overlay-scroll-area__rail')).toBeHidden();
+    await expect(dialog.getByRole('scrollbar')).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Back to project' }).click();
+    await expect(opener).toBeFocused();
+  }
 });

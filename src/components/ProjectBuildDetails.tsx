@@ -17,7 +17,7 @@ import './ProjectBuildDetails.css';
 const exitFallbackMs = 1200;
 
 export function ProjectBuildDetails({ project, onCaseStudy }: {
-  project: { id: DemoId; title: string; index: string; stack: readonly string[] };
+  project: { id: DemoId; title: string; index: string };
   onCaseStudy?: (work: Work, opener: HTMLButtonElement | null) => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -196,36 +196,15 @@ export function ProjectBuildDetails({ project, onCaseStudy }: {
             <OverlayScrollArea active={isOpen} ariaLabel={`Scroll ${project.title} story`} viewportClassName="project-build__body" viewportLabel={`${project.title} story`}>
               {isOpen ? <ProjectProcess steps={story.flow} title={project.title} /> : null}
               <div className="project-build__reading">
-                <p className="project-build__overview">{story.contribution}</p>
-                <div className="project-build__decision">
-                  <p className="project-build__label">The design question</p>
-                  <blockquote>{story.decision}</blockquote>
-                </div>
-                <div className="project-build__story">
-                  {story.chapters.map((chapter, index) => (
-                    <section className="project-build__chapter" key={chapter.label}
-                      aria-labelledby={`${dialogId}-${index}-title`}>
-                      <p className="project-build__label">{String(index + 1).padStart(2, '0')} · {chapter.label}</p>
-                      <h3 id={`${dialogId}-${index}-title`}>{chapter.title}</h3>
-                      <p className="project-build__copy">{chapter.detail}</p>
-                    </section>
-                  ))}
-                </div>
-                <aside className="project-build__scope">
-                  <p className="project-build__label">Project scope</p>
-                  <p className="project-build__copy">{story.scope}</p>
-                </aside>
-                <dl className="project-build__meta">
-                  <div><dt>What I tested</dt><dd>{story.check}</dd></div>
-                </dl>
-                <section aria-labelledby={`${dialogId}-stack-title`} className="project-build__stack">
-                  <h3 className="project-build__label" id={`${dialogId}-stack-title`}>Built with</h3>
-                  <ul>{project.stack.map((technology) => <li key={technology}>{technology}</li>)}</ul>
-                </section>
+                <p className="project-build__label">The decision</p>
+                <h3 className="project-build__decision">{story.decision}</h3>
+                <p className="project-build__copy">{story.reason}</p>
+                <h3 className="project-build__label project-build__try">Try it here</h3>
+                <p className="project-build__copy">{story.tryIt}</p>
               </div>
             </OverlayScrollArea>
             <footer className="project-build__footer">
-              <a href={workPath(caseStudy)} onClick={followCaseStudy}>Case study ↗</a>
+              <a href={workPath(caseStudy)} onClick={followCaseStudy}>Case study<ArrowIcon /></a>
               <button onClick={closeDetails} type="button">Back to project<ArrowIcon /></button>
             </footer>
           </div>

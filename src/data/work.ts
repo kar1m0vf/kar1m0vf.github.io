@@ -85,7 +85,7 @@ export const selectedWork: readonly Work[] = [
     field: 'Telegram bot',
     tech: 'Python · SQLite',
     summary: 'A Telegram bot that watches prices and respects your quiet hours.',
-    question: 'Should a price drop wake you up?',
+    question: 'Can I track several prices in one chat?',
     description: 'I built a Telegram bot that tracks price changes, keeps a history and checks your target and quiet hours before sending an alert.',
     cover: '/media/trendyol/logo-960.webp',
     small: '/media/trendyol/logo-560.webp',

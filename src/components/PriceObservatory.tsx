@@ -111,7 +111,7 @@ export function PriceObservatory({
             reason: `${formatPrice(completedCheck.currentPrice)} is above your ${formatPrice(completedCheck.targetPrice)} target.`,
           }
         : completedCheck.outcome === 'held'
-          ? { key: 'held', title: 'Quiet hours are on.', reason: 'The price matches. Your alert would wait until 07:00.' }
+          ? { key: 'held', title: 'Quiet hours are on.', reason: 'The price matches, but this check would not send an alert. Quiet hours end at 07:00.' }
           : { key: 'released', title: 'Your price is here.', reason: 'The price matches. You would receive an alert in Telegram.' }
       : { key: 'idle', title: 'Waiting for your check.', reason: 'Change either price to test the alert.' };
 
@@ -218,7 +218,7 @@ export function PriceObservatory({
         <button type="button" className="signal-world__toggle" ref={toggleRef}
           aria-expanded={expanded} aria-controls={detailsId}
           onClick={() => { playSound(expanded ? 'toggle-off' : 'toggle-on'); setExpanded(!expanded); }}>
-          <span>Under the hood</span><strong>Three engineering choices</strong><DisclosureIcon />
+          <span>Demo readout</span><strong>Follow this price check</strong><DisclosureIcon />
         </button>
         <div className="signal-world__reveal" id={detailsId} inert={!expanded}
           onTransitionEnd={event => {
@@ -232,13 +232,12 @@ export function PriceObservatory({
                     <span>{String(index + 1).padStart(2, '0')}</span><strong>{gate.label}</strong>
                   </button>
                   <p>{gate.detail}</p>
-                  <em>{gate.id === 'memory' ? 'History +1' : gate.id === 'rule'
+                  <em>{gate.id === 'memory' ? formatPrice(currentPrice) : gate.id === 'rule'
                     ? `${formatPrice(currentPrice)} ${targetMatched ? '≤' : '>'} ${formatPrice(targetPrice)}`
-                    : `${config.simulation.time} · ${quietHours ? 'wait' : 'open'}`}</em>
+                    : `${config.simulation.time} · ${quietHours ? 'muted' : 'open'}`}</em>
                 </li>
               ))}
             </ol>
-            <ul>{config.facts.map((fact) => <li key={fact.label}><strong>{fact.label}</strong><p>{fact.detail}</p></li>)}</ul>
           </div>
         </div>
       </div>

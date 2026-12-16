@@ -1,374 +1,210 @@
 import type { ProjectBuildStory } from '../types';
 import type { DemoId } from './work';
 
-const raceReport = {
-  label: 'Read the experiment report (RU)',
-  href: 'https://github.com/kar1m0vf/baku-raceflow/blob/main/reports/lw10.md',
-};
-const abbDemo = {
-  label: 'Explore the prototype',
-  href: 'https://github.com/kar1m0vf/abb-digital-documents-demo',
-};
-const shadowNotes = {
-  label: 'Read the implementation notes',
-  href: 'https://github.com/kar1m0vf/shadowops/blob/main/docs/PRODUCT_FOUNDATION.md',
-};
+function github(repo: string, branch = 'main') {
+  return (label: string, path: string) => ({
+    label,
+    href: 'https://github.com/kar1m0vf/' + repo + '/blob/' + branch + '/' + path,
+  });
+}
 
-// Builder-only notes describe verified public implementation and tooling.
+const raceflow = github('baku-raceflow');
+const abb = github('abb-digital-documents-demo');
+const shadowops = github('shadowops');
+const nar = github('nar-patisserie');
+const tracker = github('trendyol-price-tracker', 'refactor-bot-structure');
+const blaster = github('blaster-game');
+
 export const projectBuilds: Record<DemoId, ProjectBuildStory> = {
   raceflow: {
-    title: 'What happens to the regular metro queue after a race?',
+    title: 'The metro queue model',
     layers: [
       {
         name: 'Demand',
-        label: 'Arrivals · Walking time',
-        detail: 'The model follows 3,000 spectators from the circuit to the metro. Regular passengers join the same station queues.',
-        points: [
-          'Baku station data gives daily totals.',
-          'Minute-by-minute arrivals are hypothetical.',
-          'Studies in Boston and Beijing informed the traffic and gate timing assumptions.',
-        ],
-        proof: 'The report distinguishes the two passenger groups when measuring waiting time.',
-        stack: [
-          { name: 'Python', purpose: 'Model arrivals and walking times.' },
-          { name: 'SimPy', purpose: 'Run the sequence of events for each passenger.' },
-        ],
-        source: raceReport,
+        label: 'Start times',
+        detail: 'The model splits spectator departures into four 15-minute groups: 55%, 25%, 15% and 5%.',
+        points: ['These are scenario assumptions, not observed station arrivals.'],
+        proof: '80% leave the circuit in the first half hour. Walking time shifts when they reach a queue.',
+        stack: [{ name: 'Python', purpose: 'Schedules each departure and walk to the station.' }],
+        source: raceflow('Read the experiment (RU)', 'reports/lw10.md'),
       },
       {
-        name: 'Routing',
-        label: 'Signs · Stations · Gates',
-        detail: 'The experiments vary the advice spectators receive and the number of turnstiles available at each station.',
-        points: [
-          'Nearest entrance directs spectators to Sahil.',
-          'Fixed signs send some spectators to Icherisheher.',
-          'Changing the split of six gates tests capacity at each station.',
-        ],
-        proof: 'The experiment compares 27 combinations of routing and gate capacity.',
-        stack: [
-          { name: 'Python', purpose: 'Compare routing plans across gate configurations.' },
-          { name: 'SimPy', purpose: 'Simulate passenger queues at the turnstiles.' },
-        ],
-        source: raceReport,
+        name: 'Queue',
+        label: 'Gate capacity',
+        detail: 'Fans and regular passengers join one line per station. The first person in line gets the next free gate.',
+        points: ['When arrival times tie, the lower passenger number comes first.'],
+        proof: 'Trace the pair (arrival time, passenger number) from the queue into the gate assignment.',
+        stack: [{ name: 'SimPy', purpose: 'Limits simultaneous crossings to the number of open gates.' }],
+        source: raceflow('Trace the queue in Python', 'des_model.py#L150-L195'),
       },
       {
-        name: 'Results',
-        label: 'Regular passengers · 95th percentile',
-        detail: 'Each run gives a wait time that 95% of regular passengers stayed within. The comparison uses the mean of those values across runs.',
-        points: [
-          'Four gates at Sahil and two at Icherisheher stay open in both examples.',
-          'The nearest entrance plan gives 8.69 minutes.',
-          'Fixed signs bring that figure to 2.45 minutes in the model.',
-        ],
-        proof: 'With signs, the four and two split also outperformed an even split for regular passengers.',
-        stack: [{ name: 'Python', purpose: 'Analyse the simulated waits by passenger group.' }],
-        source: raceReport,
+        name: 'P95',
+        label: 'Wait times',
+        detail: 'For each run, sort the waits of regular passengers who joined in the first hour. Take the value at rank ceil(0.95 × n).',
+        points: ['Average the per-run percentiles, not all passenger waits in one pool.'],
+        proof: 'With 21 waits, the 20th shortest is the 95th percentile.',
+        stack: [{ name: 'Nearest rank', purpose: 'Selects an actual simulated wait without interpolation.' }],
+        source: raceflow('Read the measurement protocol (RU)', 'reports/lw10_protocol.md'),
       },
     ],
   },
   abb: {
-    title: 'One statement request across two interfaces.',
+    title: 'Inside the document prototype',
     layers: [
       {
-        name: 'Request',
-        label: 'Accounts · Language · Currency',
-        detail: 'The seven-step customer flow in Azerbaijani supports multiple accounts in a single request.',
-        points: [
-          'Each account can use its own language and currency.',
-          'Earlier selections survive a return to a previous step.',
-          'The academy prototype uses sample accounts and simulated payments.',
-        ],
-        proof: 'Select two accounts, set different options and revisit the previous step to check both selections.',
-        stack: [
-          { name: 'Figma', purpose: 'Design the request interface.' },
-          { name: 'JavaScript', purpose: 'Keep track of choices for each account.' },
-        ],
-        source: {
-          label: 'See the sample accounts',
-          href: 'https://github.com/kar1m0vf/abb-digital-documents-demo/blob/main/DEMO_DATA.md',
-        },
-      },
-      {
-        name: 'Preview',
-        label: 'Selection · Dates · PDF',
-        detail: 'The preview and the downloaded statement both use the choices made in the form.',
-        points: [
-          'The customer specifies the period covered by the statement.',
-          'The preview shows that date range.',
-          'The PDF uses the same account selection and dates.',
-        ],
-        proof: 'Change the period in the full prototype and compare the preview with the PDF.',
-        stack: [{ name: 'JavaScript', purpose: 'Supply the selected statement details to both views.' }],
-        source: abbDemo,
+        name: 'Orders',
+        label: 'Saved details',
+        detail: 'The prototype restores each saved order with separate statement settings for each account.',
+        points: ['Duplicate account IDs count once. An invalid custom date range falls back to one month.'],
+        proof: 'In getOrders, follow a custom period through the date check to the restored account details.',
+        stack: [{ name: 'JavaScript Set', purpose: 'Removes duplicate IDs while preserving account order.' }],
+        source: abb('Inspect order restoration', 'js/store.js#L16-L20'),
       },
       {
         name: 'Review',
-        label: 'Reviewer · Status · History',
-        detail: 'The team could run the English review desk and the customer interface in separate tabs to follow the same request.',
-        points: [
-          'The reviewer updates the status of a submitted request.',
-          'Customer order history reflects the decision.',
-          'The public prototype runs in the browser.',
-        ],
-        proof: 'Update a request at the review desk and check its status in the customer tab.',
-        stack: [
-          { name: 'JavaScript', purpose: 'Show the request status in both interfaces.' },
-          { name: 'Spring Boot', purpose: 'An existing project adapted for the optional local backend.' },
-        ],
-        source: abbDemo,
+        label: 'Status lookup',
+        detail: 'The orders view looks up each document’s review status by order ID. If there is no matching review, it keeps the saved order.',
+        points: ['A successful demo payment does not mean a reviewer approved the document.'],
+        proof: 'Compare the payment badge with the document status in the two branches of ordersView.',
+        stack: [{ name: 'Array.find', purpose: 'Pairs each order with its matching review record.' }],
+        source: abb('Compare the two views', 'js/views/orders.js'),
+      },
+      {
+        name: 'Export',
+        label: 'Page layout',
+        detail: 'The prototype draws each page in the browser, then embeds it as an image in the PDF.',
+        points: ['Rows that would cross the lower margin start on a new page. The text is part of the image.'],
+        proof: 'Each 1190 × 1684 pixel image fills a 595 × 842 point page.',
+        stack: [{ name: 'Canvas and pdf-lib', purpose: 'Canvas draws the text. The PDF library loads only on download.' }],
+        source: abb('Inspect the PDF export', 'js/services/pdf.js'),
       },
     ],
   },
   shadowops: {
-    title: 'A browser workflow that waits for approval.',
+    title: 'Synthetic dispute checks',
     layers: [
       {
-        name: 'Record',
-        label: 'Example · Browser actions',
-        detail: 'The local version records a task as someone demonstrates it in the browser. A payment dispute provides a concrete example.',
-        points: [
-          'A person shows how to review a dispute.',
-          'The recording supplies the steps for a proposed workflow.',
-          'The public example uses fictional transactions.',
-        ],
-        proof: 'The public demo lets visitors inspect a dispute and ask about sample records in chat.',
-        stack: [{ name: 'Browser recording', purpose: 'Capture the demonstrated steps in the local version.' }],
-        source: {
-          label: 'Inspect the project',
-          href: 'https://github.com/kar1m0vf/shadowops',
-        },
+        name: 'Match',
+        label: 'Test records',
+        detail: 'The demo checks a request against a synthetic payment record before it can show a confirmed dispute.',
+        points: ['A missing payment and a payment belonging to someone else both fail the match.'],
+        proof: 'The test pairs two requests with the same sample payment. Only one matches.',
+        stack: [{ name: 'Node test runner', purpose: 'Compares known sample records without contacting a bank.' }],
+        source: shadowops('Read the matching tests', 'web/src/demo/syntheticBank.test.ts'),
       },
       {
-        name: 'Review',
-        label: 'Draft · Inspection · Approval',
-        detail: 'AI proposes a repeatable sequence based on the recording. The reviewer can inspect what each step would do before authorising a run.',
-        points: [
-          'A demonstration supplies the input to the draft.',
-          'The reviewer sees the proposed actions.',
-          'Execution requires a separate approval in the local tool.',
-        ],
-        proof: 'The implementation notes describe the boundary between preparing a plan and running it.',
-        stack: [{ name: 'AI', purpose: 'Turn the recorded example into a proposed sequence.' }],
-        source: shadowNotes,
+        name: 'Chat',
+        label: 'Case context',
+        detail: 'The read-only assistant distinguishes the payment status from the dispute status for the same demo request.',
+        points: ['If the conversation switches to another request, the previous screen status no longer applies.'],
+        proof: 'In the test, Sam’s payment is settled and his dispute is created. Alex’s dispute status stays unknown.',
+        stack: [{ name: 'TypeScript', purpose: 'Represents the current demo request and its on-screen phase.' }],
+        source: shadowops('Read the conversation tests', 'web/src/demo/demo-context.test.ts#L61-L87'),
       },
       {
-        name: 'Replay',
-        label: 'Execution · Uncertain outcomes',
-        detail: 'Repeating an action after an unclear result could apply the same change twice. The local workflow pauses for a person to check what happened.',
-        points: [
-          'Playwright replays approved steps locally.',
-          'An uncertain outcome stops the run.',
-          'The reviewer checks the affected record before retrying.',
-        ],
-        proof: 'The recovery path leaves the retry decision to the reviewer.',
-        stack: [{ name: 'Playwright', purpose: 'Replay the approved workflow in a browser.' }],
-        source: shadowNotes,
+        name: 'Archive',
+        label: 'Event order',
+        detail: 'The archive checks a recorded demonstration against its expected sequence of events and confirmed outcome.',
+        points: ['A correct final amount alone cannot establish that the events are in order.'],
+        proof: 'The test reverses the events in a copy of the record. Validation fails.',
+        stack: [{ name: 'Archive schema', purpose: 'Checks the saved record without replaying any actions.' }],
+        source: shadowops('Inspect the archive tests', 'web/src/demo/archive.test.ts#L8-L31'),
       },
     ],
   },
   nar: {
-    title: 'A shopping intent that survives the route.',
+    title: 'Storefront state',
     layers: [
       {
-        name: 'Discover',
-        label: 'Query · Filter · Route',
-        detail:
-          'One product dataset feeds catalog cards, detail routes, and cart lookups. The catalog applies category, query, favourites, and sort order in one transformation, so its cards and result count stay consistent. Search matches names, descriptions, categories, tastes, and ingredients.',
-        points: [
-          'Price ascending, price descending, and alphabetical sorting operate on the filtered collection.',
-          'Product IDs connect reusable cards with the corresponding detail route.',
-          'Empty results offer a recovery path without resetting the whole browsing flow.',
-        ],
-        proof: 'An ingredient query and a favourites-only filter can be combined in the same result set.',
-        stack: [
-          { name: 'React 18 + React DOM', purpose: 'Component rendering and catalog controls.' },
-          { name: 'React Router 6', purpose: 'Catalog and product-detail navigation.' },
-          { name: 'JavaScript', purpose: 'Combined filtering, sorting, and product lookups.' },
-        ],
-        source: {
-          label: 'Inspect the catalog',
-          href: 'https://github.com/kar1m0vf/nar-patisserie/blob/main/src/pages/Catalog.jsx',
-        },
+        name: 'Search',
+        label: 'Filter order',
+        detail: 'The catalog filters by category and favorites before searching the remaining items by name, taste and ingredients.',
+        points: ['A search with only spaces leaves the other filters in place.'],
+        proof: 'Compare the results of a word with and without surrounding spaces. The list should be identical.',
+        stack: [{ name: 'JavaScript arrays', purpose: 'Sort a working copy without changing the original product order.' }],
+        source: nar('Trace the catalog filters', 'src/pages/Catalog.jsx#L8-L46'),
       },
       {
-        name: 'State',
-        label: 'Identity · Quantity · Totals',
-        detail:
-          'Cart state belongs to the app above the route tree. Stored product IDs resolve against the catalog, and quantities drive the item count, line totals, and overall total. Adding an existing product increments its entry instead of creating a duplicate; changing routes leaves that shared state intact.',
-        points: [
-          'The detail-page quantity resets to one on product change and is bounded from 1 to 12.',
-          'Cart removal, quantity changes, and clearing derive a new order summary from the same state.',
-          'Recommendations are a small curated selection; checkout only confirms locally and clears the cart.',
-        ],
-        proof: 'Re-adding the same product produces one cart entry with an increased quantity.',
-        stack: [
-          { name: 'React hooks', purpose: 'Shared cart state and detail-page quantity updates.' },
-          { name: 'Product data', purpose: 'Stable IDs and a single source for prices and product information.' },
-          { name: 'CSS', purpose: 'Responsive cards, purchase controls, and cart layout.' },
-        ],
-        source: {
-          label: 'Inspect product details',
-          href: 'https://github.com/kar1m0vf/nar-patisserie/blob/main/src/pages/ProductDetails.jsx',
-        },
+        name: 'Basket',
+        label: 'Totals',
+        detail: 'The storefront looks up each basket item in the catalog and multiplies the current unit price by the quantity.',
+        points: ['If a saved ID no longer exists in the catalog, it contributes neither items nor cost.'],
+        proof: 'Two units of the same product occupy one row but add two to the item count.',
+        stack: [{ name: 'React state', purpose: 'Keeps the basket above the routes so page changes preserve it.' }],
+        source: nar('Inspect the basket totals', 'src/App.jsx'),
       },
       {
-        name: 'Persist',
-        label: 'Restore · Validate · Deploy',
-        detail:
-          'The cart restores localStorage data at startup and writes changes back through an effect. A separate favourites hook checks for an array of finite numeric IDs and falls back to an empty selection on unreadable JSON. HashRouter keeps deep routes compatible with a static host without server rewrites.',
-        points: [
-          'Cart and favourites use separate stored selections in the same browser.',
-          'Persistence stays above page lifecycles rather than depending on a mounted catalog.',
-          'The deployment workflow installs dependencies, builds the app, and publishes the dist artifact.',
-        ],
-        proof: 'A page reload restores saved choices; malformed favourites data yields an empty selection.',
-        stack: [
-          { name: 'localStorage + JSON', purpose: 'Browser-local cart and favourites persistence.' },
-          { name: 'Vite 5 + React plugin', purpose: 'Development server and production asset build.' },
-          { name: 'GitHub Actions + Pages', purpose: 'Automated static-site build and hosting.' },
-        ],
-        source: {
-          label: 'Inspect favourites persistence',
-          href: 'https://github.com/kar1m0vf/nar-patisserie/blob/main/src/hooks/useFavorites.js',
-        },
+        name: 'Saved',
+        label: 'ID recovery',
+        detail: 'The favorites hook reads a saved list, converts each ID to a number and keeps only finite values.',
+        points: ['Malformed JSON or a value that is not a list restores an empty selection.'],
+        proof: 'Given ["7", "cake"], the hook keeps only the numeric ID 7.',
+        stack: [{ name: 'localStorage', purpose: 'Persists favorite IDs in this browser between visits.' }],
+        source: nar('Inspect the favorites hook', 'src/hooks/useFavorites.js'),
       },
     ],
   },
   trendyol: {
-    title: 'Observation becomes useful only after a rule agrees.',
+    title: 'Inside the scheduled bot',
     layers: [
       {
-        name: 'Observe',
-        label: 'Schedule · Cache · Store',
-        detail:
-          'Background checks and product cards share a ProductSnapshot model. APScheduler coordinates recurring jobs, with a global lock to prevent overlapping checks. Task batches and bounded concurrency control the workload, while SQLite retains subscriptions and price history with migrations and query indexes.',
-        points: [
-          'Concurrent requests for one product share the same in-flight result.',
-          'Successful snapshots have a longer cache lifetime than empty results.',
-          'Compact product cards can read a fresh cached snapshot without starting a new request.',
-        ],
-        proof: 'An async test verifies that five simultaneous requests produce one shared fetch.',
-        stack: [
-          { name: 'Python + asyncio', purpose: 'Asynchronous tasks, locks, and bounded concurrency.' },
-          { name: 'APScheduler', purpose: 'Recurring price checks and maintenance jobs.' },
-          { name: 'SQLite / SQL', purpose: 'Durable watchlists, price history, migrations, and indexes.' },
-        ],
-        source: {
-          label: 'Inspect the snapshot service',
-          href: 'https://github.com/kar1m0vf/trendyol-price-tracker/blob/refactor-bot-structure/services/product_fetch_service.py',
-        },
+        name: 'Timing',
+        label: 'Quiet hours',
+        detail: 'The demo compares sample prices. The actual bot checks quiet hours before fetching a price for that subscription.',
+        points: ['It skips that scheduled check rather than queuing an alert for the morning.'],
+        proof: 'Follow the early skip in the scheduler before it looks up the product price.',
+        stack: [{ name: 'Python', purpose: 'Applies each subscription’s time window before network work begins.' }],
+        source: tracker('Trace the scheduled check', 'bot.py#L3304-L3321'),
       },
       {
-        name: 'Decide',
-        label: 'Rules · Cards · History',
-        detail:
-          'Alert evaluation is separate from collecting a price. Per-product strategies cover target, drop, range, percentage, and interval rules; pause and resume preserve history. The Telegram interface uses local watchlist numbers, updates cards in place, and loads additional product information only when an expanded card is requested.',
-        points: [
-          'The presenter escapes HTML and bounds optional detail blocks to the Telegram caption limit.',
-          'History charts, product comparisons, and CSV/JSON exports expose the stored observations.',
-          'Quiet hours gate delivery; account deletion removes the profile and related local records.',
-        ],
-        proof: 'Compact and expanded views use one presenter with controlled, bounded detail sections.',
-        stack: [
-          { name: 'aiogram 3', purpose: 'Telegram handlers, callbacks, inline controls, and message updates.' },
-          { name: 'Matplotlib', purpose: 'Charts generated from recorded price history.' },
-          { name: 'CSV + JSON', purpose: 'Exporting records and importing supported data.' },
-          { name: 'Telegram Stars', purpose: 'Optional payments for access tiers when configured.' },
-        ],
-        source: {
-          label: 'Inspect the card presenter',
-          href: 'https://github.com/kar1m0vf/trendyol-price-tracker/blob/refactor-bot-structure/presenters/product_card.py',
-        },
+        name: 'Fetch',
+        label: 'Shared lookup',
+        detail: 'When several checks request the same product at once, they can share a single lookup already in progress.',
+        points: ['The first request is still waiting, so there is no completed result to reuse yet.'],
+        proof: 'The test starts five requests together and counts one call to the product reader.',
+        stack: [{ name: 'asyncio', purpose: 'Lets concurrent callers wait for the same result.' }],
+        source: tracker('Read the concurrency test', 'tests/test_product_fetch_service.py#L90-L115'),
       },
       {
-        name: 'Deliver',
-        label: 'Localize · Recover · Operate',
-        detail:
-          'Qualified changes are grouped into Telegram updates. Delivery helpers apply timeouts and fall back to text when photo delivery times out. Four locales share checked translation keys. Scheduled backups, owner controls for broken subscriptions, and readiness checks support routine operation beyond the main tracking path.',
-        points: [
-          'Russian, English, Azerbaijani, and Turkish are checked for matching locale keys.',
-          'Rotating technical and action logs keep diagnostics separate; health counters support inspection.',
-          'Behavioral tests cover caching, presenters, callbacks, notifications, and payment events.',
-        ],
-        proof: 'Photo-delivery timeouts have a text fallback rather than losing the entire notification.',
-        stack: [
-          { name: 'Python logging', purpose: 'Rotating files, configured severity levels, and structured action events.' },
-          { name: 'python-dotenv + psutil', purpose: 'Environment configuration and runtime resource diagnostics.' },
-          { name: 'pytest', purpose: 'Behavioral and regression checks around the service.' },
-          { name: 'Locale dictionaries', purpose: 'Four-language messages with key-consistency checks.' },
-        ],
-        source: {
-          label: 'Inspect notification delivery',
-          href: 'https://github.com/kar1m0vf/trendyol-price-tracker/blob/refactor-bot-structure/services/notification_service.py',
-        },
+        name: 'Alert',
+        label: 'Text fallback',
+        detail: 'If sending a photo times out, the notification service tries a text-only Telegram message.',
+        points: ['The test checks the fallback attempt, not delivery to someone’s phone.'],
+        proof: 'A mock photo timeout triggers a call to send_message.',
+        stack: [{ name: 'AsyncMock', purpose: 'Simulates a timeout without sending a real notification.' }],
+        source: tracker('Inspect the timeout test', 'tests/test_notification_system.py#L118-L147'),
       },
     ],
   },
   blaster: {
-    title: 'A playable loop backed by a release loop.',
+    title: 'The desktop game',
     layers: [
       {
         name: 'Input',
-        label: 'Events · Surface · Quality',
-        detail:
-          'The desktop game renders to a virtual 1280 × 720 surface, then scales it while preserving 16:9 proportions. Mouse and keyboard events feed the same gameplay frame. Three ship and weapon combinations change the run, while quality presets adjust backgrounds and effects independently of difficulty.',
-        points: [
-          'Interceptor, Vanguard, and Lancer provide twin pulse, plasma, and rail weapons.',
-          'Four quality presets coexist with fullscreen, an FPS cap, and an optional FPS counter.',
-          'The offline Run Mode progresses through eight waves; the portfolio game is a separate browser adaptation.',
-        ],
-        proof: 'One virtual surface keeps gameplay and HUD proportions consistent across desktop resolutions.',
-        stack: [
-          { name: 'Python', purpose: 'Game loop, configuration, and wave progression.' },
-          { name: 'Pygame', purpose: 'Input events, display surfaces, rendering, audio, and frame timing.' },
-        ],
-        source: {
-          label: 'Inspect the desktop runtime',
-          href: 'https://github.com/kar1m0vf/blaster-game/blob/main/blaster/main.py',
-        },
+        label: 'Coordinates',
+        detail: 'The desktop game scales a 16:9 playfield to fit the window and maps the pointer back to game coordinates.',
+        points: ['Clicks in the black bars fall outside the playable area.'],
+        proof: 'A click at the center of the window maps to the center of the playfield at any scale.',
+        stack: [{ name: 'Pygame Rect', purpose: 'Defines the same visible bounds for drawing and input.' }],
+        source: blaster('Trace the coordinate mapping', 'blaster/main.py#L253-L304'),
       },
       {
-        name: 'Runtime',
-        label: 'Collision · Feedback · Recovery',
-        detail:
-          'An extracted CombatSystem handles projectiles, enemy collisions, shields, and powerups. Damage paths share a brief invulnerability state, preventing overlapping hits from consuming lives immediately. Particles, sound, shake, and boss telegraphs expose combat state; a skippable five-second death replay supports the retry loop.',
-        points: [
-          'Enemy contact and enemy projectiles consult the same post-hit invulnerability window.',
-          'Shields intercept damage, and pickups update the player’s combat state.',
-          'Regression checks cover invulnerability timing, bullet consumption, and enemy defeat.',
-        ],
-        proof: 'A combat test checks that a second hit during invulnerability does not remove another life.',
-        stack: [
-          { name: 'Pygame sprites + groups', purpose: 'Entities, projectiles, pickups, and collision handling.' },
-          { name: 'CombatSystem', purpose: 'Isolated damage resolution and combat feedback.' },
-          { name: 'pytest', purpose: 'Combat regression checks and storage behavior tests.' },
-        ],
-        source: {
-          label: 'Inspect the combat system',
-          href: 'https://github.com/kar1m0vf/blaster-game/blob/main/blaster/combat.py',
-        },
+        name: 'Lives',
+        label: 'Hit timing',
+        detail: 'After a collision, the game gives the player a short window in which another hit cannot cost a life.',
+        points: ['The test sets this window to one second and checks both sides of the deadline.'],
+        proof: 'A hit at 10.0 seconds costs one life. A hit at 10.2 does not. At 11.1 the next hit counts.',
+        stack: [{ name: 'Python test fixture', purpose: 'Supplies timestamps directly instead of waiting in real time.' }],
+        source: blaster('Read the timing test', 'tests/test_combat.py#L47-L67'),
       },
       {
-        name: 'Release',
-        label: 'Validate · Migrate · Package',
-        detail:
-          'Settings and highscores live in the OS user-data directory. Loading sanitizes stored values, recovers defaults from unreadable JSON, and migrates legacy saves without replacing an existing save. The release script runs tests by default, builds a windowed executable, and packages documentation with checksums.',
-        points: [
-          'Persistence covers ship, difficulty, volume, display settings, and scores, not progress within a run.',
-          'The Windows build uses a custom icon and a one-file PyInstaller package.',
-          'The executable and ZIP receive SHA256 checksums; signing is optional when a certificate is configured.',
-        ],
-        proof: 'Storage tests cover malformed values, save/load behavior, and legacy migration.',
-        stack: [
-          { name: 'JSON + pathlib', purpose: 'Validated local saves and user-data paths.' },
-          { name: 'PowerShell', purpose: 'Running checks and assembling Windows release artifacts.' },
-          { name: 'PyInstaller', purpose: 'Bundling Python, game code, and assets into an executable.' },
-          { name: 'SHA256', purpose: 'Integrity checksums for the executable and release ZIP.' },
-        ],
-        source: {
-          label: 'Inspect the release script',
-          href: 'https://github.com/kar1m0vf/blaster-game/blob/main/scripts/build_release.ps1',
-        },
+        name: 'Build',
+        label: 'File integrity',
+        detail: 'The Windows release script runs tests by default, packages the game and calculates separate hashes for the executable and ZIP.',
+        points: ['A matching hash checks file contents, not the identity of the publisher.'],
+        proof: 'Compare each downloaded file with its own SHA-256 entry, not the other file’s checksum.',
+        stack: [{ name: 'PowerShell and PyInstaller', purpose: 'The script coordinates the build. PyInstaller bundles the executable.' }],
+        source: blaster('Inspect the release script', 'scripts/build_release.ps1'),
       },
     ],
   },

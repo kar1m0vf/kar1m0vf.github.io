@@ -80,14 +80,9 @@ export const projectWorlds: readonly ProjectWorld[] = [
         time: '23:40',
       },
       gates: [
-        { id: 'memory', label: 'Remember', detail: 'Save the new price.' },
+        { id: 'memory', label: 'Price', detail: 'Read the sample price.' },
         { id: 'rule', label: 'Match', detail: 'Compare it with your target.' },
         { id: 'attention', label: 'Protect', detail: 'Check quiet hours before delivery.' },
-      ],
-      facts: [
-        { label: 'Remember', detail: 'SQLite keeps watchlists, settings, migrations, indexes, and price history durable.' },
-        { label: 'Observe', detail: 'Scheduled checks use locking, batches, caching, and network limits to control external work.' },
-        { label: 'Decide', detail: 'Target, drop, range, percentage, interval, pause, and quiet-hour rules control delivery.' },
       ],
     },
   },

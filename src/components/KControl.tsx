@@ -231,7 +231,7 @@ export function KControl({ activeSection, builderMode, disabled = false, onBuild
                   playSound(builderMode ? 'toggle-off' : 'toggle-on'); onBuilderModeChange(!builderMode);
                 }} role="switch" type="button">
                 <BuilderCubeIcon /><span className="k-control__setting-copy"><strong id="k-control-builder-label">Builder Mode</strong>
-                  <small id="k-control-builder-description">See how the projects work</small></span>
+                  <small id="k-control-builder-description">Methods and sources below each demo</small></span>
                 <i aria-hidden="true" className="k-control__switch"><span /></i>
               </button>
               <button aria-checked={musicEnabled} aria-labelledby="k-control-music-label" aria-describedby="k-control-music-description"

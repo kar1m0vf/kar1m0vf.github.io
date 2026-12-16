@@ -59,7 +59,9 @@ export function OverlayScrollArea({ active, ariaLabel, children, className, show
       const overflowing = viewportHeight > 0 && maximum > 1;
       const thumbHeight = contentHeight > 0 ? Math.min(railHeight, Math.max(32, railHeight * viewportHeight / contentHeight)) : 0;
       const travel = Math.max(0, railHeight - thumbHeight);
-      const progress = maximum > 0 ? clamp(viewport.scrollTop, maximum) / maximum : 0;
+      // Native scrolling can stop one CSS pixel short of the rounded DOM dimensions.
+      const offset = clamp(viewport.scrollTop, maximum);
+      const progress = !overflowing ? 0 : maximum - offset <= 1 ? 1 : offset / maximum;
 
       metricsRef.current = { maximum, thumbHeight, travel };
       if (overflowRef.current !== overflowing) {

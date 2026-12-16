@@ -124,17 +124,12 @@ export function BuilderLayerPanel({ project }: BuilderLayerPanelProps) {
     selectRelativeLayer(index, event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1);
   };
 
-  const inspectNext = () => {
-    playSound('select');
-    setSelectedIndex(nextIndex);
-  };
-
   if (!selectedLayer || !nextLayer) return null;
 
   return (
     <section className="builder-layer-panel" data-project={projectId} aria-labelledby={`${detailsId}-title`}>
       <header className="builder-layer-panel__heading">
-        <p>Builder inspection · {project.title}</p>
+        <p>Builder Mode · {project.title}</p>
         <h3 id={`${detailsId}-title`}>{build.title}</h3>
       </header>
 
@@ -190,7 +185,7 @@ export function BuilderLayerPanel({ project }: BuilderLayerPanelProps) {
           {selectedLayer.points.map((point) => <li key={point}>{point}</li>)}
         </ul>
         <p className="builder-layer-panel__proof">
-          <span>In practice</span>
+          <span>Check</span>
           <strong>{selectedLayer.proof}</strong>
         </p>
         <dl aria-label={`${selectedLayer.name} technologies and roles`} className="builder-layer-panel__stack">
@@ -201,8 +196,8 @@ export function BuilderLayerPanel({ project }: BuilderLayerPanelProps) {
         <a className="builder-layer-panel__source" href={selectedLayer.source.href} rel="noreferrer" target="_blank">
           {selectedLayer.source.label}<ArrowIcon />
         </a>
-        <button className="builder-layer-panel__next" onClick={inspectNext} type="button">
-          <span>Next · {nextLayer.name}</span>
+        <button className="builder-layer-panel__next" onClick={() => selectRelativeLayer(selectedIndex, 1)} type="button">
+          <span>Next layer · {nextLayer.name}</span>
           <small>{String(nextIndex + 1).padStart(2, '0')} / {String(build.layers.length).padStart(2, '0')}</small>
           <ArrowIcon />
         </button>
