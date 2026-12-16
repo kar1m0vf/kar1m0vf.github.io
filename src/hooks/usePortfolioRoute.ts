@@ -101,6 +101,14 @@ export function usePortfolioRoute() {
         history.back();
         return;
       }
+      // A standalone article deliberately has no home scene or preloaded
+      // gallery. Its first home visit must go through the real loader.
+      // Returning to an already prepared home stays instant and in-document.
+      if (!hasHome) {
+        if (!url.searchParams.has('project')) url.searchParams.set('project', project.slug);
+        location.assign(url.href);
+        return;
+      }
       history.pushState({ portfolioWork: url.searchParams.get('project') ?? project.slug }, '', '/' + url.hash);
       show(undefined, 'link');
     } else if (project && url.pathname === location.pathname && url.hash === '#case-study-top') {

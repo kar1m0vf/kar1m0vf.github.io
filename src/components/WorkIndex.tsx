@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useSound } from '../audio/SoundProvider';
+import { galleryFor } from '../data/projects';
+import { ResponsiveImage } from './ResponsiveImage';
 import { selectedWork, workPath } from '../data/work';
 import { ArrowIcon, ArrowRightIcon, ArrowDownIcon } from './Icons';
 import { readSelectedWork, rememberSelection, restoreSelection } from '../utils/portfolioHistory';
@@ -92,9 +94,7 @@ export function WorkIndex() {
           <span className="exhibit-brackets" aria-hidden="true" />
           <span className="exhibit-image">
             {selectedWork.map((work, i) => (
-              <img key={work.slug} loading="eager" decoding="async" draggable={false} aria-hidden={active !== i}
-                src={work.cover} srcSet={work.small + ' 680w, ' + work.cover + ' 1400w'}
-                sizes="(min-width: 960px) 42vw, 90vw" alt={work.alt} />
+              <ResponsiveImage key={work.slug} media={galleryFor(work)[0]!} hidden={active !== i} alt={work.alt} />
             ))}
           </span>
           <span key={preview.slug} className="exhibit-id" aria-hidden="true">FIG. {number(active)}　—　{preview.field}</span>

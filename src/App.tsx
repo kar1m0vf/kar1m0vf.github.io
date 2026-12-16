@@ -9,6 +9,7 @@ import { Journey } from './components/Journey';
 import { KControl } from './components/KControl';
 import { WorkIndex } from './components/WorkIndex';
 import './components/PersonalStory.css';
+import { Profile } from './components/Profile';
 import { SiteLoader } from './components/SiteLoader';
 import { SceneNavigation } from './components/SceneNavigation';
 import { WorkSequence } from './components/WorkSequence';
@@ -27,6 +28,7 @@ function readBuilderPreference() {
 export default function App() {
   const { project, hasHome, headingRef, handleLink, openCaseStudy } = usePortfolioRoute();
   const [isLoading, setIsLoading] = useState(!project);
+  const [mediaFailed, setMediaFailed] = useState(false);
   const [heroReady, setHeroReady] = useState(false);
   const [middleReady, setMiddleReady] = useState(false);
   const [closingReady, setClosingReady] = useState(false);
@@ -37,6 +39,7 @@ export default function App() {
   const handleHeroReady = useCallback(() => setHeroReady(true), []);
   const handleMiddleReady = useCallback(() => setMiddleReady(true), []);
   const handleClosingReady = useCallback(() => setClosingReady(true), []);
+  const handleUnavailable = useCallback(() => setMediaFailed(true), []);
   const handleLoaded = useCallback(() => setIsLoading(false), []);
   const scenesReady = Number(heroReady) + Number(middleReady) + Number(closingReady);
 
@@ -66,9 +69,11 @@ export default function App() {
     </main>
   ), [builderMode, handleHeroReady, handleMiddleReady, handleClosingReady, openCaseStudy]);
 
+  if (mediaFailed) return <Profile retry />;
+
   return (
     <>
-      {isLoading ? <SiteLoader scenesReady={scenesReady} onComplete={handleLoaded} /> : null}
+      {isLoading ? <SiteLoader scenesReady={scenesReady} onComplete={handleLoaded} onUnavailable={handleUnavailable} /> : null}
       <SceneNavigation enabled={!project} />
       <div aria-busy={isLoading} aria-hidden={isLoading} className="site" inert={isLoading ? true : undefined} onClick={handleLink}>
         <Header activeSection={activeSectionId} project={project} />

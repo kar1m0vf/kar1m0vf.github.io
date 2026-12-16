@@ -22,13 +22,17 @@ import { cleanupLegacyRuntime } from './utils/legacyRuntime';
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element not found');
 
-createRoot(root).render(
-  <StrictMode>
-    <SoundProvider>
-      <App />
-    </SoundProvider>
-  </StrictMode>,
-);
+// Don't replace a working static profile if the application arrived after
+// the boot timeout (or without its stylesheet). Direct articles have no loader.
+if (document.documentElement.dataset.booting || !root.querySelector('.plain-profile')) {
+  createRoot(root).render(
+    <StrictMode>
+      <SoundProvider>
+        <App />
+      </SoundProvider>
+    </StrictMode>,
+  );
+}
 
 const runCleanup = () => {
   void cleanupLegacyRuntime().catch(() => {

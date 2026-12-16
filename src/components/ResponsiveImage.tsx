@@ -1,24 +1,25 @@
 import type { ProjectMedia } from '../types';
 
 interface ResponsiveImageProps {
-  className?: string;
-  eager?: boolean;
+  alt?: string;
+  hidden?: boolean;
   media: ProjectMedia;
-  sizes: string;
 }
 
-export function ResponsiveImage({ className, eager = false, media, sizes }: ResponsiveImageProps) {
+// Use one source at the original gallery resolution, even for thumbnails.
+// Zoom changes only layout; it never initiates a higher-resolution request.
+export function ResponsiveImage({ alt, hidden, media }: ResponsiveImageProps) {
+  const sizes = media.width + 'px';
   return (
     <picture>
       {media.avifSrcSet && <source srcSet={media.avifSrcSet} sizes={sizes} type="image/avif" />}
-      <source srcSet={media.srcSet} sizes={sizes} type="image/webp" />
       <img
-        alt={media.alt}
-        className={className}
+        alt={alt ?? media.alt}
+        aria-hidden={hidden}
         decoding="async"
-        fetchPriority={eager ? 'high' : 'auto'}
+        draggable={false}
         height={media.height}
-        loading={eager ? 'eager' : 'lazy'}
+        loading="eager"
         sizes={sizes}
         src={media.src}
         srcSet={media.srcSet}

@@ -1,3 +1,4 @@
+import { prepareScene } from './prepareScene';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useReducedMotion } from 'motion/react';
 
@@ -21,10 +22,7 @@ export function MiddleThread({ children, onReady }: { children: ReactNode; onRea
       setStatus(state);
       onReadyRef.current?.();
     };
-    void Promise.all([
-      import('./createMiddleScene'),
-      import('./threadLight').then(light => light.prepareThreadLight()),
-    ]).then(([{ createMiddleScene }]) => {
+    void prepareScene(import('./createMiddleScene')).then(({ createMiddleScene }) => {
       if (cancelled) return;
       dispose = createMiddleScene(canvasHost, element, {
         reduced,

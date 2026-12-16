@@ -1,8 +1,8 @@
 import { useRef, useState, type MouseEvent, type Ref } from 'react';
 import { selectedWork, repositoryUrl, workIndexPath, workPath, type Work } from '../data/work';
-import { projectWorlds } from '../data/projects';
+import { galleryFor } from '../data/projects';
 import { caseNotes } from '../data/caseNotes';
-import type { ProjectMedia } from '../types';
+import { ResponsiveImage } from './ResponsiveImage';
 import { ChevronLeftIcon } from './Icons';
 import { ContactLinks } from './ContactLinks';
 import { MediaLightbox } from './MediaLightbox';
@@ -21,20 +21,6 @@ function RaceComparison() {
       <p>Mean across runs. The 95th percentile is the wait that 95% of regular passengers stayed within in a run.</p>
     </figure>
   );
-}
-
-function galleryFor(work: Work): readonly ProjectMedia[] {
-  const captures = projectWorlds.find(project => project.id === work.scene)?.media;
-  if (captures?.length) {
-    // The cover is the gameplay frame, while the game demo starts with its menu.
-    const first = captures.find(photo => photo.src === work.cover);
-    return first ? [first, ...captures.filter(photo => photo !== first)] : captures;
-  }
-  return [{
-    alt: work.alt, caption: work.title, width: 1400,
-    height: work.scene === 'raceflow' ? 890 : 875,
-    src: work.cover, srcSet: `${work.small} 680w, ${work.cover} 1400w`, avifSrcSet: '',
-  }];
 }
 
 function CaseStudyArticle({ work, headingRef, interactive = false, openPhoto }: {
@@ -71,7 +57,7 @@ function CaseStudyArticle({ work, headingRef, interactive = false, openPhoto }: 
           </div>
           <figure className="cover">
             <button type="button" onClick={openPhoto} aria-haspopup="dialog" aria-label={'Open full view of ' + work.title} disabled={!interactive}>
-              <img src={cover.src} srcSet={cover.srcSet} sizes="(min-width: 1100px) 56vw, 92vw" alt={work.alt} width={cover.width} height={cover.height} />
+              <ResponsiveImage media={cover} alt={work.alt} />
             </button>
             <figcaption>
               {work.slug === 'baku-raceflow' ? <span>Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></span> : <span>{work.field}</span>}

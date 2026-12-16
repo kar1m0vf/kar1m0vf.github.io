@@ -221,7 +221,7 @@ export const LightboxImage = forwardRef<LightboxImageHandle, LightboxImageProps>
     >
       <div className="media-lightbox__canvas" style={{ width: Math.max(size.width, imageWidth), height: Math.max(size.height, imageHeight) }}>
         <div className="media-lightbox__capture" ref={captureRef} style={{ width: imageWidth, height: imageHeight }}>
-          <ResponsiveImage eager media={media} sizes={`${Math.max(1, Math.ceil(imageWidth))}px`} />
+          <ResponsiveImage media={media} />
         </div>
       </div>
     </div>

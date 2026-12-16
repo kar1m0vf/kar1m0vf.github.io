@@ -11,8 +11,9 @@
     <meta name="author" content="Kamil Kerimov" />
     <meta name="robots" content="index, follow" />
     <meta name="google-site-verification" content="RyhFf_qcsDUYqmQu_Q0ziWMRSSJJKkavg3-WXzYrmPA" />
-    <link rel="preload" href="/src/assets/thread-light.bin" as="fetch" crossorigin="anonymous" />
-    <link rel="preload" href="/media/field/obsidian.webp" as="image" />
+    <link rel="preload" href="/node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- thread-light -->
+    <link rel="preload" href="/media/field/obsidian.webp" as="image" fetchpriority="low" />
     <link rel="canonical" href="https://kamilkerimov.com/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 
@@ -88,14 +89,17 @@
           window.removeEventListener('error', onError, true);
         };
         const onError = event => {
-          if (event.target instanceof HTMLScriptElement && event.target.type === 'module') showProfile();
+          const node = event.target;
+          if ((node instanceof HTMLScriptElement && node.type === 'module') ||
+              (node instanceof HTMLLinkElement && node.rel === 'stylesheet')) showProfile();
         };
         window.addEventListener('error', onError, true);
-        window.setTimeout(showProfile, 12000);
+        window.setTimeout(showProfile, 30000);
       })();
     </script>
-    <link rel="stylesheet" href="/src/components/SiteLoader.css" />
+    <!-- loader-css -->
     <style>
+      body { margin: 0; }
       html { background: #050709; color: #f3f1ed; }
       .plain-profile { margin: auto; max-width: 46rem; padding: 6vh 5vw; font: 1.05rem/1.6 system-ui; }
       .plain-profile h1 { font-size: clamp(2.5rem, 9vw, 5rem); letter-spacing: -.05em; }

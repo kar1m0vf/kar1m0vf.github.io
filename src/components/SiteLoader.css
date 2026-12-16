@@ -1,7 +1,7 @@
-html[data-site-loading='true'] { overflow: hidden; }
+html[data-site-loading='true'], html[data-booting] { overflow: hidden; }
 html[data-site-loading='true'] .skip-link { visibility: hidden; }
 html[data-booting] .plain-profile, html[data-booting] .skip-link { visibility: hidden; }
-.site-loader { position: fixed; z-index: 300; inset: 0; display: grid; place-items: center; padding: 2rem; overflow: clip; background: radial-gradient(ellipse 26rem 24rem at center, #1c1c1e, #080808 88%); color: #f3f1ed; }
+.site-loader { box-sizing: border-box; position: fixed; z-index: 300; inset: 0; display: grid; place-items: center; padding: 2rem; overflow: clip; background: radial-gradient(ellipse 26rem 24rem at center, #1c1c1e, #080808 88%); color: #f3f1ed; }
 .site-loader[hidden] { display: none; }
 html[data-booting] .site-loader[hidden] { display: grid; }
 .site-loader__identity { width: min(100%, 17rem); text-align: center; }

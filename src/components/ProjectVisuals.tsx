@@ -8,36 +8,19 @@ import type {
   TrackerSignalResult,
 } from '../types';
 import { useSound } from '../audio/SoundProvider';
-import { projectWorlds } from '../data/projects';
 import { ArrowIcon, HeartIcon } from './Icons';
 import { PriceObservatory } from './PriceObservatory';
 import { ResponsiveImage } from './ResponsiveImage';
 import { MediaLightbox } from './MediaLightbox';
 import MiniBlaster from './blaster/MiniBlaster';
 
-const narPreviewSizes = '(min-width: 960px) 38vw, 90vw';
-
-// The demo panels already contain every preview. Prime the full-screen sizes, too.
-export function GalleryPreloads() {
-  return (
-    <div className="site-loader__preloads" hidden>
-      {projectWorlds.flatMap(project => {
-        if (project.theme !== 'nar' && project.theme !== 'blaster') return [];
-        return project.media.map(media => <ResponsiveImage key={media.src} media={media} sizes="100vw" />);
-      })}
-    </div>
-  );
-}
-
 interface MediaTriggerProps {
   className?: string;
-  eager?: boolean;
   media: ProjectMedia;
   onOpen: (trigger: HTMLButtonElement) => void;
-  sizes: string;
 }
 
-function MediaTrigger({ className = '', eager = false, media, onOpen, sizes }: MediaTriggerProps) {
+function MediaTrigger({ className = '', media, onOpen }: MediaTriggerProps) {
   return (
     <button
       aria-label={`Open full view: ${media.alt}`}
@@ -45,7 +28,7 @@ function MediaTrigger({ className = '', eager = false, media, onOpen, sizes }: M
       onClick={(event) => onOpen(event.currentTarget)}
       type="button"
     >
-      <ResponsiveImage eager={eager} media={media} sizes={sizes} />
+      <ResponsiveImage media={media} />
       <span className="media-shot__caption">{media.caption}</span>
       <span aria-hidden="true" className="media-shot__open">
         Full view <ArrowIcon />
@@ -118,13 +101,11 @@ function NarVisual({ project }: { project: ProjectWorld }) {
                 role="tabpanel" inert={activeIndex !== index}>
                 <MediaTrigger
                   className="nar-world__media"
-                  eager
                   media={media}
                   onOpen={trigger => {
                     openerRef.current = trigger;
                     setLightboxIndex(index);
                   }}
-                  sizes={narPreviewSizes}
                 />
               </div>
             ))}
@@ -222,7 +203,6 @@ function BlasterVisual({
                   openerRef.current = trigger;
                   setLightboxIndex(index);
                 }}
-                sizes="96px"
               />
             ))}
           </div>

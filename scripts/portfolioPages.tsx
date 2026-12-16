@@ -1,4 +1,7 @@
 import React from 'react';
+import { readFileSync } from 'node:fs';
+import { packThreadLight } from './packThreadLight';
+import { Profile } from '../src/components/Profile';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Plugin } from 'vite';
 import { LoaderIdentity } from '../src/components/LoaderIdentity';
@@ -8,27 +11,6 @@ import { HeaderFrame } from '../src/components/Header';
 
 const origin = 'https://kamilkerimov.com';
 const name = 'Kamil Kerimov';
-const email = 'hello@kamilkerimov.com';
-const contact = <a href={`mailto:${email}`}>{email}</a>;
-
-function Profile() {
-  return (
-    <main className="plain-profile" id="main-content">
-      <h1 id="top">{name}</h1>
-      <p id="method">Software engineer in Baku, Azerbaijan. I build React and TypeScript interfaces, automate tasks with Python and test the workflows people rely on.</p>
-      <p id="journey">I worked as a frontend developer at Baku Design Academy and study Information Technologies at Azerbaijan State Oil and Industry University.</p>
-      <h2 id="work">Selected work</h2>
-      {selectedWork.map(work => (
-        <article key={work.slug} id={work.scene}>
-          <h3><a href={workPath(work)}>{work.title} ↗</a></h3>
-          <p>{work.description}</p>
-        </article>
-      ))}
-      <footer id="contact">{contact} · <a href="https://github.com/kar1m0vf">GitHub</a> · <a href="https://www.linkedin.com/in/kamil-kerimov">LinkedIn</a></footer>
-    </main>
-  );
-}
-
 function articlePage(work: Work, stylesheets: string[], script: string) {
   const title = caseStudyTitle(work);
   const canonical = origin + workPath(work);
@@ -86,6 +68,8 @@ ${['/', ...selectedWork.map(workPath)].map(path => `  <url><loc>${origin}${path}
 // Share the actual HTML between local development and GitHub Pages. Each article
 // is readable without JavaScript and uses the same entry point as the portfolio.
 export function portfolioPages(): Plugin {
+  const light = packThreadLight(readFileSync('src/assets/thread-light.bin'));
+  const lightUrl = '/' + light.fileName;
   return {
     name: 'portfolio-pages',
     transformIndexHtml(html) {
@@ -97,11 +81,18 @@ export function portfolioPages(): Plugin {
           <Profile />
         </div>,
       );
-      return html.replace('<div id="root"></div>', initialPage);
+      const css = readFileSync('src/components/SiteLoader.css', 'utf8');
+      return html.replace('<!-- loader-css -->', '<style>' + css + '</style>')
+        .replace('<!-- thread-light -->', '<link data-thread-light rel="preload" as="fetch" crossorigin="anonymous" fetchpriority="low" href="' + lightUrl + '" />')
+        .replace('<div id="root"></div>', initialPage);
     },
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         const path = req.url?.split('?')[0];
+        if (path === lightUrl) {
+          res.setHeader('Content-Type', 'application/octet-stream');
+          return res.end(light.data);
+        }
         if (path === '/sitemap.xml') {
           res.setHeader('Content-Type', 'application/xml');
           return res.end(sitemap());
@@ -120,10 +111,38 @@ export function portfolioPages(): Plugin {
     generateBundle: {
       order: 'post',
       handler(_, bundle) {
+        this.emitFile({ type: 'asset', fileName: light.fileName, source: light.data });
         const entry = Object.values(bundle).find(file => file.type === 'chunk' && file.isEntry && file.name === 'index');
         if (!entry || entry.type !== 'chunk') this.error('Missing portfolio entry point');
         const stylesheets = Array.from(entry.viteMetadata?.importedCss ?? [], file => '/' + file);
         if (!stylesheets.length) this.error('Missing portfolio stylesheet');
+        const home = bundle['index.html'];
+        if (home?.type !== 'asset' || typeof home.source !== 'string') this.error('Missing portfolio HTML');
+
+        // Only home needs the 3D graph. Fetch (but don't execute) it alongside
+        // React, rather than discovering it after the first commit and effects.
+        const sceneChunks = new Set<string>();
+        const visit = (path: string) => {
+          const chunk = bundle[path];
+          if (chunk?.type !== 'chunk' || chunk.isEntry || sceneChunks.has(path)) return;
+          sceneChunks.add(path);
+          chunk.imports.forEach(visit);
+        };
+        entry.dynamicImports.forEach(visit);
+        const hints = [...sceneChunks].map(file =>
+          '<link rel="modulepreload" crossorigin fetchpriority="low" href="/' + file + '">');
+        // The monogram has its own inline styles. Discover the rest of the
+        // stylesheet immediately, but only block rendering *after* the loader.
+        const sheets: string[] = [];
+        home.source = home.source
+          .replace('<script type="module"', '<script type="module" fetchpriority="high"')
+          .replace(/<link rel="stylesheet"[^>]*>/g, tag => {
+            sheets.push(tag);
+            return tag.replace('rel="stylesheet"', 'rel="preload" as="style" fetchpriority="high"');
+          })
+          .replace('</head>', hints.join('\n') + '</head>')
+          .replace('</body>', sheets.join('\n') + '</body>');
+
         for (const work of selectedWork) {
           this.emitFile({
             type: 'asset',

@@ -3,24 +3,23 @@ import { motion, useReducedMotion } from 'motion/react';
 import { beginEntryHandoff, finishEntryHandoff } from '../utils/entryHandoff';
 import { savedPlace } from '../utils/portfolioHistory';
 import { jumpToScene } from '../utils/sceneNavigation';
-import { GalleryPreloads } from './ProjectVisuals';
 import { loadMiniBlasterAssets } from './blaster/assets';
 import { LoaderIdentity } from './LoaderIdentity';
 
-const galleryPreloads = <GalleryPreloads />;
-const maximumWaitTime = 12_000;
+const maximumWaitTime = 45_000;
 const sceneCount = 3;
 
 interface SiteLoaderProps {
   scenesReady: number;
   onComplete: () => void;
+  onUnavailable: () => void;
 }
 
 function preparePortfolio(signal: AbortSignal) {
-  // Let <picture> choose one resolution and format for this device. Mobile
-  // previews and full views often resolve to the same file, so share its decode.
+  // All gallery photos are mounted at their final resolution in the demos.
+  // Covers and full views share the same URL and one decode per source.
   const decoded = new Map<string, Promise<void>>();
-  const images = document.querySelectorAll<HTMLImageElement>('.site img, .site-loader__preloads img');
+  const images = document.querySelectorAll<HTMLImageElement>('.site img');
   const tasks: Promise<unknown>[] = Array.from(images, async image => {
     image.loading = 'eager';
     if (!image.complete) {
@@ -37,8 +36,8 @@ function preparePortfolio(signal: AbortSignal) {
   tasks.push(loadMiniBlasterAssets());
   if ('fonts' in document) {
     tasks.push(
-      document.fonts.load('400 1em "Instrument Serif"'),
-      document.fonts.load('italic 400 1em "Instrument Serif"'),
+      // The current theme uses Manrope (including Azerbaijani glyphs).
+      // Wait for every face used in layout, not unused legacy @font-face rules.
       document.fonts.load('400 1em "Manrope Variable"', 'Kamil GələcəyiYazanlar'),
       document.fonts.ready,
     );
@@ -46,7 +45,7 @@ function preparePortfolio(signal: AbortSignal) {
   return tasks;
 }
 
-export function SiteLoader({ scenesReady, onComplete }: SiteLoaderProps) {
+export function SiteLoader({ scenesReady, onComplete, onUnavailable }: SiteLoaderProps) {
   const reduceMotion = useReducedMotion();
   const [returning] = useState(() => document.referrer.startsWith(location.origin + '/work/')
     || (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'back_forward');
@@ -59,7 +58,6 @@ export function SiteLoader({ scenesReady, onComplete }: SiteLoaderProps) {
   const progressRef = useRef({ time: performance.now(), value: 0 });
   const [assets, setAssets] = useState({ ready: 0, total: 0 });
   const [isExiting, setIsExiting] = useState(false);
-  const [usedFallback, setUsedFallback] = useState(false);
   const resourceProgress = assets.total ? (assets.ready + scenesReady) / (assets.total + sceneCount) : 0;
 
   useLayoutEffect(() => {
@@ -101,20 +99,22 @@ export function SiteLoader({ scenesReady, onComplete }: SiteLoaderProps) {
     const controller = new AbortController();
     const { signal } = controller;
     // StrictMode replays effects during mounting. Start one batch after that
-    // pass, when the complete page and the extra gallery pictures are in place.
+    // pass, when the complete page and all gallery pictures are in place.
     queueMicrotask(() => {
       if (signal.aborted) return;
       const tasks = preparePortfolio(signal);
       let ready = 0;
       setAssets({ ready, total: tasks.length });
       for (const task of tasks) {
-        void task.catch(() => { if (!signal.aborted) setUsedFallback(true); }).then(() => {
+        void task.then(() => {
           if (!signal.aborted) setAssets({ ready: ++ready, total: tasks.length });
+        }, () => {
+          if (!signal.aborted) onUnavailable();
         });
       }
     });
     return () => controller.abort();
-  }, []);
+  }, [onUnavailable]);
 
   useLayoutEffect(() => {
     // Keep the numeric readout and the face of the monogram in lockstep.
@@ -149,13 +149,29 @@ export function SiteLoader({ scenesReady, onComplete }: SiteLoaderProps) {
   useEffect(() => {
     if (isExiting) return;
 
-    const fallbackTimer = window.setTimeout(() => {
-      setUsedFallback(true);
-      setIsExiting(true);
-    }, maximumWaitTime);
-
-    return () => window.clearTimeout(fallbackTimer);
-  }, [isExiting]);
+    // A timeout is not proof of readiness. Keep slow requests behind the
+    // monogram; if stalled, unmount the scene and show the readable profile.
+    // Background tabs suspend WebGL and rAF. Don't time out a hidden tab.
+    let timer: number | undefined;
+    let remaining = maximumWaitTime;
+    let start = performance.now();
+    const update = () => {
+      if (timer !== undefined) {
+        window.clearTimeout(timer);
+        remaining -= performance.now() - start;
+        timer = undefined;
+      }
+      if (document.hidden) return;
+      start = performance.now();
+      timer = window.setTimeout(onUnavailable, remaining);
+    };
+    update();
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, [isExiting, onUnavailable]);
 
   const completeLoader = () => {
     if (!isExiting || completionReportedRef.current) return;
@@ -177,9 +193,8 @@ export function SiteLoader({ scenesReady, onComplete }: SiteLoaderProps) {
         ease: [0.35, 0, 0.2, 1],
       }}
     >
-      {galleryPreloads}
       <span className="sr-only">
-        {isExiting ? 'Portfolio ready.' : usedFallback ? 'Loading portfolio with available media.' : 'Loading portfolio.'}
+        {isExiting ? 'Portfolio ready.' : 'Loading portfolio.'}
       </span>
       <LoaderIdentity isExiting={isExiting} readoutRef={readoutRef} threadRef={threadRef} />
     </motion.div>

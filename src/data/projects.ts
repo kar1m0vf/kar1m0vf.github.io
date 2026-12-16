@@ -1,3 +1,4 @@
+import type { Work } from './work';
 import type { ProjectMedia, ProjectWorld } from '../types';
 
 const responsiveMedia = (
@@ -116,3 +117,17 @@ export const projectWorlds: readonly ProjectWorld[] = [
     ],
   },
 ] as const;
+
+export function galleryFor(work: Work): readonly ProjectMedia[] {
+  const captures = projectWorlds.find(project => project.id === work.scene)?.media;
+  if (captures?.length) {
+    // The cover is the gameplay frame, while the game demo starts with its menu.
+    const first = captures.find(photo => photo.src === work.cover);
+    return first ? [first, ...captures.filter(photo => photo !== first)] : captures;
+  }
+  return [{
+    alt: work.alt, caption: work.title, width: 1400,
+    height: work.scene === 'raceflow' ? 890 : 875,
+    src: work.cover, srcSet: `${work.small} 680w, ${work.cover} 1400w`, avifSrcSet: '',
+  }];
+}
