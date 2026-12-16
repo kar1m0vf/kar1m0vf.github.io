@@ -28,6 +28,8 @@ export function PriceHistoryChart({ currentPrice, targetPrice, previousPrice, mi
   }).join(' ');
   const areaPath = `${pricePath} L${plot.right},${plot.bottom} L${plot.left},${plot.bottom} Z`;
   const targetPath = `M${plot.left},${priceY(targetPrice).toFixed(2)} H${plot.right}`;
+  const endpoint = `${plot.right},${priceY(currentPrice).toFixed(2)}`;
+  const endpointPath = `M${endpoint} L${endpoint}`;
   const transition = { duration: reduceMotion ? 0 : .23, ease: 'easeOut' as const };
 
   return (
@@ -60,8 +62,13 @@ export function PriceHistoryChart({ currentPrice, targetPrice, previousPrice, mi
           transition={transition} vectorEffect="non-scaling-stroke" />
         <motion.path className="price-history-chart__line" initial={false} animate={{ d: pricePath }}
           transition={transition} vectorEffect="non-scaling-stroke" />
-        <motion.circle className="price-history-chart__endpoint" cx={plot.right} r="4.2" initial={false}
-          animate={{ cy: priceY(currentPrice) }} transition={transition} vectorEffect="non-scaling-stroke" />
+        {/* Round caps on a zero-length stroke stay circular when the plot stretches. */}
+        <g aria-hidden="true" className="price-history-chart__endpoint">
+          <motion.path initial={false} animate={{ d: endpointPath }} transition={transition}
+            vectorEffect="non-scaling-stroke" className="price-history-chart__endpoint-outline" />
+          <motion.path initial={false} animate={{ d: endpointPath }} transition={transition}
+            vectorEffect="non-scaling-stroke" className="price-history-chart__endpoint-fill" />
+        </g>
       </svg>
       <div className="price-history-chart__timeline" aria-hidden="true"><span>Earlier</span><span>Now</span></div>
     </figure>
