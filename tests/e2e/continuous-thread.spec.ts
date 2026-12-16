@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('gallery retains pixel density and the demo bridges the reversible camera reset', async ({ page }) => {
+  test.setTimeout(60_000);
   await page.setViewportSize({ width: 1440, height: 810 });
   await page.goto('/#work');
   await expect(page.locator('.site[aria-busy=false]')).toBeVisible({ timeout: 20_000 });
@@ -33,7 +34,8 @@ test('gallery retains pixel density and the demo bridges the reversible camera r
   await jump(.43);
   await expect(canvas).toHaveAttribute('data-phase', 'through');
   await expect(canvas).toHaveCSS('opacity', '1');
-  await expect.poll(survey).toMatchObject({ full: true, crisp: true });
+  // A full-size SwiftShader frame can delay the canvas read on CI.
+  await expect.poll(survey, { timeout: 15_000 }).toMatchObject({ full: true, crisp: true });
   await jump(-1);
   await expect(canvas).toHaveAttribute('data-phase', 'gallery');
   await expect.poll(survey).toEqual(gallery);
