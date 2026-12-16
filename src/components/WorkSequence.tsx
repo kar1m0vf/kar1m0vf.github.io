@@ -69,7 +69,7 @@ export function WorkSequence({ builderMode, onCaseStudy }: {
                 <ProjectBuildDetails project={project} onCaseStudy={onCaseStudy} />
                 <a href={repositoryUrl(work)} target="_blank" rel="noreferrer">GitHub <ArrowIcon /></a>
                 {work.demo && <a href={work.demo} target="_blank" rel="noreferrer">
-                  {work.demoLabel ?? (id === 'trendyol' ? 'Open live bot' : id === 'nar' ? 'View live demo' : 'Full demo')} <ArrowIcon />
+                  {id === 'trendyol' ? 'Open live bot' : id === 'nar' ? 'View live demo' : 'Full demo'} <ArrowIcon />
                 </a>}
                 <a href={next ? '#' + next.scene : '#contact'} className="lab__next" aria-label={next ? undefined : 'Contact Kamil'}>
                   <span>{next ? 'Next' : 'Contact'}</span>
