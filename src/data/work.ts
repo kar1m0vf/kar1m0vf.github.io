@@ -31,7 +31,7 @@ export const selectedWork: readonly Work[] = [
     small: '/media/field/raceflow-small.webp',
     alt: 'Map of spectator routes to Sahil and Icherisheher in Baku RaceFlow',
     repository: 'baku-raceflow',
-    demo: 'https://baku-raceflow.vercel.app/',
+    demo: 'https://raceflow.kamilkerimov.com/',
     scene: 'raceflow',
   },
   {
@@ -62,7 +62,7 @@ export const selectedWork: readonly Work[] = [
     alt: 'ShadowBank demo showing payment disputes in ShadowOps',
     repository: 'shadowops',
     scene: 'shadowops',
-    demo: 'https://shadowops-verified-demo.vercel.app/#interactive',
+    demo: 'https://shadowops.kamilkerimov.com/#interactive',
   },
   {
     slug: 'nar-patisserie',
