@@ -127,7 +127,7 @@ const caseGalleryExtras: Partial<Record<Work['scene'], readonly ProjectMedia[]>>
   ],
   shadowops: [
     responsiveMedia('case/shadowops/workflow-overview', [720, 1440], 'ShadowOps archive overview showing recorded actions, workflow steps and verified synthetic dispute DSP-1002', 'Workflow · Demo run overview', 1440, 900),
-    responsiveMedia('case/shadowops/archived-confirmation', [720, 1265], 'Archived ShadowBank sandbox screenshot confirming the synthetic dispute DSP-1002 and its verified payment', 'Archive · Verified synthetic dispute', 1265, 942),
+    responsiveMedia('case/shadowops/dispute-confirmed', [720, 1440], 'ShadowOps dark demo showing confirmed synthetic dispute SIM-1002, matched payment details, and operator approval in the scenario log', 'Dispute confirmed · Synthetic demo', 1440, 1191),
   ],
   nar: [
     responsiveMedia('case/nar/favorites', [720, 1440], 'Nar Patisserie shortlist with strawberry cheesecake, macarons and iced latte', 'Favorites · Saved shortlist', 1440, 900),
