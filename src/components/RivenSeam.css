@@ -1,0 +1,208 @@
+/* One viewport-shaped plate, pinned by normal document scrolling. Its short
+   overlaps hand off from the existing chart and into the actual next chapter. */
+.riven-passage {
+  --riven-passage-frame: 100svh;
+  position: relative;
+  z-index: 3;
+  min-width: 0;
+  height: 280svh;
+  margin-top: -77svh;
+  margin-bottom: calc(-1 * var(--riven-passage-frame));
+  pointer-events: none;
+}
+.riven-passage__sr {
+  position: absolute;
+  width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  white-space: nowrap; margin: 0; padding: 0;
+}
+.riven-passage__stage {
+  position: sticky;
+  top: 0;
+  height: var(--riven-passage-frame);
+  isolation: isolate;
+  pointer-events: none;
+}
+.riven-passage__art {
+  position: absolute;
+  inset: 0 0 min(0px,calc(100svh - 100dvh));
+  overflow: clip;
+  color: #f2ede4;
+  opacity: var(--riven-exit,1);
+}
+.riven-passage__black { position:absolute; inset:0; background:#000; opacity:var(--riven-black,0); }
+/* A tap on the opaque sky must not activate an invisible project link. */
+.riven-passage[data-riven-pinned]:not([data-riven-phase="trace"]) .riven-passage__art { pointer-events: auto; }
+.riven-passage__chart {
+  position: absolute;
+  left: calc(var(--riven-trace-x,0) * 1px);
+  top: calc(var(--riven-trace-y,0) * 1px);
+  width: calc(var(--riven-trace-width,0) * 1px);
+  height: calc(var(--riven-trace-height,0) * 1px);
+  overflow: visible;
+  opacity: var(--riven-trace,0);
+}
+.riven-passage__chart [data-trace='grid'] { opacity: .1; }
+.riven-passage__chart [data-trace='target'] { opacity: .8; }
+/* The held footer must remain visible and tappable beyond the scrolling lab. */
+#trendyol:has([data-riven-frozen-at-seam]) { overflow: clip visible; }
+#trendyol .price-history-chart__plot[data-riven-frozen-at-seam] { opacity: 0; }
+.riven-passage__sky {
+  position: absolute; inset:0;
+  opacity:var(--riven-sky,0);
+  background:rgb(8 9 12 / var(--riven-daylight,0));
+}
+.riven-passage__plate {
+  position:absolute; left:0; right:0;
+  top:calc(var(--riven-plate-y,0) * 1px);
+  height:calc(var(--riven-plate-height,800) * 1px);
+}
+.riven-passage__plate > * { position:absolute; inset:0; }
+.riven-passage__plate > .riven-passage__space {
+  inset: 0 auto auto 0;
+  width: calc(var(--riven-moon-width,0) * 1px);
+  aspect-ratio: 16/9;
+  transform: translate3d(calc(var(--riven-moon-x,0) * 1px), calc(var(--riven-moon-y,0) * 1px), 0);
+  background: url('/riven-orbit/game-orbit.webp') center / 100% no-repeat;
+  opacity: calc(1 - var(--riven-daylight,0) * .22);
+  /* The lit limb of the game's planet is at 13.5%,41.2% of the sky map. */
+  --edge:rgb(0 0 0 / var(--riven-edges,0));
+  --night:rgb(0 0 0 / var(--riven-daylight,0));
+  mask-image:
+    linear-gradient(90deg, var(--edge), #000 14%, #000 76%, var(--edge)),
+    linear-gradient(180deg, var(--edge), #000 10%, #000 68%, var(--edge)),
+    radial-gradient(ellipse 17.5% 31% at 13.5% 41.2%, var(--night) 11%, #000 97%, var(--night) 113%),
+    linear-gradient(33deg, var(--night) 20%, #000 37%);
+  mask-composite: intersect;
+  filter: brightness(calc(2.8 - 1.8 * var(--riven-daylight,0)));
+}
+.riven-passage__deck, .riven-passage__field {
+  display: block;
+  position: absolute;
+  pointer-events: none;
+}
+.riven-passage__deck {
+  top: 49svh; left: 50%;
+  opacity: 0;
+  max-width: none;
+  height: auto;
+  aspect-ratio: 1;
+}
+.riven-passage__field { top: 0; left: 0; width: 100%; height: 100svh; }
+.riven-passage__dawn { background:url('/riven-orbit/game-dawn.webp') 56% 45% / cover no-repeat; opacity:0; }
+.riven-passage[data-riven-sky='dawn'] .riven-passage__dawn { opacity:calc(.76 * var(--riven-daylight,0)); }
+.riven-passage__debris {
+  background: url('/riven-orbit/game-debris.webp') 57% bottom / cover no-repeat;
+  opacity:calc(.62 * var(--riven-daylight,0)); transform: scale(var(--riven-orbit-scale,1));
+  mask-image: linear-gradient(transparent 33%, #000 60%);
+}
+.riven-passage__wash {
+  opacity:var(--riven-daylight,0);
+  background:
+    linear-gradient(90deg,#08090ce0 0%,#08090c8c 25%,transparent 55%),
+    linear-gradient(0deg,#08090c 0%,#08090cc5 11%,transparent 38%,transparent 72%,#08090ca0 100%);
+}
+/* Measured in the bundled faces: the serif sentence advances ~8.0em
+   and the Riven sentence ~13.4em. Share one measure/baseline, not one
+   font size: the switch must never reflow or jump a line on a phone. */
+.riven-passage__phrase {
+  --riven-phrase-measure: min(80vw,60svh,48rem);
+  position:absolute; top:49svh; left:50%; transform:translate(-50%,-50%);
+  display:grid; grid-template-columns:minmax(0,1fr);
+  align-items:first baseline; width:var(--riven-phrase-measure);
+}
+.riven-passage__words {
+  grid-area:1/1; width:100%; margin:0; align-self:first baseline;
+  text-align:center; white-space:nowrap;
+}
+.riven-passage__words--human {
+  font:400 calc(var(--riven-phrase-measure) * .124)/1 var(--serif,Georgia,serif);
+  letter-spacing:.005em; opacity:var(--riven-latin,0);
+  text-shadow: 0 1px .14em #000, 0 0 .38em #000;
+}
+.riven-passage__words--human span {
+  color:color-mix(in srgb,#f2ede4, #ffbc82 calc(100% * var(--riven-heat,0)));
+  text-shadow: 0 0 .34em rgb(255 153 67 / var(--riven-heat,0));
+}
+.riven-passage__words--orbit {
+  font:400 calc(var(--riven-phrase-measure) * .0742)/1 'Riven Display','Manrope Variable',Arial,sans-serif;
+  color:#ffefdb; letter-spacing:.026em; opacity:var(--riven-inscription,0);
+  clip-path:inset(-.8em);
+  text-shadow:0 1px 3px #000, 0 0 .44em #000, 0 0 .24em rgb(255 152 77 / var(--riven-charge,0));
+}
+.riven-passage[data-riven-phase='orbit'] .riven-passage__words--orbit,
+.riven-passage[data-riven-phase='reveal'] .riven-passage__words--orbit { clip-path:none; }
+/* A single exposure through the baseline changes the whole inscription.
+   No character is bisected by a mask, including in fallback fonts. */
+.riven-passage__receiver {
+  position:absolute; top:18%; left:36.7%; width:160vw; height:2px;
+  transform:translate(-50%,-50%) scaleX(var(--riven-burst,0));
+  opacity:var(--riven-charge,0);
+  background:linear-gradient(90deg,transparent, #ff843a69 25%, #fff4cf 49%, #fff 50%, #fff4cf 51%,#ff843a69 75%,transparent);
+  box-shadow:0 0 12px #ff9f4699;
+}
+.riven-passage__receiver::after {
+  content:""; position:absolute; inset:50% auto auto 50%; width:24vmax; height:13vmin;
+  transform:translate(-50%,-50%);
+  background:radial-gradient(ellipse closest-side, #fffff9 0%, #ffedd1c4 6%, #ff9a4940 35%, transparent);
+}
+.riven-passage__skip {
+  position:absolute;
+  right: max(var(--gutter,1.1rem),env(safe-area-inset-right));
+  bottom:max(1.15rem,env(safe-area-inset-bottom));
+  display:inline-flex; align-items:center; min-height:44px; gap:.6rem;
+  padding-inline:.75rem; border:1px solid #786a5c; background:#090909;
+  color:#e8d9cb; text-decoration:none; font: 460 .64rem/1.2 var(--instrument,monospace);
+  text-transform:uppercase; letter-spacing:.08em;
+  transition:none;
+  opacity: var(--riven-controls,0); visibility: hidden;
+}
+.riven-passage__skip svg { width:1em; height:1em; }
+.riven-passage[data-riven-pinned] .riven-passage__skip {
+  visibility:visible; pointer-events:auto;
+}
+/* Keep a stable entry tab stop without drawing a second button above
+   Trendyol's Next. Basing visibility on heading blur loses Tab in Chromium. */
+.riven-passage[data-riven-at-entry] .riven-passage__skip {
+  visibility:visible; opacity:0; pointer-events:none;
+}
+.riven-passage[data-riven-at-entry] .riven-passage__skip:focus {
+  visibility:visible; opacity:1; pointer-events:auto;
+}
+.riven-passage__skip:focus-visible { opacity:1; outline:2px solid #efbd94; outline-offset:3px; }
+.riven-passage__still { display:none; }
+@media (max-width:740px),(max-aspect-ratio:9 / 11) {
+  .riven-passage { height:296svh; margin-top:-76svh; }
+
+  .riven-passage__debris { background-position:70% 70%; mask-image:linear-gradient(transparent 25%,#000 47%,transparent 77%); }
+  .riven-passage__wash { background:linear-gradient(#08090cbe 1%,transparent 33%,transparent 47%,#08090cd3 66%,#08090c 100%); }
+}
+@media (prefers-reduced-motion:reduce),(forced-colors:active) {
+  .riven-passage { height:auto; margin:0; background:#08090c; }
+  .riven-passage__art { display:none; }
+  #trendyol .price-history-chart__plot[data-riven-frozen-at-seam] { opacity:1; }
+  .riven-passage__stage { position:relative; height:auto; min-height:7rem; display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1.25rem var(--gutter,1.1rem); }
+  .riven-passage__still { white-space:nowrap; display:block; margin:0; font:400 clamp(1.25rem,4svw,2rem)/1.05 var(--serif,Georgia,serif); color:#eee4d9; }
+  .riven-passage__skip,.riven-passage[data-riven-at-entry] .riven-passage__skip {
+    position:relative; inset:auto; flex:none; opacity:1; visibility:visible; pointer-events:auto;
+  }
+}
+
+/* Clear the sightline while the gate owns the frame. Keep keyboard access
+   and the existing escape link even with the site chrome out of view. */
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  body:has(.riven-passage[data-riven-pinned]) :is(.site-header,.experience-rail,.k-control__trigger):not(:focus-within) {
+    opacity:0 !important; pointer-events:none;
+  }
+}
+
+/* Only the quiet still of the live hero is underneath the dissolving plate.
+   Its normal decorative idle returns when we have actually reached Blaster. */
+#blaster .riven-rescue[data-riven-in-passage] [data-riven-vanguard] { visibility:hidden; }
+#blaster .riven-rescue[data-riven-in-passage] .riven-hero-figure > .riven-ship-poster { visibility:visible; }
+#blaster .riven-rescue[data-riven-in-passage] :is(.riven-beacon,.riven-beacon *, .riven-safe-ping,.riven-safe-ping *) {
+  animation-play-state:paused;
+}
+@media (max-width:460px) and (prefers-reduced-motion:reduce),(max-width:460px) and (forced-colors:active) {
+  .riven-passage__stage { flex-wrap:wrap; }
+  .riven-passage__still { flex:1 0 100%; }
+}

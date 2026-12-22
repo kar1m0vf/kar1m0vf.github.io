@@ -45,30 +45,40 @@ test('full-screen gallery, Next and zoom reuse the prepared photos', async ({ pa
   });
   await page.goto('/#nar');
   await expect(page.locator('.site')).toHaveAttribute('aria-busy', 'false', { timeout: 20_000 });
-  const prepared = await page.locator('#nar .media-shot img, #blaster .media-shot img')
+  const prepared = await page.locator('#nar .media-shot img, #blaster .riven-evidence img')
     .evaluateAll(nodes => nodes.map(node => {
       const image = node as HTMLImageElement;
       return image.complete && image.naturalWidth ? image.currentSrc : '';
     }));
-  expect(new Set(prepared).size).toBe(6);
+  expect(new Set(prepared).size).toBe(7); // three storefront thumbs + four Riven desktop encounters
   expect(prepared).not.toContain('');
+  const evidence = new Set(prepared);
   requests.length = 0;
   for (const [index, section] of ['nar', 'blaster'].entries()) {
-    await page.locator('#' + section + ' .media-shot').first().click();
+    if (section === 'blaster') {
+      await page.locator('#blaster details.riven-notes > summary').click();
+      await page.locator('#blaster-escort').getByRole('button', { name: 'Pincer', exact: true }).click();
+    }
+    const opener = section === 'nar' ? page.locator('#nar .media-shot').first() : page.locator('[data-riven-frame="pincer"]');
+    await opener.click();
     const dialog = page.getByRole('dialog', { name: /image viewer/i });
     const shown = dialog.locator('.media-lightbox__frame[data-current="true"] img');
-    for (let frame = 0; frame < 3; frame++) {
+    const offset = index === 0 ? 0 : 3, length = index === 0 ? 3 : 4;
+    for (let frame = 0; frame < length; frame++) {
       if (frame) await dialog.getByRole('button', { name: 'Next', exact: true }).click();
-      await expect(shown).toHaveJSProperty('currentSrc', prepared[index * 3 + frame]);
+      await expect(shown).toHaveJSProperty('currentSrc', prepared[offset + frame]);
       await expect(shown).toHaveJSProperty('complete', true);
     }
     await dialog.getByRole('button', { name: 'Zoom in', exact: true }).click();
     await expect(dialog.locator('output')).toHaveText('150%');
-    await expect(shown).toHaveJSProperty('currentSrc', prepared[index * 3 + 2]);
+    await expect(shown).toHaveJSProperty('currentSrc', prepared[offset + length - 1]);
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
   }
-  expect(requests).toEqual([]);
+  // The lazily revealed Vanguard poster is independent of the lightbox. The
+  // photo viewer must specifically reuse its prepared, full-resolution frames.
+  expect(requests.filter(url => evidence.has(url))).toEqual([]);
 });
 
 test('the first jump from a direct article also waits for the complete home', async ({ page }) => {

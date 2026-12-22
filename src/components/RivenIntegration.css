@@ -1,0 +1,34 @@
+.riven-world {
+  isolation: isolate;
+  background: #101014;
+  position: relative;
+  z-index: 2;
+  color: #f2eae2;
+}
+.riven-world [data-riven-vanguard] { z-index: 1; }
+.riven-world [data-riven-ship='hero'][data-riven-ready='true'] > .riven-ship-poster {
+  visibility: hidden;
+}
+/* The pilot only replies here when the visitor actually guided the ship.
+   A direct link to Contact stays an ordinary unobstructed Contact screen. */
+#contact[data-riven-echo] .departure-plate::after {
+  content: '';
+  position: absolute;
+  left: 68%;
+  top: 68%;
+  width: .36rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  outline: 1px solid #acd9ca40;
+  background: #a3d7c3;
+  box-shadow: 0 0 .72rem .18rem #81bca16e;
+  opacity: .34;
+  animation: riven-echo 1.75s ease-out both;
+}
+@keyframes riven-echo {
+  0%, 22%, 49%, 100% { opacity: .34; scale: 1; }
+  13%, 38% { opacity: .74; scale: 1.17; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #contact[data-riven-echo] .departure-plate::after { animation: none; }
+}

@@ -89,10 +89,12 @@ function inspect(root: HTMLElement, project: Work | undefined, monogram: Monogra
   if (scene === 'contact') {
     const active = !!root.querySelector('a:is(:hover,:focus), button:is(:hover,:focus)');
     return {
-      scene, pixels, title: 'Glider input', provenance: live ? 'Three.js · input' : 'Contact',
-      values: [field('Link focus / hover', active ? 'on' : 'off'), field('Phase', phase)],
-      detail: 'Hover or focus a contact link. With animation enabled, a damped input banks the glider instead of snapping its rotation to the target.',
-      source: code('thread/LetterGlider.ts'),
+      scene, pixels, title: 'Lancer departure', provenance: live ? 'Three.js · input' : 'Contact',
+      values: [field('Model', 'Lancer'), field('Link focus / hover', active ? 'on' : 'off'), field('Phase', phase)],
+      detail: live
+        ? 'Hover or focus a contact link with motion enabled. The Lancer banks gently toward the input. A bevelled center rail, swept fins and one amber engine come from the original game’s ship.'
+        : 'A still rendered from the same Lancer model preserves the departure silhouette without WebGL.',
+      source: { label: 'Original Lancer sprite', href: 'https://github.com/kar1m0vf/blaster-game/blob/v1.3.0/blaster/orbit_sprites.py#L82-L98' },
       anchor: root.querySelector('.letter-art'),
       watch: host ?? null,
     };

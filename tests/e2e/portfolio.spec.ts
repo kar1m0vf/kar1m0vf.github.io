@@ -37,7 +37,7 @@ test.describe('Kamil Kerimov portfolio', () => {
     await expect(page.locator('#top .hero__role')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Nar Patisserie', exact: true })).toBeAttached();
     await expect(page.getByRole('heading', { name: 'Trendyol Price Tracker', exact: true })).toBeAttached();
-    await expect(page.getByRole('heading', { name: 'Blaster', exact: true })).toBeAttached();
+    await expect(page.getByRole('heading', { level: 2, name: /^Blaster\s*Riven Orbit$/i })).toBeAttached();
 
     const primaryNav = page.getByRole('navigation', { name: 'Primary navigation' });
     if (await primaryNav.isVisible()) {
@@ -82,11 +82,24 @@ test.describe('Kamil Kerimov portfolio', () => {
     await page.getByRole('button', { name: /close/i }).click();
     await expect(lightbox).toHaveCount(0);
 
-    const blasterCaptures = page.locator('#blaster .blaster-evidence__shot img');
-    await expect(blasterCaptures).toHaveCount(3);
-    for (let index = 0; index < await blasterCaptures.count(); index += 1) {
-      await expectLoadedAndContained(blasterCaptures.nth(index));
+    await page.locator('#blaster details.riven-notes > summary').click();
+    const formation = page.locator('#blaster-escort');
+    for (const label of ['Pincer', 'Escort relay']) {
+      await formation.getByRole('button', {name: label, exact: true}).click();
+      await expectLoadedAndContained(formation.locator('.riven-capture[data-shown="true"]'));
+      await expect(formation.getByRole('button', {name: 'Open full view: ' + label})).toBeVisible();
     }
+    const commander = page.locator('#blaster-commander');
+    for (const [label, key] of [['Read the gap', 'carrier-corridor'], ['Hit the core', 'carrier-core']] as const) {
+      await commander.getByRole('button', {name: label, exact: true}).click();
+      await expectLoadedAndContained(commander.locator('[data-riven-frame="' + key + '"] img'));
+    }
+    await commander.getByRole('button', {name:'Open full view: Exposed core'}).click();
+    await expect(lightbox).toBeVisible();
+    await expect(lightbox.locator('.media-lightbox__frame[data-current="true"] img')).toHaveAttribute('src', /carrier-core\.webp$/);
+    await page.goBack();
+    await expect(lightbox).toHaveCount(0);
+    await expect(commander.getByRole('button', {name:'Open full view: Exposed core'})).toBeFocused();
   });
 
   test('keeps the complete story with reduced motion', async ({ page }) => {
@@ -98,7 +111,7 @@ test.describe('Kamil Kerimov portfolio', () => {
     await expect(page.locator('#journey').getByRole('tab')).toHaveCount(4);
 
     const blaster = page.locator('#blaster');
-    await expect(blaster.getByRole('heading', { name: 'Blaster', exact: true })).toBeAttached();
+    await expect(blaster.getByRole('heading', { level: 2, name: /^Blaster\s*Riven Orbit$/i })).toBeAttached();
     await blaster.scrollIntoViewIfNeeded();
     const miniBlaster = blaster.locator('.mini-blaster');
     await expect(miniBlaster).toHaveAttribute('data-reduced-effects', 'true');

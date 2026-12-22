@@ -177,9 +177,11 @@ const inboundOutcomeLabels = {
 function BlasterVisual({
   project,
   trackerHandoff,
+  showDesktopMedia,
 }: {
   project: ProjectWorld;
   trackerHandoff: TrackerHandoffState | null;
+  showDesktopMedia: boolean;
 }) {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const openerRef = useRef<HTMLButtonElement | null>(null);
@@ -192,7 +194,7 @@ function BlasterVisual({
       <div className="blaster-experience">
         <MiniBlaster inboundSignal={inboundLabel} />
 
-        <div className="blaster-evidence">
+        {showDesktopMedia && <div className="blaster-evidence">
           <div aria-label="Original desktop game screenshots" role="group" className="blaster-evidence__grid">
             {project.media.map((media, index) => (
               <MediaTrigger
@@ -206,7 +208,7 @@ function BlasterVisual({
               />
             ))}
           </div>
-        </div>
+        </div>}
       </div>
 
       <MediaLightbox
@@ -223,6 +225,7 @@ const noopHandoffReset = () => undefined;
 const noopHandoffResolved = (_result: TrackerSignalResult) => undefined;
 
 interface ProjectVisualProps {
+  showDesktopMedia?: boolean;
   onHandoffReset: (() => void) | null;
   onHandoffResolved: ((result: TrackerSignalResult) => void) | null;
   project: ProjectWorld;
@@ -232,6 +235,7 @@ interface ProjectVisualProps {
 export function ProjectVisual({
   onHandoffReset,
   onHandoffResolved,
+  showDesktopMedia = true,
   project,
   trackerHandoff,
 }: ProjectVisualProps) {
@@ -246,5 +250,5 @@ export function ProjectVisual({
       />
     );
   }
-  return <BlasterVisual project={project} trackerHandoff={trackerHandoff} />;
+  return <BlasterVisual project={project} trackerHandoff={trackerHandoff} showDesktopMedia={showDesktopMedia} />;
 }
