@@ -1,0 +1,27 @@
+/* Preserve the original background, mask, z-order, scroll transforms and
+   transparency until the matching cropped plate is ready. Each island is a
+   small texture window. There is no new full-viewport animated surface. */
+.wreckage-field__cover { display:none; }
+.wreckage-field[data-wreck-split] {
+  background-image:none;
+  container-type:size;
+  overflow:clip;
+}
+.wreckage-field[data-wreck-split] .wreckage-field__cover {
+  display:block; position:absolute;
+  width:max(100%,177.7777778cqh); aspect-ratio:16/9;
+  /* CSS background cover / 57% bottom, exactly like the original. */
+  left:min(0px,calc((100cqw - 177.7777778cqh)*.57));
+  top:min(0px,calc(100cqh - 56.25cqw));
+}
+.wreckage-field__piece {
+  position:absolute; display:block;
+  background-image:url('/riven-orbit/game-debris.webp'); background-repeat:no-repeat;
+}
+@media (max-width:740px),(max-aspect-ratio:9/11) {
+  /* Both original plate views use background-position:70% 70% here. */
+  .wreckage-field[data-wreck-split] .wreckage-field__cover {
+    left:min(0px,calc((100cqw - 177.7777778cqh)*.70));
+    top:min(0px,calc((100cqh - 56.25cqw)*.70));
+  }
+}

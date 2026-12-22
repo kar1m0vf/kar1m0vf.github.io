@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
+import { controlOverlayEvent, isSceneRenderingSuspended } from '../utils/controlOverlay';
 import { focusWithoutScrolling, sceneJumpEvent } from '../utils/sceneNavigation';
-import { ArrowDownIcon } from './Icons';
+import { ExistingWreckage } from './ExistingWreckage';
+import { ArrowIcon } from './Icons';
 import { afterGlassResize } from './flightRaster';
 import { makeGate, ramp as ease } from './orbitGate';
 import './RivenSeam.css';
@@ -38,6 +40,7 @@ export function RivenSeam() {
   const graph = useRef<SVGSVGElement>(null);
   const field = useRef<HTMLCanvasElement>(null);
   const aft = useRef<HTMLCanvasElement>(null);
+  const struts = useRef<HTMLDivElement>(null);
   const fore = useRef<HTMLCanvasElement>(null);
   const skip = useRef<HTMLAnchorElement>(null);
 
@@ -45,12 +48,12 @@ export function RivenSeam() {
     const host = section.current, stage = sticky.current, plate = graph.current;
     const source = document.querySelector<SVGSVGElement>('#trendyol .price-history-chart__plot');
     const hero = document.querySelector<HTMLElement>('#blaster .riven-rescue');
-    if (!host || !stage || !plate || !field.current || !aft.current || !fore.current || !('IntersectionObserver' in window)) return;
+    if (!host || !stage || !plate || !field.current || !aft.current || !fore.current || !struts.current || !('IntersectionObserver' in window)) return;
 
     const liveDemo = source?.closest<HTMLElement>('.lab__shell');
     const emitter = host.querySelector<HTMLElement>('[data-riven-receiver]');
     const beacon = hero?.querySelector<HTMLElement>('.riven-beacon');
-    const gate = makeGate(field.current, aft.current, fore.current);
+    const gate = makeGate(field.current, aft.current, fore.current, struts.current);
     const reduced = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)');
     const portrait = matchMedia('(max-width: 740px), (max-aspect-ratio: 9/11)');
     const captured = traceParts.map(part => ({
@@ -58,6 +61,21 @@ export function RivenSeam() {
       original: source?.querySelector<SVGPathElement>('.price-history-chart__' + part),
       snapshot: plate.querySelector<SVGPathElement>('[data-trace="' + part + '"]'),
     }));
+    // The spiral also separates camera progress from the local rotation of
+    // its blades. When resting, the browser clocks each local transform, not another loop
+    // over the 530 stars, graph, flare and the deck's baked armor surfaces.
+    let exposed=false;
+    const syncClock=()=>{
+      const active=typeof Element.prototype.animate==='function' && exposed && !reduced.matches && !document.hidden && !isSceneRenderingSuspended();
+      host.toggleAttribute('data-riven-ambient',active); gate.setAwake(active);
+    };
+    const glass=new IntersectionObserver(entries=>{
+      const e=entries.at(-1);
+      exposed=Boolean(e?.isIntersecting && e.intersectionRect.height>0);
+      syncClock();
+    },{threshold:[0,.001]});
+    glass.observe(stage);
+    window.addEventListener(controlOverlayEvent,syncClock);
     let close = false;
     let pending = 0;
     let dirty = true;
@@ -96,6 +114,7 @@ export function RivenSeam() {
       host.toggleAttribute('data-riven-pinned', showSkip);
       host.toggleAttribute('data-riven-at-entry', entry);
       hero?.toggleAttribute('data-riven-in-passage', raw >= 0 && p < .996);
+      hero?.toggleAttribute('data-riven-plate-handoff',p >= .876 && p < 1);
       // Hold the live demo in place while its controls disappear. Only the
       // price trace breaks away. The document keeps scrolling underneath.
       const sourceBox = (raw < 0 || geometryDirty || !register) ? source?.getBoundingClientRect() : null;
@@ -219,11 +238,13 @@ export function RivenSeam() {
       heldOffset = 0;
       source?.removeAttribute('data-riven-frozen-at-seam');
       hero?.removeAttribute('data-riven-in-passage');
+      hero?.removeAttribute('data-riven-plate-handoff');
       host.removeAttribute('data-riven-pinned');
       host.removeAttribute('data-riven-at-entry');
       if (!close || reduced.matches) gate.release();
     };
     const sync = () => {
+      syncClock();
       window.removeEventListener('scroll', queue);
       stop();
       if (close && !reduced.matches && !document.hidden) {
@@ -271,6 +292,8 @@ export function RivenSeam() {
     else reduced.addListener?.(sync);
     return () => {
       stop();
+      glass.disconnect(); host.removeAttribute('data-riven-ambient');
+      window.removeEventListener(controlOverlayEvent,syncClock);
       unwatchGlass(); gate.dispose();
       proximity.disconnect(); resize?.disconnect(); sourceShapes.disconnect();
       window.removeEventListener('scroll', queue);
@@ -305,12 +328,13 @@ export function RivenSeam() {
             <div className="riven-passage__space" />
             <div className="riven-passage__dawn" />
             <div className="riven-passage__wash" />
-            <div className="riven-passage__debris" />
+            <ExistingWreckage className="riven-passage__debris" />
           </div>
         </div>
-        <canvas className="riven-passage__deck" ref={aft} width="0" height="0" />
-        <canvas className="riven-passage__deck" ref={fore} width="0" height="0" />
+        <div className="riven-passage__deck"><canvas ref={aft} width="0" height="0" /></div>
+        <div className="riven-passage__deck"><canvas ref={fore} width="0" height="0" /></div>
         <canvas className="riven-passage__field" ref={field} width="0" height="0" />
+        <div className="riven-passage__struts" hidden ref={struts} />
         <div className="riven-passage__phrase">
           <p className="riven-passage__words riven-passage__words--human" data-riven-words="human">Leave a <span>light</span> on for me.</p>
           <p className="riven-passage__words riven-passage__words--orbit" data-riven-words="orbit">{line}</p>
@@ -318,8 +342,8 @@ export function RivenSeam() {
         </div>
       </div>
       <p className="riven-passage__still">{line}</p>
-      <a ref={skip} className="riven-passage__skip" href="#blaster" data-riven-skip-passage="" data-riven-jump="">
-        Skip to Blaster <ArrowDownIcon />
+      <a ref={skip} className="story-link riven-passage__skip" href="#blaster" data-riven-skip-passage="" data-riven-jump="">
+        Next · Blaster <ArrowIcon />
       </a>
     </div>
   </section>;

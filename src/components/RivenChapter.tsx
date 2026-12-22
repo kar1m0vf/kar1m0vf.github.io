@@ -4,6 +4,7 @@ import { MediaLightbox } from './MediaLightbox';
 import { ArrowDownIcon, ArrowIcon } from './Icons';
 import '../styles/riven-chapter.css';
 import { followFlight } from './followFlight';
+import { ExistingWreckage } from './ExistingWreckage';
 import './Afterlight.css';
 
 const media = '/riven-orbit/';
@@ -146,7 +147,7 @@ const notesAnchors = new Set(['#blaster-hangar', '#blaster-escort', '#blaster-co
 function Approach() {
   return <div className="riven-hero riven-rescue" data-riven-rescue="waiting">
     <div className="riven-skies" aria-hidden="true" />
-    <div className="riven-debris" aria-hidden="true" />
+    <ExistingWreckage className="riven-debris" />
     <div className="riven-rescue__top">
       <h2 id="blaster-title" className="riven-wordmark"><span>Blaster</span><em>Riven Orbit</em></h2>
       <span className="riven-rescue__type">Interactive scene</span>
@@ -190,6 +191,10 @@ function Flight({ renderShip }: {renderShip: ReactNode}) {
         <img hidden data-flight-sky src={media + 'afterlight.webp'} alt="" width="2048" height="1152" decoding="async" />
         <img hidden data-flight-gantry src={media + 'gantry-mobile.webp'} alt="" width="556" height="900" decoding="async" />
         <canvas className="flight__stars" width="1" height="1" />
+        {/* The same two nozzle stamps, three route heads and horizontal
+            flare once drawn in the effects canvas. One location per light. */}
+        {(['port','starboard','route-0','route-1','route-2','horizon'] as const).map(id =>
+          <span key={id} data-flight-lamp={id} hidden><i /></span>)}
       </div>
       <figure className="flight__ship riven-hero-figure" data-riven-ship="hero" aria-hidden="true">{renderShip}</figure>
       <div className="flight__vignette" aria-hidden="true" />

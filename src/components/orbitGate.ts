@@ -1,5 +1,6 @@
 /** Geometry for the passage is measured in inner radii. Two counter-rotating
- * decks share a perspective camera with the graph, rail and debris. No clock. */
+ * decks share a perspective camera with the graph, rail and debris. Scroll controls camera travel; clock motion stays local to the paint. */
+import { gateStruts, poseStrut, type Quad } from './gateStruts';
 import { reserveFlightRaster } from './flightRaster';
 import { mobileGraphicsBudget } from './thread/mobileGraphics';
 
@@ -216,7 +217,8 @@ const struts = (() => {
   });
 })();
 
-export function makeGate(canvas: HTMLCanvasElement, back: HTMLCanvasElement, front: HTMLCanvasElement) {
+export function makeGate(canvas: HTMLCanvasElement, back: HTMLCanvasElement, front: HTMLCanvasElement, strutHost: HTMLElement) {
+  const cutouts=gateStruts(strutHost);
   const c = canvas.getContext('2d');
   const reserveHeight=reserveFlightRaster();
   const mobile=mobileGraphicsBudget();
@@ -235,16 +237,55 @@ export function makeGate(canvas: HTMLCanvasElement, back: HTMLCanvasElement, fro
     plating(back,true,side);
     plating(front,false,side);
   }
+  let timer=0,awake=false,parked=false,started=0,elapsed=0;
+  const deckMotion=[{el:back,turn:5,period:22_000,offset:8_000},{el:front,turn:-5,period:18_000,offset:5_000}];
+  let tracks:Animation[]=[];
+  function stopCoasting() {for(const a of tracks)a.cancel(); tracks.length=0;}
+  function coastDecks(time:number,park:boolean) {
+    // Use the same scalar for the native-scroll frame and the composited
+    // resting frame. Don't run an extra style animation during scroll.
+    for (const {el,turn,period,offset} of deckMotion) {
+      if (park) {
+        const track=el.animate([{transform:'rotateZ('+(-turn)+'deg)'},{transform:'rotateZ('+turn+'deg)'}],
+          {duration:period,iterations:Infinity,direction:'alternate',easing:'cubic-bezier(.333333,0,.666667,1)'});
+        track.currentTime=time+offset; tracks.push(track);
+      } else {
+        const p=((time+offset)/period)%2, f=p>1?2-p:p;
+        el.style.transform='rotateZ('+((2*f*f*(3-2*f)-1)*turn).toFixed(4)+'deg)';
+      }
+    }
+  }
+  let last: [number,number,number,Rect|null,Signal|null] | null=null;
+  const stamp=()=>elapsed+(awake?performance.now()-started:0);
+  function schedulePark() {
+    window.clearTimeout(timer); timer=0;
+    if (awake && last && !parked) timer=window.setTimeout(()=>{
+      timer=0; if(awake && last) draw(...last,true);
+    },180);
+  }
+  function setAwake(active:boolean) {
+    if(active===awake)return;
+    elapsed=stamp(); started=performance.now(); awake=active;
+    cutouts.run(active);
+    for (const t of tracks){if(active)t.play();else t.pause();}
+    schedulePark();
+  }
   function release() {
+    stopCoasting();window.clearTimeout(timer); timer=0;last=null;parked=false;
+    cutouts.clear();
     for (const surface of [canvas, back, front]) {
       if (surface.width) surface.width = 0;
       if (surface.height) surface.height = 0;
     }
   }
-  function draw(p: number, w: number, h: number, plot: Rect | null, signal: Signal | null) {
+  function draw(p: number, w: number, h: number, plot: Rect | null, signal: Signal | null, park=false) {
     if (!c) return;
+    window.clearTimeout(timer); timer=0;
+    stopCoasting();parked=park;
+    if(!park) { last=null;cutouts.clear(); }
     if (p < .054 || p >= .972) {
-      back.style.opacity = front.style.opacity = '0';
+      back.parentElement!.style.opacity = front.parentElement!.style.opacity = '0';
+      cutouts.clear();
       // At this point every layer is invisible. Clearing the pixels alone
       // retains all three backing stores during the Vanguard handoff.
       // Drop them now; reversing the scroll recreates them in the next draw.
@@ -288,7 +329,8 @@ export function makeGate(canvas: HTMLCanvasElement, back: HTMLCanvasElement, fro
     // Coming backwards from the flight, only the signal/stars are visible
     // at first. Don't bake thousands of metal details until decks can appear.
     if (deckAlpha) prepare();
-    function deck(el: HTMLCanvasElement, offset: number, spin: number) {
+    function deck(layer: HTMLCanvasElement, offset: number, spin: number) {
+      const el=layer.parentElement!;
       el.style.opacity = String(deckAlpha);
       if (!deckAlpha) return;
       el.style.width = 4*unit+'px';
@@ -297,6 +339,7 @@ export function makeGate(canvas: HTMLCanvasElement, back: HTMLCanvasElement, fro
     }
     deck(back,-.177,-.62*(p-.49)-.19*rush);
     deck(front,0,.88*(p-.55)+.29*rush);
+    if (deckAlpha) coastDecks(stamp(),park);
 
     // Fly between fixed points. The segment behind each star is a shorter
     // projection of its position, so it contracts again on leaving the gate.
@@ -328,7 +371,7 @@ export function makeGate(canvas: HTMLCanvasElement, back: HTMLCanvasElement, fro
     }
 
     if (signal) transmit(c,signal,p,unit);
-    if (p>.824 || pastRim) return;
+    if (p>.824 || pastRim) { cutouts.clear(); return; }
     const ignition = ramp(.18,.385,p);
     const start = -.79 - (1-close)*3.4 + .26*(p-.5);
     c.beginPath();
@@ -382,7 +425,9 @@ export function makeGate(canvas: HTMLCanvasElement, back: HTMLCanvasElement, fro
         c.fill();
       };
       c.globalAlpha = deckAlpha;
-      for (const strut of struts) {
+      const time=stamp();
+      if(park) cutouts.present(deckAlpha);
+      for (const [i,strut] of struts.entries()) {
         const {r,span,l} = strut;
         const a = strut.base+(p-.5)*strut.spin;
         const depth = radius*strut.depth;
@@ -390,15 +435,20 @@ export function makeGate(canvas: HTMLCanvasElement, back: HTMLCanvasElement, fro
         const hot = Math.cos(a*2+1.36) > -.17;
         const at = (t:number,s:number) => project(a + t*span + .16*l*s,r+s*l,mix(depth,far,s));
         const base = at(0,0), side = at(.79,.05), end = at(.98,.96);
-        face(base,side,end,at(0,1),hot ? '#574035' : '#1c1715');
-        face(side,at(1,.165),at(1.13,.91),end,hot ? '#af6740' : '#573826');
-        face(base,side,at(.8,.1),at(0,.05),hot ? '#fde2be' : '#c49870');
-        for (const s of [.28,.43,.86]) {
-          face(at(0,s),at(.79,s),at(.8,s+.04),at(0,s+.04),'#120f0eba');
-        }
+        const geometry: Quad[]=[
+          [base,side,end,at(0,1)],
+          [side,at(1,.165),at(1.13,.91),end],
+          [base,side,at(.8,.1),at(0,.05)],
+        ];
+        for (const s of [.28,.43,.86]) geometry.push([at(0,s),at(.79,s),at(.8,s+.04),at(0,s+.04)]);
+        if (park && cutouts.place(i,geometry,hot,w,h,time)) continue;
+        c.save(); poseStrut(c,i,geometry,time,w,h);
+        const ink=[hot?'#574035':'#1c1715',hot?'#af6740':'#573826',hot?'#fde2be':'#c49870'];
+        geometry.forEach((q,k)=>face(...q,ink[k]??'#120f0eba')); c.restore();
       }
       c.globalAlpha=1;
-    }
+      if (!park) {last=[p,w,h,plot,signal];schedulePark();}
+    } else cutouts.clear();
   }
-  return {draw,prepare,release,readTrace, dispose() { release(); reserveHeight.dispose(); }};
+  return {draw,prepare,release,readTrace,setAwake, dispose() { release(); cutouts.dispose(); reserveHeight.dispose(); }};
 }

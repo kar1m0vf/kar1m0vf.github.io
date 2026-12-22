@@ -152,18 +152,30 @@
   transform:translate(-50%,-50%);
   background:radial-gradient(ellipse closest-side, #fffff9 0%, #ffedd1c4 6%, #ff9a4940 35%, transparent);
 }
+/* Same small, underlined story link as the spiral, on the same grid.
+   Tint the existing cue to the gate; the clear touch target stays at 44px. */
 .riven-passage__skip {
-  position:absolute;
-  right: max(var(--gutter,1.1rem),env(safe-area-inset-right));
-  bottom:max(1.15rem,env(safe-area-inset-bottom));
-  display:inline-flex; align-items:center; min-height:44px; gap:.6rem;
-  padding-inline:.75rem; border:1px solid #786a5c; background:#090909;
-  color:#e8d9cb; text-decoration:none; font: 460 .64rem/1.2 var(--instrument,monospace);
-  text-transform:uppercase; letter-spacing:.08em;
-  transition:none;
-  opacity: var(--riven-controls,0); visibility: hidden;
+  position:absolute; z-index:2;
+  left:max(calc(max(0px, (100% - var(--shell)) / 2) + 4.8rem),env(safe-area-inset-left));
+  bottom:max(4.5rem,env(safe-area-inset-bottom));
+  min-height:44px; margin:0;
+  color:#f0e1d1; border-bottom-color:rgb(232 194 161 / 38%);
+  opacity:var(--riven-controls,0); visibility:hidden;
 }
-.riven-passage__skip svg { width:1em; height:1em; }
+/* The scene already drives opacity. A second fade would hide fresh keyboard focus. */
+.riven-passage .riven-passage__skip { transition:none; }
+.riven-passage__skip svg { color:#edb989; }
+.riven-passage__skip::before {
+  content:''; position:absolute; inset:-2rem -2.5rem; z-index:-1;
+  border-radius:50%; pointer-events:none;
+  background:radial-gradient(ellipse,#100c0ad9,transparent 72%);
+}
+@media (max-width:959px) {
+  .riven-passage__skip { left:max(var(--gutter),env(safe-area-inset-left)); bottom:max(3rem,env(safe-area-inset-bottom)); font-size:.75rem; }
+}
+@media (max-height:649px) {
+  .riven-passage__skip { bottom:max(1rem,env(safe-area-inset-bottom)); }
+}
 .riven-passage[data-riven-pinned] .riven-passage__skip {
   visibility:visible; pointer-events:auto;
 }
@@ -213,3 +225,13 @@
   .riven-passage__stage { flex-wrap:wrap; }
   .riven-passage__still { flex:1 0 100%; }
 }
+
+/* The perspective belongs to the mount; only the cached deck's local axis
+   coasts. These are ordinary compositor transforms (no additive transforms,
+   animated custom properties or SVG path mutations during idle). */
+.riven-passage__deck > canvas { display:block; width:100%; height:auto; }
+.riven-passage__struts { position:absolute; inset:0; z-index:0; pointer-events:none; }
+.riven-passage__strut { position:absolute; top:0; left:0; line-height:0; }
+.riven-passage__strut[hidden],.riven-passage__struts[hidden] { display:none; }
+.riven-passage__strut-air { display:block; }
+.riven-passage__strut svg { display:block; max-width:none; overflow:visible; }

@@ -174,3 +174,49 @@
 @media (max-width:360px) {
   .riven-chapter .afterlight-links { font-size:.6rem; gap:.8rem; }
 }
+
+/* These are existing lights taken out of the static optics canvas, not
+   particles painted on top of it. The gradient matches lightTexture().
+   Lens breathing never changes the position of the star or the nozzles. */
+[data-flight-lamp] {display:none}
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  .flight [data-flight-lamp]:not([hidden]) {
+    display:block; position:absolute; left:0; top:0; pointer-events:none;
+    mix-blend-mode:plus-lighter;
+  }
+  [data-flight-lamp] i {
+    display:block; width:100%; height:100%;
+    background:radial-gradient(ellipse closest-side,#fffce5,#ffdc9f 6%,#ff9c4ca8 14%,#ff782933 50%,#ff742800);
+    animation:flight-engine-heat 2.8s ease-in-out -.4s infinite alternate paused;
+  }
+  [data-flight-lamp=starboard] i { animation-duration:3.4s;animation-delay:-2.7s }
+  [data-flight-lamp^=route] i { animation-name:flight-route-light; animation-duration:4.4s }
+  [data-flight-lamp=route-1] i {animation-delay:-1.4s}
+  [data-flight-lamp=route-2] i {animation-delay:-3.2s}
+  [data-flight-lamp=horizon] i { animation:flight-lens 9.6s ease-in-out -4s infinite alternate paused; }
+  .flight[data-phase=reply] .flight__signal[aria-pressed=false] i {
+    animation:flight-listen 3.1s ease-in-out infinite alternate paused;
+  }
+  .flight[data-phase=reply] .flight__signal[aria-pressed=false] i+i { animation-direction:alternate-reverse;animation-duration:4.2s; }
+  /* At full zoom the 3-D mesh already banks gently. Let the poster share
+     that residual motion on low-power GPUs, around the midpoint of the two
+     nozzles. Half a degree keeps both wake roots inside the hot exhaust. */
+  .flight[data-phase] .flight__ship:not([data-riven-ready=true]) > .riven-ship-poster {
+    transform-origin:40.2% 71.15%;
+    animation:flight-poster-hold 6.8s ease-in-out infinite alternate paused;
+  }
+  .flight[data-phase] .flight__pin[data-optics-live] [data-flight-lamp] i,
+  .flight[data-phase=reply] .flight__pin[data-optics-live] .flight__signal[aria-pressed=false] i,
+  .flight[data-phase] .flight__pin[data-optics-live] .flight__ship:not([data-riven-ready=true]) > .riven-ship-poster { animation-play-state:running; }
+  .riven-chapter:has(.mini-blaster:not([data-phase=ready])) .flight .flight__pin :is([data-flight-lamp] i,.riven-ship-poster,.flight__signal i) { animation-play-state:paused !important; }
+  @keyframes flight-engine-heat {
+    0% {transform:scale(.88,.94);opacity:.89}
+    43% {transform:scale(1.07,1.18);opacity:1}
+    71% {transform:scale(.99,1.02);opacity:.96}
+    100% {transform:scale(1.14,1.2);opacity:1}
+  }
+  @keyframes flight-poster-hold { from {rotate:-.43deg} to {rotate:.43deg} }
+  @keyframes flight-lens { from {transform:scale(.83,.78);opacity:.84} to {transform:scale(1.10,1.18);opacity:1} }
+  @keyframes flight-route-light { from {transform:scale(.79);opacity:.78} to {transform:scale(1.19);opacity:1} }
+  @keyframes flight-listen { from {scale:.94} to {scale:1.08} }
+}

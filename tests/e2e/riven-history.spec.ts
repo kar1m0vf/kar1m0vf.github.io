@@ -34,7 +34,7 @@ async function checkHistory(page: Page, target: number, phase: string) {
   // In orbit the covered hero is above the generic history cutoff even
   // though the pinned frame still owns the viewport.
   if (phase === 'orbit') expect(await heroTop()).toBeLessThan(568 * .42);
-  await passage.getByRole('link', { name: 'Skip to Blaster' }).click();
+  await passage.getByRole('link', { name: 'Next · Blaster' }).click();
   await expect(page).toHaveURL(/#blaster$/);
   // Give the orientation hook one frame to record the new chapter.
   await page.evaluate(() => new Promise<void>(resolve => {

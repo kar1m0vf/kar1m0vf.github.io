@@ -3,6 +3,7 @@ import { sceneJumpEvent } from '../utils/sceneNavigation';
 import { afterGlassResize, reserveFlightRaster } from './flightRaster';
 import { featherTexture, flightStars, lightTexture } from './flightPaint';
 import { ramp } from './orbitGate';
+import { watchFlightLamps } from './flightLamps';
 import { mobileGraphicsBudget } from './thread/mobileGraphics';
 
 const mix = (a: number, b: number, t: number) => a + (b-a)*t;
@@ -20,7 +21,8 @@ function flare(c: Paint, stamp: HTMLCanvasElement, x: number, y: number, size: n
 
 // The nozzles are projected from the Vanguard mesh into the unrotated
 // square. Both exhaust plumes turn with the ship as the camera banks away.
-function wake(c: Paint, stamp: HTMLCanvasElement, ship: Pose, hand: number, h: number, far: number, dock: number) {
+type Lamp = (x:number,y:number,rx:number,ry:number,alpha:number) => void;
+function wake(c: Paint, stamp: HTMLCanvasElement, ship: Pose, hand: number, h: number, far: number, dock: number, lamp?: Lamp) {
   const a = ship.angle, d = ship.size;
   const dx = hand < 0 ? -.283 : .087;
   const dy = hand < 0 ? .148 : .275;
@@ -47,14 +49,15 @@ function wake(c: Paint, stamp: HTMLCanvasElement, ship: Pose, hand: number, h: n
     c.lineWidth = width*factor;
     c.stroke();
   }
-  flare(c,stamp,x,y,width*6,.98);
+  if (lamp) lamp(x,y,width*6,width*6,.98);
+  else flare(c,stamp,x,y,width*6,.98);
   c.restore();
 }
 
-function traffic(c: Paint, stamp: HTMLCanvasElement, sun: Point, w: number, h: number, progress: number) {
+function traffic(c: Paint, stamp: HTMLCanvasElement, sun: Point, w: number, h: number, progress: number, lamps?: Lamp[]) {
   const path = ramp(.4,.72,progress);
   const opacity = path*(1-ramp(.71,.9,progress));
-  if (!opacity) return;
+  if (!opacity) { lamps?.forEach(lamp => lamp(0,0,0,0,0)); return; }
   const unit = Math.min(w,h);
   for (let i=0;i<3;i++) {
     const {x,y} = sun;
@@ -62,7 +65,7 @@ function traffic(c: Paint, stamp: HTMLCanvasElement, sun: Point, w: number, h: n
     c.beginPath();
     c.moveTo(x,y);
     const t = Math.min(1,path*1.33-i*.13);
-    if(t<=0) continue;
+    if(t<=0) { lamps?.[i]?.(0,0,0,0,0); continue; }
     // Exact prefix of the old parabolic trajectory, one native curve
     // rather than 72 line segments and temporary points per route.
     const endX=x+dx*t, endY=y+dy*t-unit*.61*t*(1-t);
@@ -72,7 +75,8 @@ function traffic(c: Paint, stamp: HTMLCanvasElement, sun: Point, w: number, h: n
     c.lineWidth = .65;
     c.stroke();
     c.globalAlpha = opacity;
-    flare(c,stamp,endX,endY,10,1);
+    if (lamps) lamps[i]!(endX,endY,10,10,opacity);
+    else flare(c,stamp,endX,endY,10,1);
   }
   c.globalAlpha = 1;
 }
@@ -128,6 +132,7 @@ export function followFlight(host: HTMLElement) {
   const arcade = chapter.querySelector<HTMLElement>('.riven-arcade')!;
   const title = arcade.querySelector<HTMLElement>('.afterlight-title')!;
   const drawStars = flightStars();
+  const lamps = watchFlightLamps(frame);
   const reserveRasterHeight = reserveFlightRaster();
   // Independent viewport-sized scenery: the camera (and station) are parked
   // through the entire 0–34% approach. Ship, exhaust and parallax keep moving.
@@ -272,14 +277,16 @@ export function followFlight(host: HTMLElement) {
     c.globalCompositeOperation='lighter';
     drawStars(c,w,h,p);
     stamp??=lightTexture();
-    traffic(c,stamp,sun,w,h,p);
+    traffic(c,stamp,sun,w,h,p,reduced ? undefined : lamps.routes);
     flare(c,stamp,sun.x,sun.y,unit*(.22+.15*far),.52);
-    if(far>0) {
+    if (!reduced) lamps.horizon(sun.x,sun.y,unit*.7,unit*.7*.012,far);
+    else if(far>0) {
       c.save(); c.translate(sun.x,sun.y); c.scale(1,.012);
       flare(c,stamp,0,0,unit*.7,far);
       c.restore();
     }
-    wake(c,stamp,ship,-1,h,far,dock); wake(c,stamp,ship,1,h,far,dock);
+    wake(c,stamp,ship,-1,h,far,dock,reduced ? undefined : lamps.port);
+    wake(c,stamp,ship,1,h,far,dock,reduced ? undefined : lamps.starboard);
   };
   const schedule = () => { if (near && !pending) pending = requestAnimationFrame(draw); };
   const refresh = () => { last=''; geometry=undefined; bgFar=-1; schedule(); };
@@ -320,7 +327,7 @@ export function followFlight(host: HTMLElement) {
   photo.addEventListener('load',refresh); gantry.addEventListener('load',refresh);
   return () => {
     cancelAnimationFrame(pending);
-    unwatchGlass(); reserveRasterHeight.dispose();
+    unwatchGlass(); reserveRasterHeight.dispose(); lamps.dispose();
     clearSurfaces(); backdrop?.removeEventListener('contextrestored',refresh); backdrop?.remove();
     canvas.removeEventListener('contextrestored',refresh);
     observer.disconnect(); observerSize.disconnect();
