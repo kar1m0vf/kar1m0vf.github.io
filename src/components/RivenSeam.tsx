@@ -1,13 +1,19 @@
-import { useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import { controlOverlayEvent, isSceneRenderingSuspended } from '../utils/controlOverlay';
 import { focusWithoutScrolling, sceneJumpEvent } from '../utils/sceneNavigation';
 import { ExistingWreckage } from './ExistingWreckage';
 import { ArrowIcon } from './Icons';
 import { afterGlassResize } from './flightRaster';
 import { makeGate, ramp as ease } from './orbitGate';
+import { passageWords, registerPassageType, transmissionEnd, transmissionStart } from './passageType';
 import './RivenSeam.css';
 
-const line = 'Leave a light on for me.';
+const line = passageWords.map(word => word.text).join(' ');
+function PassageWords() {
+  return <>{passageWords.map(({ text, backwards }, i) =>
+    <Fragment key={text}>{i > 0 ? ' ' : null}<span data-riven-token={text} data-ink-direction={backwards ? 'left' : 'right'}><span className="riven-passage__ink">{text}</span></span></Fragment>
+  )}</>;
+}
 let prewarmed = false;
 function preparePassage() {
   if (prewarmed) return;
@@ -51,6 +57,8 @@ export function RivenSeam() {
     if (!host || !stage || !plate || !field.current || !aft.current || !fore.current || !struts.current || !('IntersectionObserver' in window)) return;
 
     const liveDemo = source?.closest<HTMLElement>('.lab__shell');
+    const phrase = host.querySelector<HTMLElement>('.riven-passage__phrase')!;
+    const type = registerPassageType(phrase);
     const emitter = host.querySelector<HTMLElement>('[data-riven-receiver]');
     const beacon = hero?.querySelector<HTMLElement>('.riven-beacon');
     const gate = makeGate(field.current, aft.current, fore.current, struts.current);
@@ -185,11 +193,12 @@ export function RivenSeam() {
       const x = blend(w*.5+.17*planet-.135*imageW, (w-1280*scale)*(portrait.matches ? .34 : .62),push);
       const y = blend(h*.49-.334*planet-.412*imageH, (heroHeight-720*scale)*(portrait.matches ? .39 : .45),push);
       const strike = ease(.60,.651,p)*(1-ease(.65,.717,p));
+      type.sample(p);
       const props: Record<string, number> = {
         '--riven-black': ease(.005, .139,p),
         '--riven-trace': raw >= 0 ? 1 - ease(.054,.094,p) : 0,
-        '--riven-latin': p < .65 ? ease(.336,.416,p) : 0,
-        '--riven-inscription': p >= .65 ? 1-ease(.793,.88,p) : 0,
+        '--riven-latin': p < transmissionEnd ? ease(.336,.416,p) : 0,
+        '--riven-inscription': p > transmissionStart ? 1-ease(.793,.88,p) : 0,
         '--riven-charge': strike,
         '--riven-burst': ease(.615,.741,p),
         '--riven-heat': ease(.421,.618,p)*(1-ease(.717,.783,p)),
@@ -227,6 +236,7 @@ export function RivenSeam() {
     };
     const queue = () => { if (close && !pending && !reduced.matches) pending = requestAnimationFrame(() => draw()); };
     const changed = () => { dirty = true; queue(); };
+    const typeChanged = () => { type.invalidate(); previous=Number.NaN; queue(); };
     const resized = () => {
       // Reproject into the new glass. Its dimensions do not change the SVG
       // path, cached deck artwork, or chart paint; those have own observers.
@@ -277,6 +287,8 @@ export function RivenSeam() {
     resize?.observe(stage);
     if (source) resize?.observe(source);
     if (hero) resize?.observe(hero);
+    document.fonts?.addEventListener('loadingdone', typeChanged);
+    document.fonts?.addEventListener('loadingerror', typeChanged);
     const sourceShapes = new MutationObserver(changed);
     if (source) sourceShapes.observe(source, { subtree: true, attributes: true, attributeFilter: ['d'] });
     if (hero) sourceShapes.observe(hero, { attributes: true, attributeFilter: ['data-riven-rescue'] });
@@ -296,6 +308,8 @@ export function RivenSeam() {
       window.removeEventListener(controlOverlayEvent,syncClock);
       unwatchGlass(); gate.dispose();
       proximity.disconnect(); resize?.disconnect(); sourceShapes.disconnect();
+      document.fonts?.removeEventListener('loadingdone', typeChanged);
+      document.fonts?.removeEventListener('loadingerror', typeChanged);
       window.removeEventListener('scroll', queue);
       window.removeEventListener(sceneJumpEvent, onPositionChange);
       window.removeEventListener('pageshow', onPositionChange);
@@ -336,8 +350,8 @@ export function RivenSeam() {
         <canvas className="riven-passage__field" ref={field} width="0" height="0" />
         <div className="riven-passage__struts" hidden ref={struts} />
         <div className="riven-passage__phrase">
-          <p className="riven-passage__words riven-passage__words--human" data-riven-words="human">Leave a <span>light</span> on for me.</p>
-          <p className="riven-passage__words riven-passage__words--orbit" data-riven-words="orbit">{line}</p>
+          <p className="riven-passage__words riven-passage__words--human" data-riven-words="human"><PassageWords /></p>
+          <p className="riven-passage__words riven-passage__words--orbit" data-riven-words="orbit"><PassageWords /></p>
           <div className="riven-passage__receiver" data-riven-receiver=""></div>
         </div>
       </div>

@@ -126,20 +126,42 @@
   letter-spacing:.005em; opacity:var(--riven-latin,0);
   text-shadow: 0 1px .14em #000, 0 0 .38em #000;
 }
-.riven-passage__words--human span {
+.riven-passage__words--human [data-riven-token="light"] {
   color:color-mix(in srgb,#f2ede4, #ffbc82 calc(100% * var(--riven-heat,0)));
   text-shadow: 0 0 .34em rgb(255 153 67 / var(--riven-heat,0));
 }
 .riven-passage__words--orbit {
   font:400 calc(var(--riven-phrase-measure) * .0742)/1 'Riven Display','Manrope Variable',Arial,sans-serif;
   color:#ffefdb; letter-spacing:.026em; opacity:var(--riven-inscription,0);
-  clip-path:inset(-.8em);
   text-shadow:0 1px 3px #000, 0 0 .44em #000, 0 0 .24em rgb(255 152 77 / var(--riven-charge,0));
 }
-.riven-passage[data-riven-phase='orbit'] .riven-passage__words--orbit,
-.riven-passage[data-riven-phase='reveal'] .riven-passage__words--orbit { clip-path:none; }
-/* A single exposure through the baseline changes the whole inscription.
-   No character is bisected by a mask, including in fallback fonts. */
+.riven-passage__phrase[data-riven-fallback] .riven-passage__words--orbit {
+  font-family:'Manrope Variable',Arial,sans-serif;
+}
+.riven-passage [data-riven-token] { display:inline-block; }
+.riven-passage__ink { display:block; transform-origin:left center; }
+.riven-passage [data-ink='off'] .riven-passage__ink { visibility:hidden; }
+.riven-passage__words--human { --ink-travel:var(--ink-mix,0); }
+.riven-passage__words--orbit { --ink-travel:calc(1 - var(--ink-mix,0)); }
+.riven-passage__phrase[data-type-registering] .riven-passage__ink {
+  transform:translateX(calc(var(--ink-offset,0%) * var(--ink-travel)))
+    scaleX(calc(1 + var(--ink-stretch,0) * var(--ink-travel)));
+}
+/* Complementary shallow diagonal cuts share the same registered word box.
+   No double exposure, no layout animation, no clock or extra light source. */
+.riven-passage__words--orbit [data-ink-direction='right'][data-ink='cut'] .riven-passage__ink,
+.riven-passage__words--human [data-ink-direction='left'][data-ink='cut'] .riven-passage__ink {
+  clip-path:polygon(-65% -70%,calc(var(--ink-cut) + .16em) -70%,calc(var(--ink-cut) - .16em) 170%,-65% 170%);
+}
+.riven-passage__words--human [data-ink-direction='right'][data-ink='cut'] .riven-passage__ink,
+.riven-passage__words--orbit [data-ink-direction='left'][data-ink='cut'] .riven-passage__ink {
+  clip-path:polygon(calc(var(--ink-cut) + .16em) -70%,165% -70%,165% 170%,calc(var(--ink-cut) - .16em) 170%);
+}
+.riven-passage__phrase .riven-passage__words [data-riven-token='a'][data-ink='cut'] .riven-passage__ink {
+  clip-path:none;
+  opacity:var(--ink-focus,1);
+}
+/* The original light signal belongs to the dot of the i in the serif face. */
 .riven-passage__receiver {
   position:absolute; top:18%; left:36.7%; width:160vw; height:2px;
   transform:translate(-50%,-50%) scaleX(var(--riven-burst,0));
