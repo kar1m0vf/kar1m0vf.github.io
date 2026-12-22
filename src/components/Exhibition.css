@@ -60,7 +60,7 @@
   inset: 0;
   display: grid;
   align-content: center;
-  padding-bottom: 6svh;
+  padding-bottom: calc(6 * var(--entry-vh));
   pointer-events: none;
 }
 .entry-titles h1 {
@@ -89,7 +89,7 @@
   color: #f2f2f2;
 }
 .entry-info {
-  bottom: clamp(6.5rem, 13svh, 9rem);
+  bottom: clamp(6.5rem, calc(13 * var(--entry-vh)), 9rem);
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   gap: 1rem;
@@ -148,9 +148,9 @@
   .entry-info .hero__actions a { padding-inline: .9rem; }
 }
 @media (max-aspect-ratio: 98/100) {
-  .entry-titles { padding: 0; align-content: start; top: max(5.7rem, 12svh); }
-  .entry-titles h1 { grid-template-columns: 1fr; font-size: min(16vw, 8svh); line-height: .9; }
-  .entry-info { justify-items: center; text-align: center; grid-template-columns: 1fr; gap: 1.3rem; bottom: max(5.2rem, 11svh); }
+  .entry-titles { padding: 0; align-content: start; top: max(5.7rem, calc(12 * var(--entry-vh))); }
+  .entry-titles h1 { grid-template-columns: 1fr; font-size: min(16vw, calc(8 * var(--entry-vh))); line-height: .9; }
+  .entry-info { justify-items: center; text-align: center; grid-template-columns: 1fr; gap: 1.3rem; bottom: max(5.2rem, calc(11 * var(--entry-vh))); }
   .entry-info .hero__actions { width: min(100%, 25rem); justify-content: center; }
   .entry-info .hero__actions a { justify-content: center; min-height: 3rem; padding-inline: min(3vw,.95rem); gap: .55rem; flex: auto; font-size: min(.84rem, 3.2vw); }
   .thread-story__navigation { min-height: 4.4rem; justify-content: end; }
@@ -191,7 +191,7 @@
   top: 46%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: min(32vw, 51svh);
+  width: min(32vw, calc(51 * var(--entry-vh)));
   aspect-ratio: 1;
   display: none;
   color: white;
@@ -223,7 +223,7 @@
   .entry-rotate:hover:not(:active) span { opacity: 1; transform: translate(-50%,0); }
 }
 @media (max-aspect-ratio:98/100) {
-  .entry-rotate { top: 49%; width: min(75vw,36svh); }
+  .entry-rotate { top: 49%; width: min(75vw,calc(36 * var(--entry-vh))); }
   .entry-rotate span { bottom: -13%; }
 }
 .k-control__menu-label { display: none; }

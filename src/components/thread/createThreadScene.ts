@@ -12,6 +12,7 @@ import { createThreadLight } from './threadLight';
 import { createThreadComposer, createThreadRenderer } from './threadRenderer';
 import { SceneBufferResize } from './SceneBufferResize';
 import { mobileGraphicsBudget } from './mobileGraphics';
+import { createMobileGlassGauge } from './mobileGlass';
 
 type ThreadShip = {
   root: Group;
@@ -286,6 +287,15 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): Thr
     window.addEventListener('builder:request', replay);
   }
   const bufferResize = new SceneBufferResize(schedule);
+  // The K and the Lancer remain in their *current* full-height compositions.
+  // CSS sizes their canvas to its visible box; the projection uses that same
+  // box, so the hull isn't squeezed when the sampling grid is taller. Reuse
+  // that grid over a phone toolbar gesture rather than rebuilding the depth
+  // buffer and (for the K) the bloom framebuffer chain for every settled stop.
+  // Vanguard is already sized by its own flight mount, not the contact grid.
+  const glass = options.framing !== 'riven' && matchMedia('(pointer: coarse)').matches
+    ? createMobileGlassGauge() : null;
+  let reserveWidth = -1, reserveHeight = 0, reserveSpan = 0;
   const resize = () => {
     pointerBounds = null;
     const nextWidth = host.clientWidth, nextHeight = host.clientHeight;
@@ -294,7 +304,21 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): Thr
       width = nextWidth; height = nextHeight;
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      bufferResize.request(width, height);
+      if (glass) {
+        const { minimum, maximum, visible } = glass.read();
+        // Some viewport updates arrive in stages. A temporarily larger svh
+        // isn't evidence that the previously observed toolbar range vanished.
+        reserveSpan = Math.max(width === reserveWidth ? reserveSpan : 0, maximum - minimum);
+        // A different width is a real rotation / responsive breakpoint.
+        // Escaping the old band (e.g. split view or larger text) also refits.
+        if (reserveWidth !== width || height > reserveHeight || height < reserveHeight - reserveSpan - 2) {
+          reserveWidth = width;
+          reserveHeight = Math.ceil(height + Math.max(0, maximum - visible));
+        }
+        bufferResize.request(width, reserveHeight);
+      } else {
+        bufferResize.request(width, height);
+      }
     }
     schedule();
   };
@@ -416,6 +440,7 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): Thr
     clearTimeout(quietTimer);
     window.clearTimeout(compileTimer);
     bufferResize.dispose();
+    glass?.dispose();
     cancelAnimationFrame(frameId);
     observer.disconnect(); flightBoundary?.disconnect();
     resizeObserver.disconnect();

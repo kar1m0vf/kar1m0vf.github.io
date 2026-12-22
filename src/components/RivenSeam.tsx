@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { focusWithoutScrolling, sceneJumpEvent } from '../utils/sceneNavigation';
 import { ArrowDownIcon } from './Icons';
+import { afterGlassResize } from './flightRaster';
 import { makeGate, ramp as ease } from './orbitGate';
 import './RivenSeam.css';
 
@@ -207,7 +208,11 @@ export function RivenSeam() {
     };
     const queue = () => { if (close && !pending && !reduced.matches) pending = requestAnimationFrame(() => draw()); };
     const changed = () => { dirty = true; queue(); };
-    const resized = () => { geometryDirty = true; changed(); };
+    const resized = () => {
+      // Reproject into the new glass. Its dimensions do not change the SVG
+      // path, cached deck artwork, or chart paint; those have own observers.
+      geometryDirty=true; previous=Number.NaN; queue();
+    };
     const stop = () => {
       cancelAnimationFrame(pending); pending = 0;
       if (liveDemo && heldOffset) liveDemo.style.translate = '';
@@ -241,12 +246,14 @@ export function RivenSeam() {
       draw(true);
       queue();
     };
+    const unwatchGlass = afterGlassResize(onPositionChange);
     const proximity = new IntersectionObserver(([entry]) => {
       if (entry && close !== entry.isIntersecting) { close = entry.isIntersecting; sync(); }
     }, { rootMargin: '80% 0px' });
     proximity.observe(host);
     const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(resized) : null;
     resize?.observe(host);
+    resize?.observe(stage);
     if (source) resize?.observe(source);
     if (hero) resize?.observe(hero);
     const sourceShapes = new MutationObserver(changed);
@@ -255,19 +262,23 @@ export function RivenSeam() {
     window.addEventListener(sceneJumpEvent, onPositionChange);
     window.addEventListener('pageshow', onPositionChange);
     window.addEventListener('hashchange', onPositionChange);
-    window.addEventListener('resize', resized, { passive: true });
+    // The actual host, stage and source sizes are authoritative. A raw
+    // mobile resize can be only the URL bar, not a change to any of them.
+    if (!resize) window.addEventListener('resize', resized, { passive: true });
+    portrait.addEventListener('change', resized);
     document.addEventListener('visibilitychange', sync);
     if (typeof reduced.addEventListener === 'function') reduced.addEventListener('change', sync);
     else reduced.addListener?.(sync);
     return () => {
       stop();
-      gate.release();
+      unwatchGlass(); gate.dispose();
       proximity.disconnect(); resize?.disconnect(); sourceShapes.disconnect();
       window.removeEventListener('scroll', queue);
       window.removeEventListener(sceneJumpEvent, onPositionChange);
       window.removeEventListener('pageshow', onPositionChange);
       window.removeEventListener('hashchange', onPositionChange);
       window.removeEventListener('resize', resized);
+      portrait.removeEventListener('change', resized);
       document.removeEventListener('visibilitychange', sync);
       if (typeof reduced.removeEventListener === 'function') reduced.removeEventListener('change', sync);
       else reduced.removeListener?.(sync);

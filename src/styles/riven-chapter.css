@@ -210,7 +210,7 @@
   display: block;
   isolation: isolate;
   overflow: clip;
-  min-height: max(37rem, 100svh);
+  min-height: max(37rem, 100dvh);
   background: #08090c;
 }
 .riven-skies,.riven-debris,.riven-dawn { position:absolute; inset:0; z-index:-2; pointer-events:none; }
@@ -270,7 +270,7 @@
   --rescue-idle-scale:.205; --ship-x:86%; --ship-y:42%; --ship-scale:var(--rescue-idle-scale); --ship-angle:-18deg;
   position:absolute; z-index:1; left:var(--ship-x); top:var(--ship-y);
   display:grid; place-items:center;
-  width:min(34vw,42svh,28rem); min-width:13.5rem; aspect-ratio:1;
+  width:min(34vw,42dvh,28rem); min-width:13.5rem; aspect-ratio:1;
   transform:translate(-50%,-50%) rotate(var(--ship-angle)) scale(var(--ship-scale));
   opacity:.73; pointer-events:none; filter:saturate(.56) brightness(.79) contrast(1.05);
 }
@@ -495,7 +495,7 @@
 .riven-notes .riven-refit { margin-bottom:0; }
 
 @media (max-width:740px), (max-aspect-ratio: 9 / 11) {
-  .riven-hero.riven-rescue { display:grid; grid-template-rows:auto minmax(12rem,1fr) auto auto; min-height:max(35rem,100svh); }
+  .riven-hero.riven-rescue { display:grid; grid-template-rows:auto minmax(12rem,1fr) auto auto; min-height:max(35rem,100dvh); }
   .riven-skies { background-position:34% 39%; opacity:.78; }
   .riven-debris { background-position:70% 70%; mask-image:linear-gradient(transparent 25%,#000 47%,transparent 77%); }
   .riven-rescue::before { background:linear-gradient(#08090cbe 1%,transparent 33%,transparent 47%,#08090cd3 66%,#08090c 100%); }
@@ -504,7 +504,7 @@
   .riven-rescue .riven-wordmark { gap:.4rem; }
   .riven-rescue .riven-wordmark em { font-size:.53rem; letter-spacing:.10em; }
   .riven-view { position:relative; width:100%; height:100%; left:auto; top:auto; }
-  .riven-rescue .riven-hero-figure { width:min(55vw,29svh,22rem); min-width:9.1rem; }
+  .riven-rescue .riven-hero-figure { width:min(55vw,29dvh,22rem); min-width:9.1rem; }
   .riven-rescue .riven-hero-figure { --rescue-idle-scale:.27; }
   [data-riven-rescue=waiting] .riven-hero-figure { opacity:.84; filter:saturate(.54) brightness(.93); }
   .riven-rescue__dialogue {
@@ -538,13 +538,13 @@
 /* A rotated phone is wider than it is tall, not a short portrait. Keep
    the controls in reach alongside the scene instead of beneath a 35rem stack. */
 @media (orientation:landscape) and (max-height:520px) and (min-width:540px) {
-  .riven-hero.riven-rescue { display:block; min-height:max(19.75rem,100svh); }
+  .riven-hero.riven-rescue { display:block; min-height:max(19.75rem,100dvh); }
   .riven-rescue__top {
     position:absolute; left:var(--gutter); right:var(--gutter);
     top:calc(4.8rem + env(safe-area-inset-top)); margin:0;
   }
   .riven-view { position:absolute; left:27%; top:16%; width:69%; height:74%; }
-  .riven-rescue .riven-hero-figure { width:clamp(9rem,46svh,14rem); min-width:0; }
+  .riven-rescue .riven-hero-figure { width:clamp(9rem,46dvh,14rem); min-width:0; }
   .riven-rescue__dialogue {
     position:absolute; left:var(--gutter); bottom:max(3.35rem,calc(2.8rem + env(safe-area-inset-bottom)));
     width:min(54%,31rem); min-height:0; display:block; padding:0;

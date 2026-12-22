@@ -4,6 +4,7 @@ import { useSound } from '../audio/SoundProvider';
 import { ArrowDownIcon, ArrowIcon } from './Icons';
 import { ThreadSculpture } from './thread/ThreadSculpture';
 import './thread/ThreadStory.css';
+import { parkPassedViewportSection } from '../utils/parkViewportSection';
 import { sceneJumpEvent } from '../utils/sceneNavigation';
 
 export function Hero({ onReady }: { onReady?: () => void }) {
@@ -14,6 +15,11 @@ export function Hero({ onReady }: { onReady?: () => void }) {
   const progress = useSpring(scrollYProgress, { stiffness: 110, damping: 30, restDelta: 0.0001 });
   const fade = useTransform(progress, [0, .22, .67], [1, .92, 0]);
   const separate = useTransform(progress, [0, .65], [1, 1.4]);
+  useEffect(() => {
+    const section = sectionRef.current;
+    const stage = section?.querySelector<HTMLElement>('.thread-story__sticky');
+    if (section && stage) return parkPassedViewportSection(section, stage, '--entry-vh');
+  }, []);
   useEffect(() => {
     const snapToDestination = () => {
       const section = sectionRef.current;

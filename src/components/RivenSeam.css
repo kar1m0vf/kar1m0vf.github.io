@@ -1,11 +1,12 @@
 /* One viewport-shaped plate, pinned by normal document scrolling. Its short
    overlaps hand off from the existing chart and into the actual next chapter. */
 .riven-passage {
-  --riven-passage-frame: 100svh;
+  --riven-passage-frame: 100dvh;
+  --riven-travel: 180svh;
   position: relative;
   z-index: 3;
   min-width: 0;
-  height: 280svh;
+  height: calc(var(--riven-travel) + var(--riven-passage-frame));
   margin-top: -77svh;
   margin-bottom: calc(-1 * var(--riven-passage-frame));
   pointer-events: none;
@@ -24,7 +25,9 @@
 }
 .riven-passage__art {
   position: absolute;
-  inset: 0 0 min(0px,calc(100svh - 100dvh));
+  /* Single coordinate system: camera, DOM decks, words and beacon use the
+     same exposed glass. The host adds precisely this frame to stable travel. */
+  inset: 0;
   overflow: clip;
   color: #f2ede4;
   opacity: var(--riven-exit,1);
@@ -85,13 +88,13 @@
   pointer-events: none;
 }
 .riven-passage__deck {
-  top: 49svh; left: 50%;
+  top: 49%; left: 50%;
   opacity: 0;
   max-width: none;
   height: auto;
   aspect-ratio: 1;
 }
-.riven-passage__field { top: 0; left: 0; width: 100%; height: 100svh; }
+.riven-passage__field { top: 0; left: 0; width: 100%; height: 100%; }
 .riven-passage__dawn { background:url('/riven-orbit/game-dawn.webp') 56% 45% / cover no-repeat; opacity:0; }
 .riven-passage[data-riven-sky='dawn'] .riven-passage__dawn { opacity:calc(.76 * var(--riven-daylight,0)); }
 .riven-passage__debris {
@@ -109,8 +112,8 @@
    and the Riven sentence ~13.4em. Share one measure/baseline, not one
    font size: the switch must never reflow or jump a line on a phone. */
 .riven-passage__phrase {
-  --riven-phrase-measure: min(80vw,60svh,48rem);
-  position:absolute; top:49svh; left:50%; transform:translate(-50%,-50%);
+  --riven-phrase-measure: min(80vw,60dvh,48rem);
+  position:absolute; top:49%; left:50%; transform:translate(-50%,-50%);
   display:grid; grid-template-columns:minmax(0,1fr);
   align-items:first baseline; width:var(--riven-phrase-measure);
 }
@@ -175,7 +178,7 @@
 .riven-passage__skip:focus-visible { opacity:1; outline:2px solid #efbd94; outline-offset:3px; }
 .riven-passage__still { display:none; }
 @media (max-width:740px),(max-aspect-ratio:9 / 11) {
-  .riven-passage { height:296svh; margin-top:-76svh; }
+  .riven-passage { --riven-travel:196svh; margin-top:-76svh; }
 
   .riven-passage__debris { background-position:70% 70%; mask-image:linear-gradient(transparent 25%,#000 47%,transparent 77%); }
   .riven-passage__wash { background:linear-gradient(#08090cbe 1%,transparent 33%,transparent 47%,#08090cd3 66%,#08090c 100%); }

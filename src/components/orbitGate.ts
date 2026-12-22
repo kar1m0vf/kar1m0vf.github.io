@@ -1,5 +1,8 @@
 /** Geometry for the passage is measured in inner radii. Two counter-rotating
  * decks share a perspective camera with the graph, rail and debris. No clock. */
+import { reserveFlightRaster } from './flightRaster';
+import { mobileGraphicsBudget } from './thread/mobileGraphics';
+
 const tau = 2 * Math.PI;
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 export function ramp(a: number, b: number, p: number) {
@@ -215,6 +218,8 @@ const struts = (() => {
 
 export function makeGate(canvas: HTMLCanvasElement, back: HTMLCanvasElement, front: HTMLCanvasElement) {
   const c = canvas.getContext('2d');
+  const reserveHeight=reserveFlightRaster();
+  const mobile=mobileGraphicsBudget();
   let samples: Point[] = [];
   let curve: string | null | undefined;
   function readTrace(plot: SVGPathElement | null | undefined) {
@@ -248,11 +253,11 @@ export function makeGate(canvas: HTMLCanvasElement, back: HTMLCanvasElement, fro
       } else c.clearRect(0,0,w,h);
       return;
     }
-    const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(2200000/(w*h)));
-    const width = Math.round(w*dpr), height = Math.round(h*dpr);
-    if (canvas.width!==width || canvas.height!==height) {
-      canvas.width=width; canvas.height=height;
-    }
+    const allocationH=reserveHeight.height(w,h,mobile.matches);
+    const dpr=Math.min(window.devicePixelRatio || 1,2,Math.sqrt(2200000/(w*allocationH)));
+    const width=Math.round(w*dpr), height=Math.round(allocationH*dpr);
+    if(canvas.width!==width) canvas.width=width;
+    if(canvas.height!==height) canvas.height=height;
     c.setTransform(width/w,0,0,height/h,0,0);
     c.clearRect(0,0,w,h);
     const close = ramp(.09,.317,p);
@@ -395,5 +400,5 @@ export function makeGate(canvas: HTMLCanvasElement, back: HTMLCanvasElement, fro
       c.globalAlpha=1;
     }
   }
-  return {draw,prepare,release,readTrace};
+  return {draw,prepare,release,readTrace, dispose() { release(); reserveHeight.dispose(); }};
 }

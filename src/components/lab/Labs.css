@@ -9,6 +9,7 @@
   transform: translate3d(var(--land-shift,0),0,0);
 }
 .lab-sequence { position: relative; color: #f7f7f7; }
+.lab-layout-ruler { position:absolute; top:0; width:0; height:100svh; visibility:hidden; pointer-events:none; contain:strict; }
 .lab {
   position: relative;
   min-height: 100svh;
@@ -211,23 +212,23 @@
     }
   }
 }
-@media (max-width: 600px) and (max-height: 780px) {
-  .lab__shell .lab__body { padding-block: .52rem; gap: .6rem; }
-  .lab__intro { row-gap: .25rem; }
-  .lab__intro > p { font-size: .85rem; line-height: 1.36; }
-  .lab__stage { padding-block: .6rem; }
-  .lab__intro .lab__object { width: min(100%,11.2svh); margin-left: auto; }
-  .lab__info h2 { font-size: min(7.65vw, 1.84rem); }
-  .lab__foot { padding-top: .4rem; }
-  .lab__head { min-height: 2.6rem; }
+@media (max-width: 600px) {
+  :where([data-lab-density=short],[data-lab-density=compact]) .lab__shell .lab__body { padding-block: .52rem; gap: .6rem; }
+  :where([data-lab-density=short],[data-lab-density=compact]) .lab__intro { row-gap: .25rem; }
+  :where([data-lab-density=short],[data-lab-density=compact]) .lab__intro > p { font-size: .85rem; line-height: 1.36; }
+  :where([data-lab-density=short],[data-lab-density=compact]) .lab__stage { padding-block: .6rem; }
+  :where([data-lab-density=short],[data-lab-density=compact]) .lab__intro .lab__object { width: min(100%,11.2svh); margin-left: auto; }
+  :where([data-lab-density=short],[data-lab-density=compact]) .lab__info h2 { font-size: min(7.65vw, 1.84rem); }
+  :where([data-lab-density=short],[data-lab-density=compact]) .lab__foot { padding-top: .4rem; }
+  :where([data-lab-density=short],[data-lab-density=compact]) .lab__head { min-height: 2.6rem; }
 }
-@media (max-width: 600px) and (max-height: 740px) {
-  #trendyol .lab__body { padding-block: .35rem; gap: .4rem; }
-  #trendyol .lab__stage { padding-block: .27rem; }
-  #trendyol .lab__object { width: min(100%,10svh); margin-left: auto; }
-  #trendyol .price-history-chart__plot { height: 3.45rem; }
-  #shadowops .sample-desk__scene { height: 8.4rem; }
-  #trendyol .price-history-chart { margin-bottom: .2rem; }
-  #trendyol .signal-world__amount { font-size: 1.32rem; }
-  .lab .demo-instrument .nar-world { gap: .4rem; }
+@media (max-width: 600px) {
+  :where([data-lab-density=short]) #trendyol .lab__body { padding-block: .35rem; gap: .4rem; }
+  :where([data-lab-density=short]) #trendyol .lab__stage { padding-block: .27rem; }
+  :where([data-lab-density=short]) #trendyol .lab__object { width: min(100%,10svh); margin-left: auto; }
+  :where([data-lab-density=short]) #trendyol .price-history-chart__plot { height: 3.45rem; }
+  :where([data-lab-density=short]) #shadowops .sample-desk__scene { height: 8.4rem; }
+  :where([data-lab-density=short]) #trendyol .price-history-chart { margin-bottom: .2rem; }
+  :where([data-lab-density=short]) #trendyol .signal-world__amount { font-size: 1.32rem; }
+  :where([data-lab-density=short]) .lab .demo-instrument .nar-world { gap: .4rem; }
 }

@@ -9,3 +9,11 @@ export function projectSurfaceTop(first: number, last: number, viewport: number,
   if (last - first > height) return viewport;
   return (first + last - height) / 2;
 }
+
+/** Extend the real camera's view below the exposed viewport, without
+ * altering its lens or the registration of any pixel in the visible part. */
+export function projectThroughGlass(camera: { setViewOffset(
+  width:number, height:number, left:number, top:number, drawWidth:number, drawHeight:number
+): void }, width:number, height:number, left:number, top:number, drawWidth:number, capacity:number) {
+  camera.setViewOffset(width,height,left,top,drawWidth,capacity);
+}

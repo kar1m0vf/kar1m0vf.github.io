@@ -12,7 +12,8 @@ import { advancePassage, passageTrajectory } from './passageTrajectory';
 import { raceLanding } from './raceLanding';
 import { TunnelCurve } from './TunnelCurve';
 import { SceneLayout } from './SceneLayout';
-import { projectSurfaceTop } from './projectSurface';
+import { projectSurfaceTop, projectThroughGlass } from './projectSurface';
+import { createMobileGlassGauge } from './mobileGlass';
 import { SceneBufferResize } from './SceneBufferResize';
 import { selectedWork } from '../../data/work';
 
@@ -103,6 +104,8 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
   group.add(halo);
   const { composer, bloom, output } = createThreadComposer(renderer, scene, camera);
 
+  const glass = createMobileGlassGauge();
+  let rasterHeight = 1;
   let width = 1;
   let height = 1;
   let frameId = 0;
@@ -390,7 +393,10 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     const cropChanged = crop !== nextCrop || projectionDirty || cropWidth !== drawWidth || cropLeft !== left;
     if (cropChanged || viewY !== cropTop) {
       cropTop = viewY;
-      camera.setViewOffset(width, height, left, viewY, drawWidth, height);
+      // Projection is the real visible viewport, not the reserved raster.
+      // Extend its frustum *below* the current glass, then clip natively.
+      // A circular rib stays circular and exactly as large/centered as v3.
+      projectThroughGlass(camera, width, height, left, viewY, drawWidth, rasterHeight);
     }
     // Scrolling changes the projection, never the size or resize timer.
     if (cropChanged) {
@@ -398,10 +404,11 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
       projectionDirty = false;
       cropWidth = drawWidth;
       cropLeft = left;
+      canvas.style.height = rasterHeight + 'px';
       canvas.style.width = (100 * drawWidth / width) + '%';
       canvas.style.left = (100 * left / width) + '%';
       canvas.style.maskImage = crop === 'full' ? 'none' : 'linear-gradient(90deg, transparent, black 12% 88%, transparent)';
-      bufferResize.request(drawWidth, height);
+      bufferResize.request(drawWidth, rasterHeight);
     }
     camera.position.set(0, 0, z);
     group.visible = showTunnel;
@@ -440,8 +447,8 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
       // The resize coalescer may remember the previous identical dimensions;
       // restoring a parked surface still needs a real reallocation now.
       if (parkedBuffers && !resized) {
-        renderer.setSize(drawWidth, height, false);
-        composer.setSize(drawWidth, height);
+        renderer.setSize(drawWidth, rasterHeight, false);
+        composer.setSize(drawWidth, rasterHeight);
       }
       parkedBuffers = false;
       composer.render(dt);
@@ -455,9 +462,9 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
         || hasBuilderAperture && host.lastElementChild?.classList.contains('builder-lens__marks'))) {
       focalPoint.getWorldPosition(beaconProjection).project(camera);
       const { x, y } = beaconProjection;
-      if (Number.isFinite(x) && Number.isFinite(y) && Math.abs(x) <= 1 && Math.abs(y) <= 1) {
+      if (Number.isFinite(x) && Number.isFinite(y) && Math.abs(x) <= 1 && y <= 1 && (1 - y) * .5 * rasterHeight <= height) {
         setProperty(host, '--builder-aperture-x', ((x + 1) * 50).toFixed(2) + '%');
-        setProperty(host, '--builder-aperture-y', ((1 - y) * 50).toFixed(2) + '%');
+        setProperty(host, '--builder-aperture-y', ((1 - y) * 50 * rasterHeight / height).toFixed(2) + '%');
         setProperty(host, '--builder-aperture-alpha', (opacity * (1 - trip.copy) * (1 - (landing?.gain ?? 0))).toFixed(4));
         if (!hasBuilderAperture) {
           hasBuilderAperture = true;
@@ -480,13 +487,14 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
   const resize = () => {
     const nextWidth = host.clientWidth, nextHeight = host.clientHeight;
     if (!nextWidth || !nextHeight) return;
-    if (width !== nextWidth || height !== nextHeight) {
+    const nextRaster = Math.max(nextHeight, glass.read().maximum);
+    if (width !== nextWidth || height !== nextHeight || rasterHeight !== nextRaster) {
       if (width > 1 && height > 1 && (width > height) !== (nextWidth > nextHeight)) {
         firstMeasure = true;
         pointer.set(0, 0); pointerSoft.set(0, 0);
         lastTime = 0;
       }
-      width = nextWidth; height = nextHeight;
+      width = nextWidth; height = nextHeight; rasterHeight = nextRaster;
       projectionDirty = true;
     }
     invalidateLayout();
@@ -564,7 +572,7 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
 
   return () => {
     disposed = true; cancelAnimationFrame(frameId);
-    bufferResize.dispose();
+    bufferResize.dispose(); glass.dispose();
     observer.disconnect(); resizeObserver.disconnect(); layoutObserver.disconnect(); mutations.disconnect();
     root.removeEventListener('pointermove', move); root.removeEventListener('pointerleave', leave);
     window.removeEventListener('scroll', requestMeasure); document.removeEventListener('visibilitychange', visibility);

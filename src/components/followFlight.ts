@@ -1,4 +1,6 @@
+import { parkPassedViewportSection } from '../utils/parkViewportSection';
 import { sceneJumpEvent } from '../utils/sceneNavigation';
+import { afterGlassResize, reserveFlightRaster } from './flightRaster';
 import { featherTexture, flightStars, lightTexture } from './flightPaint';
 import { ramp } from './orbitGate';
 import { mobileGraphicsBudget } from './thread/mobileGraphics';
@@ -126,6 +128,7 @@ export function followFlight(host: HTMLElement) {
   const arcade = chapter.querySelector<HTMLElement>('.riven-arcade')!;
   const title = arcade.querySelector<HTMLElement>('.afterlight-title')!;
   const drawStars = flightStars();
+  const reserveRasterHeight = reserveFlightRaster();
   // Independent viewport-sized scenery: the camera (and station) are parked
   // through the entire 0–34% approach. Ship, exhaust and parallax keep moving.
   let backdrop: HTMLCanvasElement | null = null, bg: Paint | null = null;
@@ -197,7 +200,11 @@ export function followFlight(host: HTMLElement) {
     const phase = reduced ? 'still' : p >= .84 ? 'title' : p>=.57 ? 'home' : p>.345 ? 'depart' : approach < .46 ? 'approach' : 'reply';
     const bright = ramp(.1,.89,approach);
     const unit = Math.min(w,h);
+    const allocationH=reserveRasterHeight.height(w,h,mobile);
     const closeSize = Math.min(portrait ? w*1.08 : w*.58, h*(portrait ? .57 : .811),860);
+    // Reserve the mesh layout box as well: a 30px toolbar gesture must not
+    // resize the live WebGL renderer. Its CSS transform sets the real pose.
+    const meshBox = Math.min(portrait ? w*1.08 : w*.58,allocationH*(portrait ? .57 : .811),860);
     const sun = {
       x:w*mix(mix(portrait ? .845 : .882,portrait ? .58 : .62,far),.5,dock),
       y:h*mix(mix(portrait ? .219 : .25,portrait ? .328 : .39,far),.52,dock),
@@ -234,8 +241,8 @@ export function followFlight(host: HTMLElement) {
     set(signal,'--ping',String((1-ramp(.365,.5,p))*bright));
     if(!flatWorld) { set(stationArt,'--shift',String(far)); set(stationArt,'--station',String(station)); }
     set(signal,'transform','translate3d('+target.x+'px,'+target.y+'px,0)');
-    set(craft,'width',closeSize+'px');
-    craft.style.transform = 'translate3d('+ship.x+'px,'+ship.y+'px,0) translate(-50%,-50%) rotate('+ship.angle+'rad) scale('+ship.size/closeSize+')';
+    set(craft,'width',meshBox+'px');
+    craft.style.transform = 'translate3d('+ship.x+'px,'+ship.y+'px,0) translate(-50%,-50%) rotate('+ship.angle+'rad) scale('+ship.size/meshBox+')';
     if (!flatWorld) {
       sky.style.width = photoW+'px';
       sky.style.transform = 'translate3d('+sun.x+'px,'+sun.y+'px,0) translate(-50%,-42%) rotate('+roll+'rad)';
@@ -243,15 +250,17 @@ export function followFlight(host: HTMLElement) {
     if(!c || visibility===0) return;
     // Share the old 1.05 MP mobile canvas budget between the two planes,
     // leaving the ship, typography and interactive elements entirely native.
-    const dpr = Math.min(devicePixelRatio||1,splitWorld ? .95 : mobile ? 1.5 : 2,Math.sqrt((splitWorld ? 415000 : mobile ? 1050000 : 2300000)/(w*h)));
-    const cw=Math.max(1,Math.round(w*dpr)),ch=Math.max(1,Math.round(h*dpr));
-    if(canvas.width!==cw || canvas.height!==ch) { canvas.width=cw; canvas.height=ch; }
+    const dpr = Math.min(devicePixelRatio||1,splitWorld ? .95 : mobile ? 1.5 : 2,Math.sqrt((splitWorld ? 415000 : mobile ? 1050000 : 2300000)/(w*allocationH)));
+    const cw=Math.max(1,Math.round(w*dpr)),ch=Math.max(1,Math.round(allocationH*dpr));
+    if(canvas.width!==cw) canvas.width=cw;
+    if(canvas.height!==ch) canvas.height=ch;
     c.setTransform(cw/w,0,0,ch/h,0,0);
     c.clearRect(0,0,w,h);
     if(splitWorld && backdrop && bg) {
-      const scale=Math.min(devicePixelRatio||1,1.14,Math.sqrt(590000/(w*h)));
-      const bw=Math.max(1,Math.round(w*scale)), bh=Math.max(1,Math.round(h*scale));
-      if(backdrop.width!==bw || backdrop.height!==bh) { backdrop.width=bw; backdrop.height=bh; bgFar=-1; }
+      const scale=Math.min(devicePixelRatio||1,1.14,Math.sqrt(590000/(w*allocationH)));
+      const bw=Math.max(1,Math.round(w*scale)), bh=Math.max(1,Math.round(allocationH*scale));
+      if(backdrop.width!==bw) { backdrop.width=bw; bgFar=-1; }
+      if(backdrop.height!==bh) { backdrop.height=bh; bgFar=-1; }
       if(bgFar!==far || bgDock!==dock || bgStation!==station) {
         bg.setTransform(bw/w,0,0,bh/h,0,0);
         paintMobileWorld(bg,feather??=featherTexture(),photo,gantry,w,h,sun,photoW,roll,far,station,portrait);
@@ -285,11 +294,23 @@ export function followFlight(host: HTMLElement) {
     }
   },{rootMargin:'65% 0px'});
   observer.observe(host);
+  const unwatchGlass = afterGlassResize(() => {
+    const bounds=host.getBoundingClientRect();
+    if(bounds.bottom<=0 || bounds.top>=window.innerHeight) return;
+    // A position-only correction need not emit a fresh intersection event.
+    near=true; geometry=undefined;
+    cancelAnimationFrame(pending); draw();
+  });
+  // Like the entry scene: preserve the following chapter's position only
+  // while the arcade is past; keep the visible or partially visible game live.
+  const unparkArcade = parkPassedViewportSection(arcade,arcade,'--arcade-vh');
   const observerSize = new ResizeObserver(refresh);
   observerSize.observe(frame);
   observerSize.observe(host);
   window.addEventListener('scroll',schedule,{passive:true});
-  window.addEventListener('resize',refresh,{passive:true});
+  // Actual glass geometry (not a raw window resize) changes the projection
+  // and registration; retained backing stores stay at their reserved sizes.
+  observerSize.observe(initialShip); observerSize.observe(beacon);
   window.addEventListener(sceneJumpEvent,refresh);
   window.addEventListener('pageshow',refresh);
   window.addEventListener('hashchange',refresh);
@@ -299,11 +320,12 @@ export function followFlight(host: HTMLElement) {
   photo.addEventListener('load',refresh); gantry.addEventListener('load',refresh);
   return () => {
     cancelAnimationFrame(pending);
+    unwatchGlass(); reserveRasterHeight.dispose();
     clearSurfaces(); backdrop?.removeEventListener('contextrestored',refresh); backdrop?.remove();
     canvas.removeEventListener('contextrestored',refresh);
     observer.disconnect(); observerSize.disconnect();
+    unparkArcade?.();
     window.removeEventListener('scroll',schedule);
-    window.removeEventListener('resize',refresh);
     window.removeEventListener(sceneJumpEvent,refresh);
     window.removeEventListener('pageshow',refresh);
     window.removeEventListener('hashchange',refresh);

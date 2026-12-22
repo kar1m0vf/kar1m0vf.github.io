@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useLayoutEffect, useRef } from 'react';
 import { RivenChapter } from './RivenChapter';
 import { RivenHeroShip } from './RivenHeroShip';
 import { RivenHomeEcho } from './RivenHomeEcho';
@@ -29,6 +29,24 @@ export function WorkSequence({ onCaseStudy }: {
   onCaseStudy: (work: Work, opener: HTMLButtonElement | null) => void;
 }) {
   const handoff = useTrackerHandoff();
+  const layoutRuler = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const ruler = layoutRuler.current, host = ruler?.parentElement;
+    if (!ruler || !host) return;
+    // A toolbar is not a new device layout. Expanding all five *preceding*
+    // cards together across a density breakpoint can jump the Blaster camera
+    // several hundred pixels. This only selects the original card spacing;
+    // visible glass, camera, actions and overlays are still responsive.
+    const size = () => {
+      const h = ruler.offsetHeight;
+      const density = h <= 740 ? 'short' : h <= 780 ? 'compact' : 'regular';
+      if (host.dataset.labDensity !== density) host.dataset.labDensity = density;
+    };
+    size();
+    const observer = new ResizeObserver(size);
+    observer.observe(ruler);
+    return () => observer.disconnect();
+  }, []);
   const demos = {
     raceflow: <RaceDemo />,
     abb: <DocumentDemo />,
@@ -39,6 +57,7 @@ export function WorkSequence({ onCaseStudy }: {
   };
   return (
     <div className="lab-sequence">
+      <span className="lab-layout-ruler" ref={layoutRuler} aria-hidden="true" />
       <ThreadPassage />
       {selectedWork.map((work, index) => {
         const id = work.scene;

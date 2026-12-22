@@ -30,7 +30,10 @@
 .continuous-story :is(.project__header,.nar-world__story,.life-story__moments) { position: relative; isolation: isolate; }
 .continuous-story :is(.project__header,.nar-world__story)::before { content: ''; position: absolute; z-index: -1; inset: -3rem -2.5rem; pointer-events: none; background: radial-gradient(ellipse,#050709e6 20%,#05070980 53%,transparent 72%); filter: blur(8px); }
 
-.thread-passage { position: relative; height: 220svh; margin-bottom: -100svh; margin-bottom: -100dvh; --passage-copy: 1; }
+.thread-passage { position: relative; /* Keep travel in document space; grow the actual sticky composition and
+   its exit overlap equally, so neither the next project nor camera jumps. */
+  height: 220svh; height: calc(120svh + 100dvh);
+  margin-bottom: -100svh; margin-bottom: -100dvh; --passage-copy: 1; }
 .thread-passage .thread-passage__sticky { position: sticky; top: 0; display: flex; align-items: center; height: 100svh; height: 100dvh; }
 .thread-passage__copy { position: relative; width: 62%; padding-bottom: 2rem; opacity: var(--passage-copy); transform: translateY(calc((1 - var(--passage-copy)) * -20px)); }
 .thread-passage h2 { color: var(--ink-bright); font: 400 clamp(4.3rem,7.3vw,8rem)/.96 var(--serif); letter-spacing: -.04em; }
@@ -105,7 +108,7 @@
   .continuous-story .project--trendyol .project__identity h2 { max-width: 9ch; font-size: clamp(4.8rem,7.4vw,8rem); }
 }
 @media (max-width:959px) {
-  .thread-passage { height: 200svh; }
+  .thread-passage { height: 200svh; height: calc(100svh + 100dvh); }
   .thread-passage .thread-passage__sticky { align-items: start; padding-top: 4rem; }
   .thread-passage__copy { width: 100%; }
   .thread-passage h2 { font-size: clamp(3.4rem,9vw,6rem); }
@@ -130,6 +133,11 @@
 .continuous-story .project--trendyol:focus-within { opacity: 1; pointer-events: auto; }
 .continuous-story[data-renderer='fallback'] .thread-passage { height: auto; margin-bottom: 0; }
 .continuous-story[data-renderer='fallback'] .thread-passage__sticky { position: relative; min-height: 42rem; }
+@media (pointer:coarse) and (prefers-reduced-motion:no-preference) {
+  .continuous-story[data-renderer='fallback'] .thread-passage .thread-passage__sticky {
+    height: calc(100 * var(--static-passage-vh, 1dvh));
+  }
+}
 @media (max-height:649px) {
   .thread-passage__copy { width: 54%; padding-block: 4rem; }
   .thread-passage h2 { font-size: clamp(2.2rem, 9svh, 4rem); }

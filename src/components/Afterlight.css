@@ -1,8 +1,9 @@
 /* The original approach stays in normal flow throughout Orbital Transit.
    Pin the camera only once the last gate frame has passed. */
 .riven-world .riven-chapter { --landing:0; }
-.flight { position:relative; height:345svh; }
-.flight__pin { position:sticky; top:0; height:100svh; overflow:clip; isolation:isolate; }
+/* A 245svh scroll remains a 245svh scroll. Only the final frame follows the glass. */
+.flight { position:relative; height:calc(245svh + 100dvh); }
+.flight__pin { position:sticky; top:0; height:100dvh; overflow:clip; isolation:isolate; }
 .flight:not([data-phase]) .flight__pin { position:relative; overflow:clip visible; isolation:auto; }
 /* Keep the layer previously provided by the old route SVG. Without it,
    Chromium rounds the last frames of the gate dissolve differently. */
@@ -18,7 +19,7 @@
   mask-image:linear-gradient(transparent,#000 21%,#000 74%,transparent);
 }
 .flight__gantry {
-  position:absolute; width:68svh; height:110svh; top:19%; right:-6%;
+  position:absolute; width:68dvh; height:110dvh; top:19%; right:-6%;
   background:url('/riven-orbit/orbit-hero.webp') 99% 40% / auto 100% no-repeat;
   mask-image:linear-gradient(90deg,transparent 24%,black 61%),linear-gradient(transparent 3%,#000 28%,#000 69%,transparent);
   mask-composite:intersect;
@@ -26,7 +27,7 @@
   opacity:var(--station); filter:brightness(2.3);
 }
 .flight__ship {
-  position:absolute; left:0; top:0; width:min(108vw,60svh); aspect-ratio:1;
+  position:absolute; left:0; top:0; width:min(108vw,60dvh); aspect-ratio:1;
   opacity:calc(.78 + .22 * var(--world,0));
   filter:contrast(1.16) saturate(.91) drop-shadow(0 -1px 1px #ffa25a) drop-shadow(0 -3px 8px #ff8b3a30);
 }
@@ -43,7 +44,7 @@
 .flight[data-phase=approach] .flight__reply { visibility:hidden; }
 .flight__reply,.flight__home {
   position:absolute; z-index:4; color:#fff1dc; text-align:left; top:51%; left:max(7%,var(--gutter));
-  transform:translateY(-50%); font:400 clamp(3.9rem,min(7.7vw,12svh),10rem)/1 'Instrument Serif',serif;
+  transform:translateY(-50%); font:400 clamp(3.9rem,min(7.7vw,12dvh),10rem)/1 'Instrument Serif',serif;
   letter-spacing:-.04em; white-space:nowrap; text-shadow:0 2px 20px #050709,0 1px 5px #050709; opacity:var(--voice,0);
 }
 .flight__home { left:50%; top:80%; transform:translate(-50%,-50%); opacity:var(--home,0); pointer-events:none; }
@@ -55,7 +56,7 @@
   width:2.6rem; height:1rem; background:repeating-linear-gradient(90deg,#ffac68 0 2px,transparent 2px 4px);
   clip-path:polygon(0 44%,19% 44%,21% 13%,30% 65%,40% 24%,53% 70%,60% 0%,70% 70%,80% 28%,89% 45%,100% 45%,100% 56%,88% 56%,79% 75%,70% 50%,60% 100%,53% 33%,40% 79%,30% 33%,21% 90%,17% 57%,0 57%);
 }
-.flight__cue { gap:.7rem; letter-spacing:.005em; margin-top:clamp(1.25rem,6svh,4rem); font-size:clamp(.71rem,1vw,.91rem); }
+.flight__cue { gap:.7rem; letter-spacing:.005em; margin-top:clamp(1.25rem,6dvh,4rem); font-size:clamp(.71rem,1vw,.91rem); }
 .flight__cue svg,.afterlight-download svg,.afterlight-links svg { width:1em; height:1em; }
 .flight__skip:not(:focus) { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
 .flight__skip:focus { display:inline-block; font:.85rem var(--instrument); letter-spacing:0; }
@@ -75,7 +76,7 @@
 
 /* The title settles onto a real in-flow game, so a swipe can pass straight through. */
 .riven-arcade {
-  height:100svh; min-height:34rem; margin-top:-100svh; position:relative; isolation:isolate;
+  height:calc(100 * var(--arcade-vh,1dvh)); min-height:34rem; margin-top:-100dvh; position:relative; isolation:isolate;
   text-align:center; opacity:var(--landing,0); color:#ffebd0; pointer-events:none;
 }
 .flight:is([data-phase=title],[data-phase=still]) + .riven-arcade { pointer-events:auto; }
@@ -85,16 +86,16 @@
   width:max-content; text-align:center; color:#ffebd0;
 }
 .afterlight-title h3 {
-  font:400 clamp(2.9rem,min(13vw,12svh),10rem)/1 'Riven Display',sans-serif;
+  font:400 clamp(2.9rem,min(13vw,12dvh),10rem)/1 'Riven Display',sans-serif;
   text-transform:uppercase; letter-spacing:.05em; transform:skew(-14deg) scaleX(1.1);
 }
 .afterlight-title span {
   display:flex; align-items:center; gap:1.5em; justify-content:center; margin:.66em auto 0;
-  text-transform:uppercase; letter-spacing:.66em; font:400 clamp(.69rem,min(3.5vw,2.3svh),1.5rem)/1.2 var(--instrument);
+  text-transform:uppercase; letter-spacing:.66em; font:400 clamp(.69rem,min(3.5vw,2.3dvh),1.5rem)/1.2 var(--instrument);
 }
 .afterlight-title span::before,.afterlight-title span::after { content:""; width:2.25em; height:1px; background:currentColor; opacity:.64; }
 .afterlight-controls {
-  position:absolute; top:79%; left:50%; width:min(92vw,86svh,50rem);
+  position:absolute; top:79%; left:50%; width:min(92vw,86dvh,50rem);
   transform:translate(-50%,-50%); display:grid; justify-items:center; gap:.3rem;
 }
 .afterlight-controls .demo-instrument { width:100%; min-width:0; container-type:inline-size; }
@@ -125,12 +126,12 @@
 .riven-chapter .riven-notes > summary { background:none; text-align:center; border:none; color:#b8997d; font:400 .67rem/1.5 var(--instrument); letter-spacing:.05em; text-transform:uppercase; }
 .riven-chapter .riven-notes > summary span { display:none; }
 @media (max-aspect-ratio:19/20) {
-  .flight__reply,.flight__home { top:auto; bottom:max(7svh,2rem); left:50%; transform:translateX(-50%); text-align:center; font-size:clamp(3.15rem,min(14vw,8.7svh),6rem); }
-  .flight__home { bottom:16svh; }
+  .flight__reply,.flight__home { top:auto; bottom:max(7dvh,2rem); left:50%; transform:translateX(-50%); text-align:center; font-size:clamp(3.15rem,min(14vw,8.7dvh),6rem); }
+  .flight__home { bottom:16dvh; }
   .flight__call,.flight__cue { justify-content:center; }
   .flight__call { font-size:.68rem; margin-bottom:.65rem; }
-  .flight__cue { margin-top:clamp(1.2rem,5svh,3rem); }
-  .flight__gantry { right:-15svh; top:31%; transform:translate3d(calc(var(--shift)*-24%),calc(var(--shift)*-11%),0) rotate(calc(19deg + var(--shift)*28deg)); }
+  .flight__cue { margin-top:clamp(1.2rem,5dvh,3rem); }
+  .flight__gantry { right:-15dvh; top:31%; transform:translate3d(calc(var(--shift)*-24%),calc(var(--shift)*-11%),0) rotate(calc(19deg + var(--shift)*28deg)); }
   .afterlight-controls { top:78%; width:calc(100vw - 2 * var(--gutter)); }
   .afterlight-links { bottom:max(.55rem,env(safe-area-inset-bottom)); }
 }
@@ -138,16 +139,16 @@
   .flight__reply,.flight__home { font-size:clamp(2.35rem,7vw,3.25rem); }
   .flight__reply { top:57%; }
   .flight__cue { margin-top:1rem; }
-  .riven-arcade { min-height:100svh; }
+  .riven-arcade { min-height:calc(100 * var(--arcade-vh,1dvh)); }
   .afterlight-title { top:36%; }
-  .afterlight-title h3 { font-size:min(10svh,8vw); }
+  .afterlight-title h3 { font-size:min(10dvh,8vw); }
   .afterlight-controls { top:72%; gap:0; }
   .afterlight-controls .mini-blaster .mini-blaster__overlay button { padding:.6rem 1rem; }
   .afterlight-links { bottom:0; }
   .riven-arcade:has(.mini-blaster:not([data-phase=ready])) { min-height:31rem; }
 }
 @media (prefers-reduced-motion:reduce),(forced-colors:active) {
-  .flight { height:100svh; }
+  .flight { height:100dvh; }
   .flight__pin { position:relative; }
   .flight__cue,.flight__signal i+i { display:none; }
   .flight__signal[aria-pressed=true] i { animation:none; }
