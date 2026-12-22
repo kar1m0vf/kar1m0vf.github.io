@@ -7,6 +7,8 @@ import './SceneNavigation.css';
 
 const fadeDuration = 380;
 const fadeEasing = 'cubic-bezier(.45,0,.55,1)';
+const passageId = 'blaster-passage';
+const passageHash = '#' + passageId;
 
 /** Only the veil animates during a chapter jump; scrolling itself is instantaneous. */
 export function SceneNavigation({ enabled = true }: { enabled?: boolean } = {}) {
@@ -23,6 +25,7 @@ export function SceneNavigation({ enabled = true }: { enabled?: boolean } = {}) 
     let previousInert = false;
     let watchdog = 0;
     let visitId = 0;
+    let lastHash = location.hash;
     const search = new URLSearchParams(location.search);
     const fromArticle = search.get('project');
     if (fromArticle && selectedWork.some(work => work.slug === fromArticle)) {
@@ -45,6 +48,7 @@ export function SceneNavigation({ enabled = true }: { enabled?: boolean } = {}) 
       window.dispatchEvent(new Event(controlOverlayEvent));
     };
     const animateVeil = (from: number, to: number) => new Promise<void>((resolve) => {
+      const token = visitId;
       const animation = veil.animate([{ opacity: from }, { opacity: to }], {
         duration: fadeDuration, easing: fadeEasing, fill: 'both',
       });
@@ -57,7 +61,7 @@ export function SceneNavigation({ enabled = true }: { enabled?: boolean } = {}) 
         timers.delete(timeout);
         // Persist the endpoint even if the animation completion event is delayed.
         // The jump must happen under an opaque veil.
-        if (!disposed) veil.style.opacity = String(to);
+        if (!disposed && active && token === visitId) veil.style.opacity = String(to);
         animations.delete(animation);
         animation.cancel();
         resolve();
@@ -93,9 +97,30 @@ export function SceneNavigation({ enabled = true }: { enabled?: boolean } = {}) 
       phase();
       active = false;
     };
+    const commitDestination = (destination: SceneDestination) => {
+      if (destination.history !== 'none' && destination.hash
+          && (location.hash !== destination.hash || Math.abs(destinationTop(destination) - scrollY) > 2)) {
+        rememberPosition();
+        history.pushState({
+          portfolioWork: destination.work ?? history.state?.portfolioWork,
+          portfolioStory: history.state?.portfolioStory,
+        }, '', destination.hash);
+      }
+      lastHash = location.hash;
+      window.dispatchEvent(new Event(restoreSelection));
+      jumpToScene(destination);
+    };
+    const anchorOnly = (destination: SceneDestination) => {
+      // The anchor puts the first frame within reach. Afterwards normal scroll
+      // input is the only clock; the page and the rest of the UI stay live.
+      commitDestination(destination);
+      focusScene(destination);
+    };
+
     const visit = async (initial: SceneDestination) => {
       if (disposed || root.dataset.siteLoading === 'true') return;
       if (active) { pending = initial; return; }
+      if (initial.element.id === passageId) { anchorOnly(initial); return; }
       active = true;
       const token = ++visitId;
       let destination = initial;
@@ -103,17 +128,7 @@ export function SceneNavigation({ enabled = true }: { enabled?: boolean } = {}) 
       const commit = () => {
         if (committed) return;
         if (pending) { destination = pending; pending = null; }
-        if (destination.history !== 'none' && destination.hash) {
-          if (location.hash !== destination.hash || Math.abs(destinationTop(destination) - scrollY) > 2) {
-            rememberPosition();
-            history.pushState({
-              portfolioWork: destination.work ?? history.state?.portfolioWork,
-              portfolioStory: history.state?.portfolioStory,
-            }, '', destination.hash);
-          }
-        }
-        window.dispatchEvent(new Event(restoreSelection));
-        jumpToScene(destination);
+        commitDestination(destination);
         committed = true;
       };
       previousInert = site.inert;
@@ -176,9 +191,37 @@ export function SceneNavigation({ enabled = true }: { enabled?: boolean } = {}) 
       const element = document.getElementById(id);
       if (!element) return;
       event.preventDefault();
-      void visit({ element, hash: url.hash, ...(link.dataset.work ? { work: link.dataset.work } : {}), immediate: link.classList.contains('skip-link') });
+      if (!active && id === 'blaster' && link.hasAttribute('data-riven-skip-passage')) {
+        anchorOnly({ element, hash: url.hash });
+        return;
+      }
+      const rivenJump = link.hasAttribute('data-riven-jump')
+        || Boolean(link.closest('.riven-world') && id === 'contact');
+      void visit({ element, hash: url.hash, ...(link.dataset.work ? { work: link.dataset.work } : {}), immediate: link.classList.contains('skip-link') || rivenJump });
+    };
+    // This adjacent, opt-in anchor is silent, even when generic navigation
+    // sounds are enabled. Modified links still use the browser's native path.
+    const onPassageClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey
+          || !(event.target instanceof Element)) return;
+      const link = event.target.closest<HTMLAnchorElement>('a[data-riven-passage]');
+      if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+      if (link.hash !== passageHash || root.dataset.siteLoading === 'true') return;
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const id = reduced ? 'blaster' : passageId;
+      const element = document.getElementById(id);
+      if (!element) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const destination = { element, hash: '#' + id };
+      if (!active) anchorOnly(destination);
+      else void visit({ ...destination, immediate: true });
     };
     const onPopState = (event: PopStateEvent) => {
+      // Travel between a bookmark (including the reduced-motion bypass) and
+      // its history neighbours at once. No replay and no preference reset.
+      const immediateRivenHistory = [lastHash, location.hash].some(hash => hash === passageHash || hash === '#blaster');
+      lastHash = location.hash;
       if (location.pathname !== '/') return;
       if (event.state?.portfolioPhoto || event.state?.portfolioDetails) return;
       // Dialog history is handled by the viewer. The chapter underneath may
@@ -187,19 +230,26 @@ export function SceneNavigation({ enabled = true }: { enabled?: boolean } = {}) 
       document.querySelector('#k-control-dialog[open]')?.dispatchEvent(new Event('cancel', { cancelable: true }));
       const place = savedPlace();
       if (place) {
-        void visit({ ...place, history: 'none' });
+        const destination = { ...place, history: 'none' as const };
+        if (!active && immediateRivenHistory) anchorOnly(destination);
+        else void visit(destination);
         return;
       }
       let id = 'top';
       try { id = decodeURIComponent(location.hash.slice(1)) || 'top'; } catch { /* Fall back to Start. */ }
       const element = document.getElementById(id);
-      if (element) void visit({ element, history: 'none' });
+      if (!element) return;
+      const destination = { element, history: 'none' as const };
+      if (!active && immediateRivenHistory) anchorOnly(destination);
+      else void visit({ ...destination, immediate: ['blaster', 'contact'].includes(id) });
     };
+    document.addEventListener('click', onPassageClick, true);
     document.addEventListener('click', onClick);
     window.addEventListener(sceneNavigationEvent, onRequest);
     window.addEventListener('popstate', onPopState);
     return () => {
       disposed = true;
+      document.removeEventListener('click', onPassageClick, true);
       document.removeEventListener('click', onClick);
       window.removeEventListener(sceneNavigationEvent, onRequest);
       window.removeEventListener('popstate', onPopState);

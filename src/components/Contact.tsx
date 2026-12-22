@@ -1,20 +1,60 @@
-import { useEffect, useRef, useState } from 'react';
-import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { motion, useScroll, useTransform } from 'motion/react';
 import { ArrowIcon } from './Icons';
 import { CONTACT_EMAIL, ContactLinks } from './ContactLinks';
 import { ThreadSculpture } from './thread/ThreadSculpture';
 import { useSound } from '../audio/SoundProvider';
 import './ClosingStory.css';
+import './RivenContact.css';
+
+const reducedQuery = '(prefers-reduced-motion: reduce)';
+const readReduced = () => window.matchMedia(reducedQuery).matches;
+const subscribeReduced = (notify: () => void) => {
+  const query = window.matchMedia(reducedQuery);
+  if (typeof query.addEventListener === 'function') {
+    query.addEventListener('change', notify);
+    return () => query.removeEventListener('change', notify);
+  }
+  query.addListener(notify);
+  return () => query.removeListener(notify);
+};
 
 export function Contact({ onReady }: { onReady?: () => void }) {
   const root = useRef<HTMLElement>(null);
+  const horizon = useRef<HTMLImageElement>(null);
+  const [horizonReady, setHorizonReady] = useState(false);
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copying' | 'copied' | 'error'>('idle');
-  const reduced = Boolean(useReducedMotion());
+  const reduced = useSyncExternalStore(subscribeReduced, readReduced, () => true);
   const { scrollYProgress } = useScroll({ target: root, offset: ['start end', 'start start'] });
   const progress = useTransform(scrollYProgress, [0, 1], [1, 0]);
-  const reveal = useTransform(scrollYProgress, [.1, .68], [0, 1]);
-  const lift = useTransform(scrollYProgress, [.1, .95], [48, 0]);
+  const approach = useTransform(scrollYProgress, [.12, .78], [.72, 1]);
   const { playSound } = useSound();
+
+  useEffect(() => {
+    const image = horizon.current;
+    const scene = root.current;
+    if (!image || !scene) return;
+    let disposed = false;
+    let observer: IntersectionObserver | undefined;
+    // Never swap the scenery in front of someone landing directly on Contact.
+    // A late or missing optional backdrop leaves a complete, painted horizon.
+    void image.decode().then(() => {
+      if (disposed) return;
+      const bounds = scene.getBoundingClientRect();
+      if (document.documentElement.dataset.siteLoading === 'true' || bounds.top >= window.innerHeight || bounds.bottom <= 0) {
+        setHorizonReady(true);
+      } else if ('IntersectionObserver' in window) {
+        observer = new IntersectionObserver(([entry]) => {
+          if (!disposed && entry && !entry.isIntersecting) {
+            setHorizonReady(true);
+            observer?.disconnect();
+          }
+        });
+        observer.observe(scene);
+      }
+    }).catch(() => {});
+    return () => { disposed = true; observer?.disconnect(); };
+  }, []);
 
   useEffect(() => {
     if (copyStatus !== 'copied') return;
@@ -34,12 +74,26 @@ export function Contact({ onReady }: { onReady?: () => void }) {
   };
 
   return (
-    <footer className="closing-story" id="contact" ref={root}>
+    <footer className="closing-story riven-departure" id="contact" ref={root}>
+      <div className="departure-horizon" aria-hidden="true">
+        <img alt="" decoding="async" fetchPriority="low" ref={horizon} data-ready={horizonReady}
+          src="/riven-orbit/orbit-departure.webp" />
+      </div>
       <div className="letter-stage">
-        <motion.div className="letter-art" aria-hidden="true" style={reduced ? {} : { opacity: reveal }}>
+        <motion.div className="letter-art" aria-hidden="true" style={reduced ? {} : { opacity: approach }}>
+          <div className="departure-plate">
+            <span className="departure-index">FIG. 06 <i>/</i> LANCER · DEPARTURE</span>
+            <svg className="departure-orbits" viewBox="0 0 400 400" fill="none" aria-hidden="true" focusable="false">
+              <g stroke="currentColor" strokeWidth=".8">
+                <circle cx="200" cy="200" r="176" strokeDasharray="507 54 158 389" transform="rotate(25 200 200)" />
+                <circle cx="200" cy="200" r="164" strokeDasharray="385 42 33 571" transform="rotate(106 200 200)" />
+                <path d="M24 197v6m173-179h6m173 173v6m-179 173h6" />
+              </g>
+            </svg>
+          </div>
           <ThreadSculpture framing="closing" onReady={onReady} progress={progress} reduced={reduced} />
         </motion.div>
-        <motion.div className="letter-copy" style={reduced ? {} : { y: lift, opacity: reveal }}>
+        <div className="letter-copy">
           <p className="letter-label">Contact <span /> Baku, Azerbaijan</p>
           <h2>Let’s talk.</h2>
           <p className="letter-invite">Looking for a developer who works with React and Python? Tell me about your project.</p>
@@ -54,7 +108,7 @@ export function Contact({ onReady }: { onReady?: () => void }) {
             </button>
             <span role="status">{copyStatus === 'copied' ? 'Email copied.' : copyStatus === 'error' ? 'Select the email address to copy it.' : ''}</span>
           </div>
-        </motion.div>
+        </div>
         <ContactLinks />
       </div>
     </footer>

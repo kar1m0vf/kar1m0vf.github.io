@@ -1,3 +1,9 @@
+import { Fragment } from 'react';
+import { RivenChapter } from './RivenChapter';
+import { RivenHeroShip } from './RivenHeroShip';
+import { RivenHomeEcho } from './RivenHomeEcho';
+import { RivenSeam } from './RivenSeam';
+import './RivenIntegration.css';
 import { projectWorlds } from '../data/projects';
 import { selectedWork, repositoryUrl, type DemoId, type Work } from '../data/work';
 import { ArrowDownIcon, ArrowIcon } from './Icons';
@@ -29,7 +35,7 @@ export function WorkSequence({ onCaseStudy }: {
     shadowops: <WorkflowDemo />,
     nar: <NarDemo />,
     trendyol: <PriceDemo handoff={handoff} />,
-    blaster: <GameDemo handoff={handoff} />,
+    blaster: null,
   };
   return (
     <div className="lab-sequence">
@@ -41,6 +47,25 @@ export function WorkSequence({ onCaseStudy }: {
           id, index: number(index + 1), title: work.title,
           stack: projectWorlds.find(item => item.id === id)?.stack ?? work.tech.split(' · '),
         };
+        if (id === 'blaster') {
+          return (
+            <Fragment key={id}>
+              <RivenHomeEcho />
+              <RivenSeam />
+              <section className="riven-world" id="blaster" aria-labelledby="blaster-title">
+                <RivenChapter
+                  renderShip={<RivenHeroShip />}
+                  game={<GameDemo handoff={handoff} showDesktopMedia={false} />}
+                  links={<>
+                    <ProjectBuildDetails project={project} onCaseStudy={onCaseStudy} />
+                    <a href={repositoryUrl(work)} target="_blank" rel="noreferrer">GitHub <ArrowIcon /></a>
+                    <a className="lab__next" href="#contact" data-riven-jump="" aria-label="Contact Kamil">Contact <ArrowDownIcon /></a>
+                  </>}
+                />
+              </section>
+            </Fragment>
+          );
+        }
         return (
           <section className="lab" id={id} key={id} aria-labelledby={id + '-title'}>
             <div className="section-shell lab__shell">
@@ -69,7 +94,7 @@ export function WorkSequence({ onCaseStudy }: {
                 {work.demo && <a href={work.demo} target="_blank" rel="noreferrer">
                   {id === 'trendyol' ? 'Open live bot' : id === 'nar' ? 'View live demo' : 'Full demo'} <ArrowIcon />
                 </a>}
-                <a href={next ? '#' + next.scene : '#contact'} className="lab__next" aria-label={next ? undefined : 'Contact Kamil'}>
+                <a href={id === 'trendyol' && next?.scene === 'blaster' ? '#blaster-passage' : next ? '#' + next.scene : '#contact'} className="lab__next" data-riven-passage={id === 'trendyol' && next?.scene === 'blaster' ? '' : undefined} aria-label={next ? undefined : 'Contact Kamil'}>
                   <span>{next ? 'Next' : 'Contact'}</span>
                   {next && <strong>{next.title}</strong>} <ArrowDownIcon />
                 </a>

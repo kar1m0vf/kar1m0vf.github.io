@@ -1,0 +1,137 @@
+/* The last plate of Riven Orbit, not a second contact page. Use the existing grid,
+   renderer and actual controls; only the non-interactive scenery tracks entry. */
+#contact.riven-departure {
+  --departure-ink: #f6f1e9;
+  --departure-type: #d2b494;
+  background: #07080a;
+  color: var(--departure-ink);
+}
+#contact.riven-departure::before { content: none; }
+
+.departure-horizon {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 65% 3.5% at 35% 47%, #463a2f80, transparent),
+    radial-gradient(ellipse 87% 32% at 67% 45%, #34363a 0%, #12161b 44%, #07080a 86%);
+}
+.departure-horizon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 58% 50%;
+  opacity: 0;
+}
+.departure-horizon img[data-ready='true'] { opacity: .78; }
+.departure-horizon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, #07080a, transparent 19%, transparent 56%, #07080a 99%),
+    linear-gradient(90deg, #08090bd6 2%, #09090bb5 32%, transparent 65%, #0a0b0e26);
+}
+
+.riven-departure .letter-copy, .riven-departure .letter-foot { z-index: 2; }
+.riven-departure .letter-label, .riven-departure .letter-mark { color: var(--departure-type); }
+.riven-departure .letter-label { gap: .82em; }
+.riven-departure .letter-label span { background: #a18e78; }
+.riven-departure .letter-invite { color: #d9d4cc; }
+.riven-departure .letter-send a { border-color: #b9afa1a6; }
+.riven-departure .letter-send a svg { color: #e0b88d; }
+.riven-departure .letter-foot { border-color: #b39c7e4a; }
+
+/* Fine registration marks anchor the ship in the same gallery as the game.
+   They stay off the contact copy and fallback works without WebGL. */
+.riven-departure .letter-art { margin-inline: -3%; }
+.riven-departure .letter-art::before {
+  inset: 5%;
+  background: radial-gradient(closest-side, #8e817722, #8589950c 58%, transparent 92%);
+}
+.riven-departure .letter-art .thread-sculpture {
+  inset: 9%;
+  mask-image: radial-gradient(ellipse closest-side, black 80%, transparent 100%);
+}
+.riven-departure .letter-art .thread-sculpture__fallback { filter: none; }
+.departure-plate {
+  --registration: #c1a07d85;
+  position: absolute;
+  inset: 13% 5%;
+  background:
+    linear-gradient(var(--registration), var(--registration)) top left / 10px 1px,
+    linear-gradient(var(--registration), var(--registration)) top left / 1px 10px,
+    linear-gradient(var(--registration), var(--registration)) top right / 10px 1px,
+    linear-gradient(var(--registration), var(--registration)) top right / 1px 10px,
+    linear-gradient(var(--registration), var(--registration)) bottom left / 10px 1px,
+    linear-gradient(var(--registration), var(--registration)) bottom left / 1px 10px,
+    linear-gradient(var(--registration), var(--registration)) bottom right / 10px 1px,
+    linear-gradient(var(--registration), var(--registration)) bottom right / 1px 10px;
+  background-repeat: no-repeat;
+}
+.departure-index {
+  position: absolute;
+  top: .68rem;
+  left: .85rem;
+  z-index: 2;
+  color: #c5ac92;
+  font: 400 clamp(.61rem, .68vw, .75rem)/1.2 var(--instrument);
+  letter-spacing: .055em;
+}
+.departure-index i { padding-inline: .55em; color: #a69682; font-style: normal; }
+.departure-orbits { width: 100%; height: 100%; color: #bd9b765e; }
+
+@media (max-width: 900px), (max-aspect-ratio: 1/1) {
+  .riven-departure .letter-art { margin-inline: 0; }
+  .departure-plate { inset: 8% 2% 10%; }
+  .departure-index { top: .42rem; left: .6rem; font-size: .58rem; }
+  .departure-horizon img { object-position: 61% 32%; }
+  .departure-horizon::after {
+    background: linear-gradient(180deg, #07080a, #07080a30 18%, #07080a24 34%, #07080ad9 59%, #07080a 93%);
+  }
+}
+@media (max-height: 550px) and (orientation: landscape), (min-aspect-ratio: 13/10) and (max-width: 900px) {
+  .departure-plate { inset: 7%; }
+  .departure-index { font-size: .53rem; }
+  .departure-horizon::after {
+    background: linear-gradient(90deg, #07080af2 2%, #07080ab8 31%, transparent 77%),
+      linear-gradient(180deg, #07080a, transparent 33%, #07080a 99%);
+  }
+}
+
+/* The fallback uses the poster's own centreline and mouth, not viewport
+   coordinates. Its square stays registered at every aspect ratio. */
+.lancer-poster { position: absolute; inset: 0; container-type: size; }
+.lancer-poster__square {
+  position: absolute; left: 50%; top: 50%;
+  width: min(100cqw, 100cqh); aspect-ratio: 1; transform: translate(-50%, -50%);
+}
+.lancer-poster__square > :is(img,svg) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lancer-poster__square > svg { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Clip only the already-painted tail, not the keel or either wing. */
+  .lancer-poster[data-live] img {
+    clip-path: polygon(0 0,100% 0,100% 100%,0 100%,0 90%,12% 90%,29.4% 70%,26.8% 67.1%,0 67.1%);
+  }
+  .lancer-poster[data-live] svg { display: block; }
+  .lancer-poster__mantle,.lancer-poster__core {
+    transform-origin: 0 0; animation: lancer-jet-wash 1.39s ease-in-out infinite;
+    animation-play-state: paused;
+  }
+  .lancer-poster__core { animation-name: lancer-jet-core; animation-duration: .83s; }
+  .lancer-poster[data-in-view='true'] :is(.lancer-poster__mantle,.lancer-poster__core) { animation-play-state: running; }
+}
+@keyframes lancer-jet-wash {
+  0%,100% { transform: scale(1,.83) skewX(1deg); }
+  35% { transform: scale(.91,1.03) skewX(-2deg); }
+  63% { transform: scale(1.08,.75) skewX(.5deg); }
+  84% { transform: scale(.96,.90) skewX(2deg); }
+}
+@keyframes lancer-jet-core {
+  0%,100% { transform: scale(.94,.76) skewX(-1deg); }
+  42% { transform: scale(1,1.05) skewX(1deg); }
+  77% { transform: scale(1.05,.86); }
+}
