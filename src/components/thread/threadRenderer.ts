@@ -4,12 +4,12 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-export function createThreadRenderer(canvas: HTMLCanvasElement) {
+export function createThreadRenderer(canvas: HTMLCanvasElement, direct = false) {
   try {
     // Only the full-screen output triangle reaches the canvas. Depth and
     // multisampling for the glass are handled by the offscreen render targets.
     const context = canvas.getContext('webgl2', {
-      alpha: true, depth: false, antialias: false, powerPreference: 'high-performance',
+      alpha: true, depth: direct, antialias: false, powerPreference: direct ? 'low-power' : 'high-performance',
     });
     if (!context) return null;
     const renderer = new WebGLRenderer({ canvas, context, alpha: true });
