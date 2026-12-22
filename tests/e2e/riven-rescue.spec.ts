@@ -113,6 +113,13 @@ async function shot(page: Page) {
   return sharp(png).removeAlpha().resize(142, 85).raw().toBuffer();
 }
 
+// Ring struts and wreckage intentionally move at rest. Check optical ink in
+// isolation, not a whole frame whose atmospheric clock must remain running.
+async function inkShot(page:Page) {
+  const png=await passage(page).locator('.riven-passage__phrase').screenshot({style:'.riven-passage__phrase { background:#070709!important }'});
+  return sharp(png).removeAlpha().resize(240,45).raw().toBuffer();
+}
+
 function changedPixels(a: Buffer, b: Buffer) {
   expect(a.length).toBe(b.length);
   let changed = 0;
@@ -158,7 +165,7 @@ test('the passage holds a painted frame while stopped and reproduces it exactly 
   const black = await shot(page);
   await scrubTo(page, .43);
   await expect(passage(page).getByText('Leave a light on for me.', {exact: true}).first()).toBeAttached();
-  const human = await shot(page);
+  const human = await shot(page), humanInk = await inkShot(page);
   const held = await readFrame(page);
   expect(Math.abs(held.top)).toBeLessThan(2);
   expect(held.phase).toBe('line');
@@ -167,13 +174,13 @@ test('the passage holds a painted frame while stopped and reproduces it exactly 
 
   await page.waitForTimeout(680);
   expect(await readFrame(page)).toEqual(held);
-  expect(changedPixels(human, await shot(page)), 'no clock changes the displayed frame').toBeLessThan(.002);
+  expect(changedPixels(humanInk, await inkShot(page)), 'no clock changes the inscription').toBeLessThan(.002);
 
   await scrubTo(page, .67);
   await expect(passage(page)).toHaveAttribute('data-riven-phase', 'recover');
-  const recovery = await shot(page);
+  const recovery = await shot(page), recoveredInk=await inkShot(page);
   await scrubTo(page, .84);
-  const sky = await shot(page);
+  const sky = await shot(page), orbitInk=await inkShot(page);
   const game = await readFrame(page);
   expect(game.phase).toBe('orbit');
   const inscription = game.type.find(layer => layer.layer === 'orbit');
@@ -185,28 +192,28 @@ test('the passage holds a painted frame while stopped and reproduces it exactly 
   await scrubTo(page, .94);
   await scrubTo(page, .84);
   expect(await readFrame(page)).toEqual(game);
-  expect(changedPixels(sky, await shot(page)), 'actual game sky and type are reversible too').toBeLessThan(.002);
+  expect(changedPixels(orbitInk, await inkShot(page)), 'game inscription is reversible too').toBeLessThan(.002);
   await scrubTo(page, .67);
-  expect(changedPixels(recovery, await shot(page)), 'the signal recovery frame is reversible too').toBeLessThan(.002);
+  expect(changedPixels(recoveredInk, await inkShot(page)), 'the optical surface is identical on return').toBeLessThan(.002);
   await scrubTo(page, .43);
   expect(await readFrame(page)).toEqual(held);
-  expect(changedPixels(human, await shot(page)), 'same frame reconstructed after backward scrolling').toBeLessThan(.002);
+  expect(changedPixels(humanInk, await inkShot(page)), 'same original ink after backward scrolling').toBeLessThan(.002);
   await clean(page, /#blaster-passage$/);
   expect(await page.evaluate(() => (window as QAWindow).rivenAudio)).toEqual([]);
 });
 
-type LineGeometry = {name: string; text: string; lines: number; left: number; right: number; parentWidth: number; cuts: number; whitespace: string};
+type LineGeometry = {name: string; text: string; lines: number; left: number; right: number; parentWidth: number; glassVisible: boolean; whitespace: string};
 
 async function lineGeometry(page: Page): Promise<LineGeometry[]> {
   return passage(page).locator('[data-riven-words]').evaluateAll(words => words.map(node => {
     const layer = node as HTMLElement;
-    // Natural slots remain in layout. Only their child inks transform.
+    // Native endpoints remain in layout while the bounded glass surface owns the in-between.
     const lines = [...layer.querySelectorAll('[data-riven-token]')].map(slot => slot.getBoundingClientRect());
     const css = getComputedStyle(layer);
     return {name: layer.dataset.rivenWords ?? '', text: layer.textContent?.trim() ?? '',
       lines: new Set(lines.map(rect => Math.round(rect.top))).size,
       left: Math.min(...lines.map(rect => rect.left)), right: Math.max(...lines.map(rect => rect.right)),
-      parentWidth: layer.getBoundingClientRect().width, cuts: layer.querySelectorAll('[data-ink="cut"]').length, whitespace: css.whiteSpace};
+      parentWidth: layer.getBoundingClientRect().width, glassVisible: layer.parentElement!.hasAttribute('data-lens-active'), whitespace: css.whiteSpace};
   }));
 }
 
@@ -234,8 +241,8 @@ test('both letterforms stay on one fitted line throughout recovery, even if the 
         expect(phrase.left).toBeCloseTo(recovering[index]!.left, 0);
         expect(phrase.right).toBeCloseTo(recovering[index]!.right, 0);
       }
-      expect(recovering[1]!.cuts).toBeGreaterThan(0);
-      expect(finished[1]!.cuts).toBe(0);
+      expect(recovering[1]!.glassVisible).toBe(!fallback);
+      expect(finished[1]!.glassVisible).toBe(false);
       const firstWidth = finished[0]!.right - finished[0]!.left;
       const secondWidth = finished[1]!.right - finished[1]!.left;
       expect(Math.abs(firstWidth - secondWidth) / firstWidth).toBeLessThan(fallback ? .18 : .13);
@@ -244,6 +251,7 @@ test('both letterforms stay on one fitted line throughout recovery, even if the 
   await ready(page, '#blaster-passage');
   await page.evaluate(() => document.fonts.ready);
   await measure(false);
+  await page.goto('about:blank'); // fresh document: a same-fragment navigation retains loaded FontFace objects
   await page.route('**/RivenDisplay-Regular.ttf', route => route.abort());
   await ready(page, '#blaster-passage');
   await page.evaluate(() => document.fonts.ready);
@@ -256,37 +264,28 @@ test('the inscription recovers from the light and rewinds to the same registered
   await page.setViewportSize({width: 320, height: 568});
   await ready(page, '#blaster-passage');
   await page.evaluate(() => document.fonts.ready);
-  const pose = () => passage(page).locator('[data-riven-token]').evaluateAll(tokens => tokens.map(token => {
-    const ink = token.querySelector('.riven-passage__ink')!;
-    const box = ink.getBoundingClientRect();
-    return {word:token.getAttribute('data-riven-token'), state:token.getAttribute('data-ink'),
-      cut:getComputedStyle(ink).clipPath, x:box.x, width:box.width};
-  }));
-  await scrubTo(page, .57);
-  let sample = await pose();
-  expect(sample.slice(0,6).every(word => word.state === 'full')).toBe(true);
-  expect(sample.slice(6).every(word => word.state === 'off')).toBe(true);
-  await scrubTo(page, .616);
-  sample = await pose();
-  expect(sample.slice(6).filter(word => word.state === 'cut').map(word => word.word)).toEqual(['light']);
-  await scrubTo(page, .667);
-  const halfway = await pose();
-  const projected = halfway.slice(0,6);
-  projected.forEach((word, i) => {
-    const partner = halfway[6+i]!;
-    expect(Math.abs(partner.x - word.x)).toBeLessThan(1);
-    expect(Math.abs(partner.width - word.width)).toBeLessThan(1);
-    if (i > 0) expect(word.x - projected[i-1]!.x - projected[i-1]!.width).toBeGreaterThan(1);
+  const glass = passage(page).locator('.riven-passage__lens');
+  const pose = () => glass.evaluate(el => {
+    const svg=el as unknown as SVGSVGElement;
+    return {frozen:svg.animationsPaused(),time:svg.getCurrentTime(),visible:getComputedStyle(svg).display,
+      outlines:[...svg.querySelectorAll('path')].map(x=>{const b=x.getBBox();return [b.x,b.y,b.width,b.height];})};
   });
-  expect(projected.some(word => word.state === 'cut')).toBe(true);
-  expect(projected.some(word => word.state === 'off')).toBe(true);
+  await scrubTo(page,.45);
+  await expect(glass.locator('path').first()).toBeAttached();
+  await scrubTo(page,.57);
+  expect((await pose()).visible).toBe('none');
+  await scrubTo(page,.625);
+  const before=await pose();
+  await scrubTo(page,.667);
+  const halfway=await pose();
+  expect(halfway.visible).not.toBe('none'); expect(halfway.frozen).toBe(true);
+  expect(halfway.outlines.length).toBeGreaterThan(10);
+  expect(halfway.outlines).not.toEqual(before.outlines);
   await page.waitForTimeout(250);
   expect(await pose()).toEqual(halfway);
-  await scrubTo(page, .76);
-  sample = await pose();
-  expect(sample.slice(0,6).every(word => word.state === 'off')).toBe(true);
-  expect(sample.slice(6).every(word => word.state === 'full')).toBe(true);
-  await scrubTo(page, .667);
+  await scrubTo(page,.76);
+  expect((await pose()).visible).toBe('none');
+  await scrubTo(page,.667);
   expect(await pose()).toEqual(halfway);
 });
 

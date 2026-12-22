@@ -135,44 +135,29 @@
   color:#ffefdb; letter-spacing:.026em; opacity:var(--riven-inscription,0);
   text-shadow:0 1px 3px #000, 0 0 .44em #000, 0 0 .24em rgb(255 152 77 / var(--riven-charge,0));
 }
+.riven-passage__phrase[data-source-fallback] .riven-passage__words--human { font-family:Georgia,serif; }
 .riven-passage__phrase[data-riven-fallback] .riven-passage__words--orbit {
   font-family:'Manrope Variable',Arial,sans-serif;
 }
 .riven-passage [data-riven-token] { display:inline-block; }
-.riven-passage__ink { display:block; transform-origin:left center; }
-.riven-passage [data-ink='off'] .riven-passage__ink { visibility:hidden; }
-.riven-passage__words--human { --ink-travel:var(--ink-mix,0); }
-.riven-passage__words--orbit { --ink-travel:calc(1 - var(--ink-mix,0)); }
-.riven-passage__phrase[data-type-registering] .riven-passage__ink {
-  transform:translateX(calc(var(--ink-offset,0%) * var(--ink-travel)))
-    scaleX(calc(1 + var(--ink-stretch,0) * var(--ink-travel)));
+/* Ink passes through the glass only once, with no simultaneously exposed faces. */
+.riven-passage__words--human { opacity:calc(var(--riven-latin,0) * var(--lens-human,1)); }
+.riven-passage__words--orbit { opacity:calc(var(--riven-inscription,0) * var(--lens-orbit,0)); }
+[data-lens-baseline] { display:inline-block; width:0; height:0; }
+.riven-passage__lens {
+  display:none; pointer-events:none; position:absolute; left:0;
+  top:calc(var(--lens-baseline,75%) - .12 * var(--riven-phrase-measure));
+  width:100%; height:calc(.155 * var(--riven-phrase-measure)); overflow:visible;
+  fill:color-mix(in srgb,#f2ede4,#ffefdb calc(var(--lens-face,0)*100%)); opacity:var(--lens-ink,0);
 }
-/* Complementary shallow diagonal cuts share the same registered word box.
-   No double exposure, no layout animation, no clock or extra light source. */
-.riven-passage__words--orbit [data-ink-direction='right'][data-ink='cut'] .riven-passage__ink,
-.riven-passage__words--human [data-ink-direction='left'][data-ink='cut'] .riven-passage__ink {
-  clip-path:polygon(-65% -70%,calc(var(--ink-cut) + .16em) -70%,calc(var(--ink-cut) - .16em) 170%,-65% 170%);
-}
-.riven-passage__words--human [data-ink-direction='right'][data-ink='cut'] .riven-passage__ink,
-.riven-passage__words--orbit [data-ink-direction='left'][data-ink='cut'] .riven-passage__ink {
-  clip-path:polygon(calc(var(--ink-cut) + .16em) -70%,165% -70%,165% 170%,calc(var(--ink-cut) - .16em) 170%);
-}
-.riven-passage__phrase .riven-passage__words [data-riven-token='a'][data-ink='cut'] .riven-passage__ink {
-  clip-path:none;
-  opacity:var(--ink-focus,1);
-}
+[data-lens-active] .riven-passage__lens { display:block; }
+.riven-passage__lens [data-source-light] { fill:color-mix(in srgb,#f5e8d9,#ffbc82 calc(var(--lens-warm,0)*100%)); }
+.riven-passage__tittle { opacity:var(--lens-tittle,1); transform:translateX(calc(var(--lens-dot-dx,0) * 1px)); }
 /* The original light signal belongs to the dot of the i in the serif face. */
 .riven-passage__receiver {
-  position:absolute; top:18%; left:36.7%; width:160vw; height:2px;
-  transform:translate(-50%,-50%) scaleX(var(--riven-burst,0));
-  opacity:var(--riven-charge,0);
-  background:linear-gradient(90deg,transparent, #ff843a69 25%, #fff4cf 49%, #fff 50%, #fff4cf 51%,#ff843a69 75%,transparent);
-  box-shadow:0 0 12px #ff9f4699;
-}
-.riven-passage__receiver::after {
-  content:""; position:absolute; inset:50% auto auto 50%; width:24vmax; height:13vmin;
-  transform:translate(-50%,-50%);
-  background:radial-gradient(ellipse closest-side, #fffff9 0%, #ffedd1c4 6%, #ff9a4940 35%, transparent);
+  position:absolute; top:calc(var(--lens-baseline,75%) - .08153 * var(--riven-phrase-measure)); left:var(--lens-origin-x,37.8666%);
+  width:2px; height:2px; transform:translate(-50%,-50%); pointer-events:none;
+  /* Geometry only: the gate already paints, and later carries, the actual point. */
 }
 /* Same small, underlined story link as the spiral, on the same grid.
    Tint the existing cue to the gate; the clear touch target stays at 44px. */
@@ -210,7 +195,7 @@
   visibility:visible; opacity:1; pointer-events:auto;
 }
 .riven-passage__skip:focus-visible { opacity:1; outline:2px solid #efbd94; outline-offset:3px; }
-.riven-passage__still { display:none; }
+.riven-passage__still { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 @media (max-width:740px),(max-aspect-ratio:9 / 11) {
   .riven-passage { --riven-travel:196svh; margin-top:-76svh; }
 
@@ -222,7 +207,7 @@
   .riven-passage__art { display:none; }
   #trendyol .price-history-chart__plot[data-riven-frozen-at-seam] { opacity:1; }
   .riven-passage__stage { position:relative; height:auto; min-height:7rem; display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1.25rem var(--gutter,1.1rem); }
-  .riven-passage__still { white-space:nowrap; display:block; margin:0; font:400 clamp(1.25rem,4svw,2rem)/1.05 var(--serif,Georgia,serif); color:#eee4d9; }
+  .riven-passage__still { position:static; width:auto; height:auto; clip-path:none; overflow:visible; white-space:nowrap; display:block; margin:0; font:400 clamp(1.25rem,4svw,2rem)/1.05 var(--serif,Georgia,serif); color:#eee4d9; }
   .riven-passage__skip,.riven-passage[data-riven-at-entry] .riven-passage__skip {
     position:relative; inset:auto; flex:none; opacity:1; visibility:visible; pointer-events:auto;
   }

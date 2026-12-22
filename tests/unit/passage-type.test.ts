@@ -1,21 +1,23 @@
-import { describe, expect, it } from 'vitest';
-import { passageWords, transmissionStart, transmissionEnd, typeEnvelope } from '../../src/components/passageType';
-
-const pose = (p: number) => passageWords.map(({start, end}) => typeEnvelope(start,end,p));
-describe('the receiver recovers the original transmission', () => {
-  it('opens at light and fans out before the hero, without a simultaneous cut', () => {
-    expect(passageWords.map(w=>w.text).join(' ')).toBe('Leave a light on for me.');
-    expect(pose(transmissionStart)).toEqual([0,0,0,0,0,0]);
-    expect(pose(transmissionEnd)).toEqual([1,1,1,1,1,1]);
-    expect(pose(.615).every((weight,i)=>i===2 ? weight>0 && weight<1 : weight===0)).toBe(true);
-    expect(passageWords.map(w=>w.text).filter((_,i)=>pose(.673)[i]===1)).toEqual(['a','light']);
+import {describe,expect,it} from 'vitest';
+import {passageWords,typeEnvelope,transmissionStart,transmissionEnd} from '../../src/components/passageType';
+import {lensInterval} from '../../src/components/opticalPassage';
+import {lensOrigin} from '../../src/components/passageLens.generated';
+describe('the optical throat recovers the transmission',()=>{
+  it('starts at the dot and reaches the outer letters later',()=>{
+    expect(passageWords.join(' ')).toBe('Leave a light on for me.');
+    const at=lensInterval(lensOrigin[0]),near=lensInterval(lensOrigin[0]+115),far=lensInterval(990);
+    expect(at.start).toBeLessThan(near.start); expect(near.start).toBeLessThan(far.start);
+    expect(at.end).toBeLessThan(far.start); expect(far.end).toBeLessThan(1);
+    expect(transmissionEnd-transmissionStart).toBeGreaterThan(.1);
   });
-  it('makes every partial recovery continuous and reproducible in either direction', () => {
-    const samples=Array.from({length:220},(_,i)=>.55+i*.001);
-    for(const [i,p] of samples.slice(1).entries()) {
-      const prev=pose(samples[i]!);
-      pose(p).forEach((w,j)=>{expect(w).toBeGreaterThanOrEqual(prev[j]!);expect(w-prev[j]!).toBeLessThan(.04);});
+  it('exposes either native face without temporal state or simultaneous whole-line mixing',()=>{
+    const samples=Array.from({length:161},(_,i)=>i/160);
+    for(const x of [20,100,lensOrigin[0],575,990]){
+      const {start,end}=lensInterval(x); const pose=(q:number)=>typeEnvelope(start,end,q);
+      const weights=samples.map(pose);
+      expect(weights[0]).toBe(0);expect(weights.at(-1)).toBe(1);
+      expect(weights.slice(1).every((v,i)=>v>=weights[i]! && v-weights[i]!<.06)).toBe(true);
+      expect([...samples].reverse().map(pose).reverse()).toEqual(weights);
     }
-    expect([...samples].reverse().map(pose).reverse()).toEqual(samples.map(pose));
   });
 });

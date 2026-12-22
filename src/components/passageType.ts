@@ -1,13 +1,4 @@
-// The inscription is recovered by the point above the “i”, not by a clock.
-// Each interval is expressed in the existing gate's native scroll progress.
-export const passageWords = [
-  { text: 'Leave', start: .650, end: .706, backwards: true },
-  { text: 'a',     start: .620, end: .668, backwards: true },
-  { text: 'light', start: .595, end: .646, backwards: false },
-  { text: 'on',    start: .627, end: .681, backwards: false },
-  { text: 'for',   start: .653, end: .705, backwards: false },
-  { text: 'me.',   start: .675, end: .727, backwards: false },
-] as const;
+export const passageWords = ['Leave','a','light','on','for','me.'] as const;
 
 export const transmissionStart = .595;
 export const transmissionEnd = .727;
@@ -17,67 +8,66 @@ export function typeEnvelope(start: number, end: number, p: number) {
   return u * u * (3 - 2 * u);
 }
 
-/** Registers both faces in the same moving slot without reflowing the line.
- * Ratios are registered once per loaded face in native, untransformed slots.
- * Scroll changes six local cuts and one shared registration value, never
- * measures individual glyphs, changes text, schedules a new rAF or runs a timer. */
+/** A single reversible, bounded optical surface. Native ink owns the two stills;
+ * the SVG's clock is paused even while scrolling and is sampled by gate progress.
+ * No timer, WebGL context, canvas readback or per-frame layout measurement. */
 export function registerPassageType(phrase: HTMLElement) {
-  const slots = (face: string) => [...phrase.querySelectorAll<HTMLElement>(
-    '[data-riven-words="' + face + '"] [data-riven-token]')];
-  const human = slots('human'), orbit = slots('orbit');
-  let measure = true, last = NaN;
-  let inExposure = false;
-  const cachedCuts = passageWords.map(() => NaN);
-
-  const invalidate = () => { measure = true; last = NaN; };
-  const sample = (p: number) => {
-    const glass = Math.max(transmissionStart, Math.min(transmissionEnd, p));
-    // An unusually slow or failed font must not replace the fallback half-way
-    // through an *already visible* transmission. Use the real face on reentry.
-    const exposed = p >= transmissionStart && p < .88;
-    if (exposed && !inExposure) {
-      const fallback = !!document.fonts && !document.fonts.check('28px "Riven Display"');
-      if (phrase.hasAttribute('data-riven-fallback') !== fallback) {
-        phrase.toggleAttribute('data-riven-fallback', fallback); invalidate();
-      }
-    } else if (!exposed && inExposure && phrase.hasAttribute('data-riven-fallback')) {
-      phrase.removeAttribute('data-riven-fallback'); invalidate();
-    }
-    inExposure = exposed;
-    if (glass === last && !measure) return;
-    if (measure && p > .56 && p < .88) {
-      // The slots are never transformed. Only their inner ink moves.
-      const metrics = human.map((slot, i) => [slot.getBoundingClientRect(), orbit[i]!.getBoundingClientRect()] as const);
-      for (const [i, [a, b]] of metrics.entries()) {
-        if (!a.width || !b.width) continue;
-        const set = (el: HTMLElement, relativeOffset: number, ratio: number) => {
-          el.style.setProperty('--ink-offset', (relativeOffset * 100).toFixed(5) + '%');
-          el.style.setProperty('--ink-stretch', (ratio - 1).toFixed(6));
-        };
-        set(human[i]!, (b.left - a.left) / a.width, b.width / a.width);
-        set(orbit[i]!, (a.left - b.left) / b.width, a.width / b.width);
-      }
-      measure = metrics.some(([a, b]) => !a.width || !b.width);
-    }
-    if (last === glass) return;
-    last = glass;
-    phrase.toggleAttribute('data-type-registering', glass > transmissionStart && glass < transmissionEnd);
-    phrase.style.setProperty('--ink-mix', typeEnvelope(transmissionStart, transmissionEnd, glass).toFixed(5));
-    for (const [i, word] of passageWords.entries()) {
-      const q = typeEnvelope(word.start, word.end, glass);
-      if (q === cachedCuts[i]) continue;
-      cachedCuts[i] = q;
-      const cut = ((word.backwards ? 1 - q : q) * 116 - 8).toFixed(3) + '%';
-      for (const [el, fraction] of [[human[i]!, 1 - q], [orbit[i]!, q]] as const) {
-        el.dataset.ink = fraction === 1 ? 'full' : fraction === 0 ? 'off' : 'cut';
-        if (fraction > 0 && fraction < 1) {
-          // Do not slice the tiny standalone serif a: a clipped terminal reads as
-          // a stray apostrophe. Only this one glyph trades density in place.
-          if (word.text === 'a') el.style.setProperty('--ink-focus', fraction.toFixed(4));
-          else el.style.setProperty('--ink-cut', cut);
-        }
-      }
-    }
+  const lens = phrase.querySelector<SVGSVGElement>('.riven-passage__lens')!;
+  const baseline = phrase.querySelector<HTMLElement>('[data-lens-baseline]')!;
+  const light=phrase.querySelector<HTMLElement>('[data-riven-words="human"] [data-riven-token="light"]')!;
+  const dotRange=document.createRange(), text=light.firstChild!;
+  dotRange.setStart(text,1); dotRange.setEnd(text,2); // i is the second glyph in light
+  let dirty=true,last=NaN,exposed=false,loading=false,ready=false,locked=false;
+  const invalidate=()=>{ dirty=true; last=NaN; };
+  // An unknown SVG implementation keeps both native faces as a plain dissolve.
+  const supported = typeof lens.pauseAnimations === 'function' && typeof lens.setCurrentTime === 'function';
+  if (supported) lens.pauseAnimations();
+  const warm=()=>{
+    if (!supported || ready || loading) return;
+    loading=true;
+    void import('./opticalPassage').then(({prepareLens})=>{
+      if (!phrase.isConnected)return;
+      prepareLens(lens); ready=true; invalidate();
+    }).catch(()=>{loading=false;});
   };
-  return { invalidate, sample };
+  const sample=(p:number)=>{
+    const here=p>.56 && p<.975;
+    if (here && !exposed) {
+      locked=!ready;
+      const faces=new Set<string>();
+      document.fonts?.forEach(face=>{if(face.status==='loaded')faces.add(face.family.replace(/['"]/g,''));});
+      const sourceMissing=!faces.has('Instrument Serif');
+      phrase.toggleAttribute('data-source-fallback',sourceMissing);
+      const fallback=!faces.has('Riven Display') || sourceMissing;
+      if(phrase.hasAttribute('data-riven-fallback')!==fallback){phrase.toggleAttribute('data-riven-fallback',fallback);invalidate();}
+    } else if(!here && exposed && phrase.hasAttribute('data-riven-fallback')) { phrase.removeAttribute('data-riven-fallback');phrase.removeAttribute('data-source-fallback'); invalidate(); }
+    exposed=here;
+    if(here && dirty){
+      const r=phrase.getBoundingClientRect(), b=baseline.getBoundingClientRect();
+      if(r.width>0 && r.height>0) {
+        const size=parseFloat(getComputedStyle(light).fontSize), dot=dotRange.getBoundingClientRect();
+        // The native bundled face's i-dot is centred at x=114/1000 em.
+        const origin=(dot.left+size*.114-r.left)/r.width;
+        phrase.style.setProperty('--lens-origin-x',(100*origin).toFixed(5)+'%');
+        phrase.style.setProperty('--lens-dot-dx',(1000*origin-378.666).toFixed(4));
+        phrase.style.setProperty('--lens-baseline',(100*(b.top-r.top)/r.height).toFixed(4)+'%');
+        dirty=false;
+      }
+    }
+    const q=Math.max(0,Math.min(1,(p-transmissionStart)/(transmissionEnd-transmissionStart)));
+    if(q===last)return; last=q;
+    const on=ready && !locked && !phrase.hasAttribute('data-riven-fallback') && q>0 && q<1;
+    phrase.toggleAttribute('data-lens-active',on);
+    if(on) {
+      lens.setCurrentTime(q);
+      phrase.style.setProperty('--lens-face',q.toFixed(4));
+      phrase.style.setProperty('--lens-warm',(1-typeEnvelope(.605,.642,p)).toFixed(4));
+      phrase.style.setProperty('--lens-tittle',(1-typeEnvelope(.602,.646,p)).toFixed(4));
+    }
+    const entry=typeEnvelope(0,.09,q),exit=typeEnvelope(.90,1,q);
+    phrase.style.setProperty('--lens-ink',(on?entry*(1-exit):0).toFixed(4));
+    const h=on?1-entry:1-typeEnvelope(.3,.7,q),o=on?exit:typeEnvelope(.3,.7,q);
+    phrase.style.setProperty('--lens-human',h.toFixed(4)); phrase.style.setProperty('--lens-orbit',o.toFixed(4));
+  };
+  return {invalidate,sample,warm,canSignal:()=>ready && !locked && !phrase.hasAttribute('data-riven-fallback')};
 }

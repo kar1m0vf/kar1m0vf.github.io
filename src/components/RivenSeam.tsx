@@ -8,10 +8,10 @@ import { makeGate, ramp as ease } from './orbitGate';
 import { passageWords, registerPassageType, transmissionEnd, transmissionStart } from './passageType';
 import './RivenSeam.css';
 
-const line = passageWords.map(word => word.text).join(' ');
+const line = passageWords.join(' ');
 function PassageWords() {
-  return <>{passageWords.map(({ text, backwards }, i) =>
-    <Fragment key={text}>{i > 0 ? ' ' : null}<span data-riven-token={text} data-ink-direction={backwards ? 'left' : 'right'}><span className="riven-passage__ink">{text}</span></span></Fragment>
+  return <>{passageWords.map((text, i) =>
+    <Fragment key={text}>{i > 0 ? ' ' : null}<span data-riven-token={text}>{text}</span></Fragment>
   )}</>;
 }
 let prewarmed = false;
@@ -91,7 +91,7 @@ export function RivenSeam() {
     let register: {x: number; y: number; width: number; height: number} | null = null;
     let heldOffset = 0;
     let previous = Number.NaN;
-    let stageHeight = 0;
+    let stageHeight = 0, typeGlassWidth=0;
     const painted = new Map<string, string>();
     let shade = '';
     const draw = (force = false) => {
@@ -105,6 +105,7 @@ export function RivenSeam() {
       if (!dirty && !geometryDirty && previous >= 1 && -bounds.top >= bounds.height - stageHeight) return;
       const frame = stage.getBoundingClientRect();
       stageHeight = frame.height;
+      if (typeGlassWidth !== frame.width) { type.invalidate(); typeGlassWidth=frame.width; }
       const travel = bounds.height - stageHeight;
       if (travel < 1 || stageHeight < 1) return;
       const raw = -bounds.top / travel;
@@ -131,7 +132,8 @@ export function RivenSeam() {
         geometryDirty = false;
       }
       const heroBox = hero?.getBoundingClientRect();
-      const handoff = p >= .579 && p < .972;
+      type.sample(p);
+      const handoff = p >= .579 && p < .972 && type.canSignal();
       const from = handoff && emitter?.getBoundingClientRect();
       const to = handoff && beacon?.getBoundingClientRect();
       const signal = from && to && heroBox ? {
@@ -193,7 +195,6 @@ export function RivenSeam() {
       const x = blend(w*.5+.17*planet-.135*imageW, (w-1280*scale)*(portrait.matches ? .34 : .62),push);
       const y = blend(h*.49-.334*planet-.412*imageH, (heroHeight-720*scale)*(portrait.matches ? .39 : .45),push);
       const strike = ease(.60,.651,p)*(1-ease(.65,.717,p));
-      type.sample(p);
       const props: Record<string, number> = {
         '--riven-black': ease(.005, .139,p),
         '--riven-trace': raw >= 0 ? 1 - ease(.054,.094,p) : 0,
@@ -258,7 +259,7 @@ export function RivenSeam() {
       window.removeEventListener('scroll', queue);
       stop();
       if (close && !reduced.matches && !document.hidden) {
-        preparePassage();
+        preparePassage(); type.warm();
         // Warm the detailed deck plates on the approach, not when the
         // observer wakes below the completed cut or on a restored fragment.
         if (host.getBoundingClientRect().top >= 0) gate.prepare();
@@ -350,8 +351,10 @@ export function RivenSeam() {
         <canvas className="riven-passage__field" ref={field} width="0" height="0" />
         <div className="riven-passage__struts" hidden ref={struts} />
         <div className="riven-passage__phrase">
-          <p className="riven-passage__words riven-passage__words--human" data-riven-words="human"><PassageWords /></p>
+          <p className="riven-passage__words riven-passage__words--human" data-riven-words="human"><PassageWords /><span data-lens-baseline="" /></p>
           <p className="riven-passage__words riven-passage__words--orbit" data-riven-words="orbit"><PassageWords /></p>
+          <svg className="riven-passage__lens" viewBox="0 -120 1000 155" focusable="false" aria-hidden="true">
+</svg>
           <div className="riven-passage__receiver" data-riven-receiver=""></div>
         </div>
       </div>
