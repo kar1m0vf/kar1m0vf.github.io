@@ -161,21 +161,24 @@ test('the last project frame scrolls with its slot before the next draw, but the
 
   for (const section of ['work', 'connections', 'raceflow', 'abb', 'shadowops', 'nar', 'trendyol', 'blaster']) {
     const tunnel = section === 'connections';
-    const phase = tunnel ? 'through' : section === 'work' ? 'gallery' : section;
+    const phase = tunnel ? 'through' : section === 'work' ? 'gallery' : section === 'blaster' ? 'riven-vanguard' : section;
     await page.evaluate(id => {
       const target = document.getElementById(id)!;
       const inset = id === 'connections' ? (target.offsetHeight - innerHeight) * .43 : 2;
       scrollTo({ top: target.getBoundingClientRect().top + scrollY + inset, behavior: 'instant' });
       dispatchEvent(new Event('portfolio:scene-jump'));
     }, section);
-    await expect(canvas).toHaveAttribute('data-phase', phase);
-    await expect(canvas).toHaveCSS('opacity', '1');
+    // Vanguard is attached to its own hero figure, not the fixed exhibit renderer.
+    const activeCanvas = section === 'blaster' ? page.locator('#blaster .riven-hero-ship canvas') : canvas;
+    await expect(activeCanvas).toHaveAttribute('data-phase', phase);
+    await expect(activeCanvas).toHaveCSS('opacity', '1');
+    const handle = section === 'blaster' ? await activeCanvas.elementHandle() : original;
 
     // Scroll and sample synchronously in the same task, before JS or WebGL
     // gets a chance to move any geometry to compensate for the scroll.
-    const delta = await original!.evaluate((el, id) => {
+    const delta = await handle!.evaluate((el, id) => {
       const slot = document.querySelector(id === 'work' ? '.work-index__stage'
-        : id === 'connections' ? '#connections' : '#' + id + ' .lab__object')!;
+        : id === 'connections' ? '#connections' : id === 'blaster' ? '[data-riven-ship="hero"]' : '#' + id + ' .lab__object')!;
       const start = el.getBoundingClientRect().top;
       const anchor = slot.getBoundingClientRect().top;
       scrollBy({ top: 160, behavior: 'instant' });

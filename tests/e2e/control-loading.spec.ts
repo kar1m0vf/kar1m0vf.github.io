@@ -48,7 +48,9 @@ test('the intro prepares every scene, hidden gallery, game and cover before reve
     expect.stringMatching(/\/media\/nar\/catalog-/), expect.stringMatching(/\/media\/nar\/product-/),
     expect.stringMatching(/\/media\/journey\/baku-/), expect.stringMatching(/\/media\/field\/raceflow/),
     expect.stringMatching(/\/media\/field\/abb/), expect.stringMatching(/\/media\/field\/shadowops/),
-    expect.stringMatching(/\/media\/trendyol\/logo-/), expect.stringMatching(/\/media\/blaster\/battle-/),
+    expect.stringMatching(/\/media\/trendyol\/logo-/),
+    '/riven-orbit/pincer.webp', '/riven-orbit/escort.webp',
+    '/riven-orbit/carrier-corridor.webp', '/riven-orbit/carrier-core.webp',
   ]));
   expect(await page.locator('.site img').evaluateAll(images =>
     images.every(image => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0),

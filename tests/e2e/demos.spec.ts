@@ -6,16 +6,18 @@ test('six consecutive demos share the sculpture index and article destinations',
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/#raceflow');
   await expect(page.locator('.site')).toHaveAttribute('aria-busy', 'false', { timeout: 25000 });
-  const sections = page.locator('.lab');
+  const sections = page.locator('.lab-sequence > :is(.lab, .riven-world)');
   await expect(sections).toHaveCount(6);
   const height = page.viewportSize()!.height;
   for (const [index, work] of selectedWork.entries()) {
     const section = sections.nth(index);
     await expect(section).toHaveAttribute('id', work.scene);
-    await expect(section.getByRole('heading', { name: work.title, level: 2 })).toBeAttached();
-    await expect(section.locator('.lab__stage')).toBeVisible();
+    await expect(section.getByRole('heading', { name: work.scene === 'blaster' ? /^Blaster\s*Riven Orbit$/i : work.title, level: 2 })).toBeAttached();
+    await expect(section.locator(work.scene === 'blaster' ? '#blaster-lab .mini-blaster' : '.lab__stage')).toBeVisible();
     expect((await section.boundingBox())!.height).toBeGreaterThanOrEqual(height - 1);
-    await expect(section.locator('.lab__next')).toHaveAttribute('href', '#' + (selectedWork[index+1]?.scene ?? 'contact'));
+    const following = selectedWork[index + 1]?.scene ?? 'contact';
+    const nextAnchor = following === 'blaster' ? 'blaster-passage' : following;
+    await expect(section.locator('.lab__next')).toHaveAttribute('href', '#' + nextAnchor);
     const article = await page.request.get('/work/' + work.slug + '/');
     expect(await article.text()).toContain('href="/#' + work.scene + '"');
   }
