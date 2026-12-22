@@ -32,14 +32,14 @@ export function useTrackerHandoff() {
   return { state, reset, resolve };
 }
 
-interface DemoProps { handoff?: ReturnType<typeof useTrackerHandoff> }
+interface DemoProps { handoff?: ReturnType<typeof useTrackerHandoff>; showDesktopMedia?: boolean }
 
-function Exhibit({ theme, handoff }: DemoProps & { theme: ProjectTheme }) {
+function Exhibit({ theme, handoff, showDesktopMedia = true }: DemoProps & { theme: ProjectTheme }) {
   const project = projectWorlds.find(item => item.theme === theme);
   if (!project) return null;
   return (
     <div className="demo-instrument">
-      <ProjectVisual project={project} trackerHandoff={handoff?.state ?? null}
+      <ProjectVisual project={project} trackerHandoff={handoff?.state ?? null} showDesktopMedia={showDesktopMedia}
         onHandoffReset={handoff?.reset ?? null} onHandoffResolved={handoff?.resolve ?? null} />
     </div>
   );
