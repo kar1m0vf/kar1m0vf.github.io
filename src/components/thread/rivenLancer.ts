@@ -179,6 +179,7 @@ export function createRivenLancer() {
         vec3 color = mix(vec3(.39,.105,.038), vec3(1.00,.335,.10), mantle);
         color = mix(color, vec3(1.85,.98,.48), core);
         gl_FragColor = vec4(color, alpha);
+        #include <colorspace_fragment>
       }`,
   });
   const flame = new Mesh(wake, wakeMaterial);

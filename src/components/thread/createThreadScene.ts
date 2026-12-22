@@ -11,6 +11,7 @@ import { monogramControl } from './monogramControl';
 import { createThreadLight } from './threadLight';
 import { createThreadComposer, createThreadRenderer } from './threadRenderer';
 import { SceneBufferResize } from './SceneBufferResize';
+import { mobileGraphicsBudget } from './mobileGraphics';
 
 type ThreadShip = {
   root: Group;
@@ -61,11 +62,16 @@ export interface ThreadSceneController {
 export function createThreadScene(host: HTMLElement, options: SceneOptions): ThreadSceneController | null {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
-  const renderer = createThreadRenderer(canvas);
+  // Both spacecraft already have an authored exhaust and halo. On phones
+  // bypass the eleven bloom targets, not the hull, materials, lights or jet.
+  const direct = options.framing !== 'intro' && mobileGraphicsBudget().matches;
+  const handheldVanguard = direct && options.framing === 'riven';
+  const flight = handheldVanguard ? host.closest<HTMLElement>('.flight') : null;
+  const renderer = createThreadRenderer(canvas, direct);
   if (!renderer) return null;
 
   const mobile = () => host.clientWidth < 768;
-  const pixelRatio = Math.min(window.devicePixelRatio || 1, mobile() ? 1.35 : 1.7);
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, direct ? 1.15 : mobile() ? 1.35 : 1.7);
   renderer.setPixelRatio(pixelRatio);
   host.appendChild(canvas);
 
@@ -110,7 +116,7 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): Thr
   const stars = new Points(starsGeometry, starsMaterial);
   if (!ship) scene.add(stars);
 
-  const { composer, bloom, output } = createThreadComposer(renderer, scene, camera, !ship);
+  const pipeline = direct ? null : createThreadComposer(renderer, scene, camera, !ship);
 
   let width = 0;
   let height = 0;
@@ -119,6 +125,9 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): Thr
   let contextAvailable = true;
   let frameId = 0;
   let lastTime = 0;
+  let nextShipFrame = 0;
+  let lastTravel = -Infinity;
+  let quietTimer: number | undefined;
   let elapsed = 0;
   let reduced = options.reduced;
   let firstRender = true;
@@ -138,7 +147,35 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): Thr
   const render = (time: number) => {
     frameId = 0;
     if (disposed || !contextAvailable || !compiled || (!inView && !firstRender) || document.hidden || isSceneRenderingSuspended()) return;
-    const dt = lastTime ? Math.min((time - lastTime) / 1000, 0.04) : 0.016;
+    // A warm ship from a reversal can remain resident while the visitor
+    // passes back through the close-up. Its CSS flight keeps moving, but
+    // there's no reason to render until the approach settles again.
+    if (flight && !firstRender && !flight.hasAttribute('data-approach-settled')) return;
+    if (direct && !firstRender && !reduced && document.documentElement.dataset.sceneTransition !== 'settling') {
+      // The ship changes position/scale with the native scroll transform, not
+      // through this WebGL pass. Reuse the last completed surface during
+      // travel; relight it once at rest instead of competing with the scenery.
+      const busyFor = 110 - (performance.now() - lastTravel);
+      if (handheldVanguard && busyFor > 0) {
+        if (quietTimer === undefined) quietTimer = window.setTimeout(() => {
+          quietTimer = undefined; schedule();
+        }, busyFor + 1);
+        return;
+      }
+      // Idle roll/exhaust need not submit 60–120 copies of almost the same
+      // picture each second. Keep timestamp-based movement, including Lancer's
+      // independent jet. Never throttle the containing CSS scroll transform.
+      if (time + 1 < nextShipFrame) {
+        frameId = requestAnimationFrame(render);
+        return;
+      }
+    }
+    const dt = lastTime ? Math.min((time - lastTime) / 1000, direct ? .08 : .04) : .016;
+    if (direct) {
+      const interval = 1000 / 30;
+      nextShipFrame = nextShipFrame && time - nextShipFrame < interval
+        ? nextShipFrame + interval : time + interval;
+    }
     lastTime = time;
     elapsed += reduced ? 0 : dt;
     const p = reduced ? 0 : clamp(options.getProgress());
@@ -173,7 +210,7 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): Thr
       camera.position.set(0, 0, 9.3 - travel * 5.4);
       keyLight.position.x = -2.5 + smoothedPointer.x * 2 + Math.sin(elapsed * .49);
       stars.rotation.z = -p * .32;
-      bloom.strength = .14;
+      if (pipeline) pipeline.bloom.strength = .14;
     } else if (ship) {
       if (footer && !reduced) {
         engagement = mix(engagement, Number(footerPointer || footerFocus), 1 - Math.exp(-dt * 4));
@@ -182,16 +219,16 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): Thr
       keyLight.position.x = -1.8 + smoothedPointer.x * 2 + Math.sin(elapsed * .54);
       blueLight.position.y = -1 + Math.sin(elapsed * .51) * 2;
       stars.rotation.z = p * .23 - elapsed * .009;
-      bloom.strength = .14;
+      if (pipeline) pipeline.bloom.strength = .14;
     }
     const phase = monogram ? (p < .29 ? 'monogram' : p < .68 ? 'unfold' : 'passage') : options.framing === 'riven' ? 'riven-vanguard' : 'riven-departure';
     if (canvas.dataset.phase !== phase) canvas.dataset.phase = phase;
     try {
       bufferResize.flush((nextWidth, nextHeight) => {
         renderer.setSize(nextWidth, nextHeight, false);
-        composer.setSize(nextWidth, nextHeight);
+        pipeline?.composer.setSize(nextWidth, nextHeight);
       });
-      composer.render(dt);
+      if (pipeline) pipeline.composer.render(dt); else renderer.render(scene,camera);
     }
     catch {
       contextAvailable = false;
@@ -212,9 +249,14 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): Thr
   const schedule = () => {
     if (!disposed && contextAvailable && compiled && (inView || firstRender) && !document.hidden && !isSceneRenderingSuspended() && !frameId) {
       lastTime = 0;
+      nextShipFrame = 0;
       frameId = requestAnimationFrame(render);
     }
   };
+  const flightBoundary = flight && new MutationObserver(() => {
+    if (flight.hasAttribute('data-approach-settled')) schedule();
+  });
+  if (flightBoundary && flight) flightBoundary.observe(flight, { attributes: true, attributeFilter: ['data-approach-settled'] });
   // Samples are extracted only from completed frames, including the single
   // frame rendered per change in reduced-motion mode.
   const emitMonogram = () => {
@@ -256,7 +298,7 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): Thr
     }
     schedule();
   };
-  const scroll = () => { pointerBounds = null; };
+  const scroll = () => { pointerBounds = null; if (handheldVanguard && inView) lastTravel = performance.now(); };
   const pointerMove = (event: PointerEvent) => {
     if (event.pointerType !== 'mouse' || options.reduced) return;
     const bounds = pointerBounds ??= host.getBoundingClientRect();
@@ -277,7 +319,10 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): Thr
   const footerFocusIn = (event: FocusEvent) => { footerFocus = isFooterControl(event.target); };
   const footerFocusOut = (event: FocusEvent) => { footerFocus = isFooterControl(event.relatedTarget); };
   const visibility = () => {
-    if (document.hidden || isSceneRenderingSuspended()) { cancelAnimationFrame(frameId); frameId = 0; }
+    if (document.hidden || isSceneRenderingSuspended()) {
+      cancelAnimationFrame(frameId); frameId = 0;
+      clearTimeout(quietTimer); quietTimer = undefined;
+    }
     else schedule();
   };
   const contextLost = (event: Event) => {
@@ -297,7 +342,10 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): Thr
     const entry = entries.at(-1);
     inView = entry?.isIntersecting ?? false;
     if (inView) schedule();
-    else if (!firstRender) { cancelAnimationFrame(frameId); frameId = 0; }
+    else if (!firstRender) {
+      cancelAnimationFrame(frameId); frameId = 0;
+      clearTimeout(quietTimer); quietTimer = undefined;
+    }
   }, { rootMargin: '-2px 0px' });
   observer.observe(host);
   container.addEventListener('pointermove', pointerMove as EventListener, { passive: true });
@@ -365,10 +413,11 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): Thr
 
   const dispose = () => {
     disposed = true;
+    clearTimeout(quietTimer);
     window.clearTimeout(compileTimer);
     bufferResize.dispose();
     cancelAnimationFrame(frameId);
-    observer.disconnect();
+    observer.disconnect(); flightBoundary?.disconnect();
     resizeObserver.disconnect();
     container.removeEventListener('pointermove', pointerMove as EventListener);
     container.removeEventListener('pointerleave', pointerLeave);
@@ -390,7 +439,7 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): Thr
     rotation?.dispose();
     ship?.dispose();
     starsGeometry.dispose(); starsMaterial.dispose();
-    environment.dispose(); bloom.dispose(); output.dispose(); composer.dispose();
+    environment.dispose(); pipeline?.bloom.dispose(); pipeline?.output.dispose(); pipeline?.composer.dispose();
     renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
   };
   return { dispose, setReduced };

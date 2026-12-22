@@ -122,6 +122,27 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
   const passageElement = root.querySelector<HTMLElement>('#connections');
   const stageElement = host.closest<HTMLElement>('.continuity-layer') ?? host;
   const firstLab = root.querySelector<HTMLElement>('#raceflow');
+  // The original shared renderer is completely hidden once the new portal
+  // turns opaque. Do not let scrolling anywhere inside its large parent keep
+  // invoking the old scene's geometry, style or framebuffer work.
+  const rivenGate = root.querySelector<HTMLElement>('#blaster-passage');
+  const rivenStage = rivenGate?.querySelector<HTMLElement>('.riven-passage__stage');
+  let cutDirty = true;
+  let suspendAt = Infinity, resumeAt = Infinity;
+  let rivenParked = false;
+  let parkedBuffers = false;
+  const measureCutoff = () => {
+    if (!cutDirty || !rivenGate || !rivenStage) return;
+    const rect = rivenGate.getBoundingClientRect();
+    const travel = Math.max(0, rect.height - rivenStage.getBoundingClientRect().height);
+    // Allow the page's original last sculpture until the gate has covered it.
+    // The gate is fully black by .139; hysteresis avoids texture reallocations
+    // while the visitor scrubs the exact handoff repeatedly.
+    const top = rect.top + window.scrollY;
+    suspendAt = travel > 1 ? top + travel * .23 : top + rect.height;
+    resumeAt = travel > 1 ? top + travel * .17 : top;
+    cutDirty = false;
+  };
   const mapSlot = '#raceflow .race-demo__view';
   let mapBounds: ReturnType<SceneLayout['bounds']>;
   let labTop = 0;
@@ -260,6 +281,38 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
   const render = (time: number) => {
     frameId = 0;
     if (disposed || unavailable || !compiled || (!visible && !firstRender) || document.hidden || isSceneRenderingSuspended()) return;
+    // Never park the initial warm-up frame while the entry loader is active.
+    // This also handles direct links, which settle after that first frame.
+    if (!firstRender) {
+      measureCutoff();
+      const scroll = window.scrollY;
+      if (rivenParked ? scroll >= resumeAt : scroll >= suspendAt) {
+        if (!rivenParked) {
+          rivenParked = true;
+          canvas.setAttribute('data-riven-parked', '');
+          clearBuilderAperture();
+          setProperty(canvas, 'opacity', '0');
+          setProperty(stageElement, '--land-visibility', '0');
+          setProperty(stageElement, '--passage-light', '0');
+          // The previous scene is occluded; keep its geometry and shaders but
+          // release the full-size HDR and bloom backing stores until reverse.
+          renderer.setSize(1, 1, false);
+          composer.setSize(1, 1);
+          parkedBuffers = true;
+          reportSceneFrame(host);
+        }
+        lastTime = 0;
+        return;
+      }
+      if (rivenParked) {
+        rivenParked = false;
+        canvas.removeAttribute('data-riven-parked');
+        needsMeasure = true;
+        projectionDirty = true;
+        firstMeasure = true;
+        lastTime = 0;
+      }
+    }
     if (needsMeasure) measure();
     const dt = lastTime ? Math.min((time - lastTime) / 1000, 0.1) : 0.016;
     lastTime = time;
@@ -380,10 +433,17 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     const opacity = empty ? 0 : passageInView ? trip.visibility : 1;
     setProperty(canvas, 'opacity', opacity.toFixed(3));
     try {
-      bufferResize.flush((nextWidth, nextHeight) => {
+      const resized = bufferResize.flush((nextWidth, nextHeight) => {
         renderer.setSize(nextWidth, nextHeight, false);
         composer.setSize(nextWidth, nextHeight);
       });
+      // The resize coalescer may remember the previous identical dimensions;
+      // restoring a parked surface still needs a real reallocation now.
+      if (parkedBuffers && !resized) {
+        renderer.setSize(drawWidth, height, false);
+        composer.setSize(drawWidth, height);
+      }
+      parkedBuffers = false;
       composer.render(dt);
     }
     catch { clearBuilderAperture(); fail(); return; }
@@ -410,11 +470,12 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     if (!frameId && visible && (showTunnel || collection.root.visible || passageInView) && !options.reduced && !playing && document.documentElement.dataset.siteLoading !== 'true') frameId = requestAnimationFrame(render);
   };
   const schedule = () => {
+    if (rivenParked && !cutDirty && window.scrollY >= resumeAt) return;
     if (!frameId && !disposed && !unavailable && compiled && (visible || firstRender) && !document.hidden && !isSceneRenderingSuspended()) frameId = requestAnimationFrame(render);
   };
   const bufferResize = new SceneBufferResize(schedule);
   const requestMeasure = () => { needsMeasure = true; schedule(); };
-  const invalidateLayout = () => { layout.dirty = true; requestMeasure(); };
+  const invalidateLayout = () => { layout.dirty = true; cutDirty = true; requestMeasure(); };
   const jump = () => { firstMeasure = true; requestMeasure(); };
   const resize = () => {
     const nextWidth = host.clientWidth, nextHeight = host.clientHeight;
@@ -470,6 +531,8 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
   resizeObserver.observe(host);
   const layoutObserver = new ResizeObserver(invalidateLayout);
   layoutObserver.observe(root);
+  if (rivenGate) layoutObserver.observe(rivenGate);
+  if (rivenStage) layoutObserver.observe(rivenStage);
   root.querySelectorAll('#work, .lab, #connections, #journey, .work-index__stage, .lab__object, .race-demo__view').forEach((element) => layoutObserver.observe(element));
   const observer = new IntersectionObserver(entries => {
     visible = entries.at(-1)?.isIntersecting ?? false;
@@ -481,7 +544,7 @@ export function createMiddleScene(host: HTMLElement, root: HTMLElement, options:
     // A timer, score or lives change in the running game cannot move the
     // scene's anchors. Actual size changes still reach the ResizeObserver.
     const relevant = records.filter(record => record.target !== canvas
-      && !(record.target instanceof Element && record.target.closest('.mini-blaster__hud')));
+      && !(record.target instanceof Element && record.target.closest('.mini-blaster__hud, #blaster-passage, .riven-world')));
     if (relevant.some(record => record.type === 'childList')) invalidateLayout();
     else if (relevant.length) requestMeasure();
   });

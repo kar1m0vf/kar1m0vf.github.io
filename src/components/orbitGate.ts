@@ -202,11 +202,26 @@ const stars = (() => {
   });
 })();
 
+// All scatter parameters are deterministic. Only the camera and the strut
+// rotation change while scrolling; surface dimensions never need regenerating.
+const struts = (() => {
+  const random = noise(158);
+  return Array.from({length: 35}, (_,i) => {
+    const spin = .42 + random(), r = 1.06 + random()*.55, depth = .05 + random()*.92;
+    const span = .012 + random()**3*.097, l = span*(1.6+random()*3);
+    return {base: i*2.39996, spin, r, depth, span, l};
+  });
+})();
+
 export function makeGate(canvas: HTMLCanvasElement, back: HTMLCanvasElement, front: HTMLCanvasElement) {
   const c = canvas.getContext('2d');
   let samples: Point[] = [];
+  let curve: string | null | undefined;
   function readTrace(plot: SVGPathElement | null | undefined) {
     if (!plot) return;
+    const data = plot.getAttribute('d');
+    if (data === curve) return;
+    curve = data;
     const length = plot.getTotalLength();
     samples = Array.from({length: 193}, (_,i) => plot.getPointAtLength(length*i/192));
   }
@@ -216,20 +231,27 @@ export function makeGate(canvas: HTMLCanvasElement, back: HTMLCanvasElement, fro
     plating(front,false,side);
   }
   function release() {
-    canvas.width = canvas.height = back.width = back.height = front.width = front.height = 0;
+    for (const surface of [canvas, back, front]) {
+      if (surface.width) surface.width = 0;
+      if (surface.height) surface.height = 0;
+    }
   }
   function draw(p: number, w: number, h: number, plot: Rect | null, signal: Signal | null) {
     if (!c) return;
     if (p < .054 || p >= .972) {
-      c.clearRect(0,0,w,h);
       back.style.opacity = front.style.opacity = '0';
+      // At this point every layer is invisible. Clearing the pixels alone
+      // retains all three backing stores during the Vanguard handoff.
+      // Drop them now; reversing the scroll recreates them in the next draw.
+      if (p >= .972) {
+        if (canvas.width || back.width || front.width) release();
+      } else c.clearRect(0,0,w,h);
       return;
     }
     const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(2200000/(w*h)));
     const width = Math.round(w*dpr), height = Math.round(h*dpr);
     if (canvas.width!==width || canvas.height!==height) {
       canvas.width=width; canvas.height=height;
-      prepare();
     }
     c.setTransform(width/w,0,0,height/h,0,0);
     c.clearRect(0,0,w,h);
@@ -258,6 +280,9 @@ export function makeGate(canvas: HTMLCanvasElement, back: HTMLCanvasElement, fro
     // Cull the decks once even the soft rim has passed the viewport.
     const pastRim = radius / (1-.94*rush) > Math.hypot(w,h)*.85;
     const deckAlpha = pastRim ? 0 : ramp(.205,.425,p)*(1-ramp(.755,.82,p));
+    // Coming backwards from the flight, only the signal/stars are visible
+    // at first. Don't bake thousands of metal details until decks can appear.
+    if (deckAlpha) prepare();
     function deck(el: HTMLCanvasElement, offset: number, spin: number) {
       el.style.opacity = String(deckAlpha);
       if (!deckAlpha) return;
@@ -274,18 +299,24 @@ export function makeGate(canvas: HTMLCanvasElement, back: HTMLCanvasElement, fro
     if (dust) {
       const travel = .25*approach+1.13*rush+.24*close;
       const extent = Math.hypot(w,h)*.47;
+      const speedTail = .01+.25*speed**3;
       for (const s of stars) {
         const distance = ((s.z-travel)%1+1)%1;
         const scale = extent/(.25+distance*2.45);
         const x = s.x*scale, y = s.y*scale;
         if (Math.abs(x)>w*.7 || Math.abs(y)>h*.72) continue;
-        const tail = Math.max(.0018,(.01+.25*speed**3)*s.k/(.45+distance));
+        const tail = Math.max(.0018,speedTail*s.k/(.45+distance));
+        const x0 = cx+x, y0 = cy+y, x1 = cx+x*(1-tail), y1 = cy+y*(1-tail);
+        // The outer cutoff above is deliberately loose during the rush. Skip
+        // a stroke only when its whole segment (including caps/AA) is outside.
+        if ((x0 < -2 && x1 < -2) || (x0 > w+2 && x1 > w+2) ||
+            (y0 < -2 && y1 < -2) || (y0 > h+2 && y1 > h+2)) continue;
         c.globalAlpha = dust*(.22+.7*s.k)*(1-distance)*ramp(.02,.19,Math.abs(y)/h+Math.abs(x)/w*.23);
         c.strokeStyle = s.k>.4 ? '#ffdab7' : '#ccdaec';
         c.lineWidth = .55+.8*s.k;
         c.beginPath();
-        c.moveTo(cx+x,cy+y);
-        c.lineTo(cx+x*(1-tail),cy+y*(1-tail));
+        c.moveTo(x0,y0);
+        c.lineTo(x1,y1);
         c.stroke();
       }
       c.globalAlpha=1;
@@ -334,30 +365,31 @@ export function makeGate(canvas: HTMLCanvasElement, back: HTMLCanvasElement, fro
     // Closer broken struts cross the aperture at different depths. Their
     // near ends pass the lens first, uncovering the rail in the game map.
     if (deckAlpha>0 && rush<.82) {
-      const random = noise(158);
-      const face = (points: Point[], fill: string) => {
+      const face = (a: Point, b: Point, d: Point, e: Point, fill: string) => {
+        // Four vertices wholly beyond the same clipping plane cannot contribute
+        // pixels. A two-CSS-pixel fringe retains antialiased boundary samples.
+        if (Math.max(a.x,b.x,d.x,e.x) < -2 || Math.min(a.x,b.x,d.x,e.x) > w+2 ||
+            Math.max(a.y,b.y,d.y,e.y) < -2 || Math.min(a.y,b.y,d.y,e.y) > h+2) return;
         c.beginPath();
-        for(const pt of points) c.lineTo(pt.x,pt.y);
+        c.moveTo(a.x,a.y); c.lineTo(b.x,b.y); c.lineTo(d.x,d.y); c.lineTo(e.x,e.y);
         c.closePath();
         c.fillStyle = fill;
         c.fill();
       };
       c.globalAlpha = deckAlpha;
-      for (let i=0;i<35;i++) {
-        const a = i*2.39996 + (p-.5)*(.42+random());
-        const r = 1.06 + random()*.55;
-        const depth = radius*(.05+random()*.92);
-        const span = .012+random()**3*.097;
-        const l = span*(1.6+random()*3);
+      for (const strut of struts) {
+        const {r,span,l} = strut;
+        const a = strut.base+(p-.5)*strut.spin;
+        const depth = radius*strut.depth;
         const far = depth + radius*l*2.13;
         const hot = Math.cos(a*2+1.36) > -.17;
         const at = (t:number,s:number) => project(a + t*span + .16*l*s,r+s*l,mix(depth,far,s));
         const base = at(0,0), side = at(.79,.05), end = at(.98,.96);
-        face([base,side,end,at(0,1)],hot ? '#574035' : '#1c1715');
-        face([side,at(1,.165),at(1.13,.91),end],hot ? '#af6740' : '#573826');
-        face([base,side,at(.8,.1),at(0,.05)],hot ? '#fde2be' : '#c49870');
+        face(base,side,end,at(0,1),hot ? '#574035' : '#1c1715');
+        face(side,at(1,.165),at(1.13,.91),end,hot ? '#af6740' : '#573826');
+        face(base,side,at(.8,.1),at(0,.05),hot ? '#fde2be' : '#c49870');
         for (const s of [.28,.43,.86]) {
-          face([at(0,s),at(.79,s),at(.8,s+.04),at(0,s+.04)],'#120f0eba');
+          face(at(0,s),at(.79,s),at(.8,s+.04),at(0,s+.04),'#120f0eba');
         }
       }
       c.globalAlpha=1;
