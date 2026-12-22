@@ -1,34 +1,45 @@
 import { prepareScene } from './prepareScene';
-import { useEffect, useId, useRef, useState } from 'react';
+import type { ThreadSceneController } from './createThreadScene';
+import { useEffect, useRef, useState } from 'react';
 import { motion, useTransform, type MotionValue } from 'motion/react';
 import { Monogram } from '../LoaderIdentity';
+import { LancerPoster } from './LancerPoster';
 
 interface ThreadSculptureProps {
-  framing?: 'intro' | 'closing';
+  framing?: 'intro' | 'riven' | 'closing';
+  onRendererChange?: ((status: 'loading' | 'ready' | 'fallback') => void) | undefined;
   onReady?: (() => void) | undefined;
   progress: MotionValue<number>;
   reduced: boolean;
 }
 
 /** The story mounts beneath the loader so WebGL can prepare before the reveal. */
-export function ThreadSculpture({ framing = 'intro', onReady, progress, reduced }: ThreadSculptureProps) {
-  const artworkId = useId();
+export function ThreadSculpture({ framing = 'intro', onReady, onRendererChange, progress, reduced }: ThreadSculptureProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const onReadyRef = useRef(onReady);
+  const sceneRef = useRef<ThreadSceneController | null>(null);
+  const reducedRef = useRef(reduced);
+  const rebuildReducedScene = framing === 'closing' ? false : reduced;
   const [status, setStatus] = useState<'loading' | 'ready' | 'fallback'>('loading');
-  const glide = useTransform(progress, [0, 1], [1, .58]);
   const scale = useTransform(progress, [0, 0.5, 1], [1, 1.4, 2.4]);
+
+  useEffect(() => { onRendererChange?.(status); }, [status, onRendererChange]);
 
   useEffect(() => {
     onReadyRef.current = onReady;
   }, [onReady]);
 
   useEffect(() => {
+    reducedRef.current = reduced;
+    if (framing === 'closing') sceneRef.current?.setReduced(reduced);
+  }, [framing, reduced]);
+
+  useEffect(() => {
     if (!hostRef.current) return;
     const host = hostRef.current;
     let cancelled = false;
     let readyReported = false;
-    let dispose: (() => void) | undefined;
+    let controller: ThreadSceneController | null = null;
 
     setStatus('loading');
 
@@ -44,12 +55,16 @@ export function ThreadSculpture({ framing = 'intro', onReady, progress, reduced 
       reportReady();
     };
 
-    void prepareScene(import('./createThreadScene')).then(({ createThreadScene }) => {
+    void Promise.all([prepareScene(import('./createThreadScene')),
+      framing === 'riven' ? import('./rivenVanguard').then(module => () => module.createRivenVanguard(false))
+        : framing === 'closing' ? import('./rivenLancer').then(module => module.createRivenLancer) : undefined,
+    ]).then(([{ createThreadScene }, shipFactory]) => {
       if (cancelled) return;
       const scene = createThreadScene(host, {
         framing,
-        getProgress: () => reduced ? 0 : progress.get(),
-        reduced,
+        ...(shipFactory ? { shipFactory } : {}),
+        getProgress: () => progress.get(),
+        reduced: reducedRef.current,
         onReady: () => { if (!cancelled) { setStatus('ready'); reportReady(); } },
         onUnavailable: useFallback,
       });
@@ -59,39 +74,29 @@ export function ThreadSculpture({ framing = 'intro', onReady, progress, reduced 
         return;
       }
 
-      dispose = scene;
+      controller = scene;
+      sceneRef.current = scene;
     }).catch(useFallback);
 
     return () => {
       cancelled = true;
-      dispose?.();
+      if (sceneRef.current === controller) sceneRef.current = null;
+      controller?.dispose();
     };
-  }, [framing, progress, reduced]);
+  }, [framing, progress, rebuildReducedScene]);
 
   return (
-    <div aria-hidden="true" className="thread-sculpture" data-renderer={status}>
+    <div aria-hidden="true" className="thread-sculpture" data-renderer={status} data-framing={framing}
+      data-model={framing === 'closing' ? 'lancer' : framing === 'riven' ? 'vanguard' : undefined}>
       {framing === 'intro' ? (
         <motion.svg className="thread-sculpture__fallback" style={reduced ? {} : { scale }} viewBox="0 0 370 390">
           <Monogram />
         </motion.svg>
-      ) : (
-        <motion.svg className="thread-sculpture__fallback" style={reduced ? {} : { scale: glide }} viewBox="0 0 560 380">
-          <defs>
-            <linearGradient id={artworkId + '-inlay'} x1="0" x2="1" y1="0" y2=".45">
-              <stop stopColor="#181818" /><stop offset=".23" stopColor="#c0c0c0" />
-              <stop offset=".52" stopColor="#333" /><stop offset="1" stopColor="#eee" />
-            </linearGradient>
-          </defs>
-          <g strokeLinejoin="round" stroke="#ccc" fill={`url(#${artworkId}-inlay)`} strokeWidth="1.6">
-            <path d="M32 110 512 42 174 197Z" />
-            <path d="M174 197 166 294 512 42Z" fill="#121212" />
-            <path d="M195 224 166 294 512 42Z" />
-            <path d="M195 224 236 337 512 42Z" fill="#242424" />
-            <path d="M227 311 236 337 512 42Z" />
-          </g>
-        </motion.svg>
-      )}
-      <div className="thread-sculpture__canvas" ref={hostRef} />
+      ) : framing === 'closing' ? (
+        <LancerPoster animate={status === 'fallback' && !reduced} hidden={status === 'ready'} />
+      ) : null}
+      <div className="thread-sculpture__canvas" ref={hostRef}
+        style={framing === 'intro' ? undefined : { transition: 'none' }} />
     </div>
   );
 }

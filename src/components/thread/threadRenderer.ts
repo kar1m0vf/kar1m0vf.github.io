@@ -75,12 +75,12 @@ function streamlineBloom(bloom: UnrealBloomPass, output: OutputPass, singleChann
   }
 }
 
-export function createThreadComposer(renderer: WebGLRenderer, scene: Scene, camera: Camera) {
+export function createThreadComposer(renderer: WebGLRenderer, scene: Scene, camera: Camera, monochrome = true) {
   const composer = new EffectComposer(renderer);
   const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.28, 0.55, 1.05);
   const output = new OutputPass();
 
-  streamlineBloom(bloom, output, renderer.extensions.has('EXT_color_buffer_float'));
+  streamlineBloom(bloom, output, monochrome && renderer.extensions.has('EXT_color_buffer_float'));
 
   // Keep full-resolution scene depth. Each bloom mip only receives a single
   // full-screen triangle, so its eleven depth buffers cannot change a pixel.

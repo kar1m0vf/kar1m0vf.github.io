@@ -4,17 +4,23 @@ import { reportSceneFrame, sceneJumpEvent } from '../../utils/sceneNavigation';
 import {
   AdditiveBlending, BufferGeometry, Curve, Float32BufferAttribute, PerspectiveCamera,
   PointLight, Points, PointsMaterial, Scene, Vector2,
-  Vector3,
+  Vector3, type Group,
 } from 'three';
 import { createMonogram } from './sculptureKit';
 import { monogramControl } from './monogramControl';
 import { createThreadLight } from './threadLight';
 import { createThreadComposer, createThreadRenderer } from './threadRenderer';
-import { createLetterGlider } from './LetterGlider';
 import { SceneBufferResize } from './SceneBufferResize';
 
+type ThreadShip = {
+  root: Group;
+  pose: (time: number, x: number, y: number, approach: number, viewWidth: number, viewHeight: number, engagement: number) => void;
+  dispose: () => void;
+};
+
 interface SceneOptions {
-  framing: 'intro' | 'closing';
+  framing: 'intro' | 'riven' | 'closing';
+  shipFactory?: () => ThreadShip;
   getProgress: () => number;
   reduced: boolean;
   onReady: () => void;
@@ -47,7 +53,12 @@ export class ThreadCurve extends Curve<Vector3> {
   }
 }
 
-export function createThreadScene(host: HTMLElement, options: SceneOptions): (() => void) | null {
+export interface ThreadSceneController {
+  dispose: () => void;
+  setReduced: (value: boolean) => void;
+}
+
+export function createThreadScene(host: HTMLElement, options: SceneOptions): ThreadSceneController | null {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
   const renderer = createThreadRenderer(canvas);
@@ -65,16 +76,24 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
   scene.environment = environment.texture;
 
   const footer = host.closest<HTMLElement>('#contact');
-  const glider = options.framing === 'closing' ? createLetterGlider(footer) : null;
+  const ship = options.shipFactory?.();
+  if (ship) canvas.dataset.model = options.framing === 'closing' ? 'lancer' : 'vanguard';
   const monogram = options.framing === 'intro' ? createMonogram() : null;
   const handle = host.closest('#top')?.querySelector<HTMLButtonElement>('.entry-rotate');
   const rotation = handle && monogram ? monogramControl(handle) : null;
   if (monogram) scene.add(monogram.root);
-  if (glider) scene.add(glider.root);
+  if (ship) scene.add(ship.root);
 
   const keyLight = new PointLight(0xffffff, 65, 20, 2);
   keyLight.position.set(-2, 5, 6);
   const blueLight = new PointLight(0xffffff, 45, 16, 2);
+  if (ship) {
+    // Low-key fill: the cockpit is dark jade, and the warm lip should read
+    // as a strip of machined metal, not a uniformly self-lit cream hull.
+    scene.environmentIntensity = .66;
+    keyLight.intensity = 40;
+    blueLight.intensity = 21;
+  }
   blueLight.position.set(4, -2, 3);
   scene.add(keyLight, blueLight);
 
@@ -89,9 +108,9 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
   starsGeometry.setAttribute('position', new Float32BufferAttribute(starPositions, 3));
   const starsMaterial = new PointsMaterial({ color: 0xffffff, size: 0.014, transparent: true, opacity: 0.38, depthWrite: false, blending: AdditiveBlending });
   const stars = new Points(starsGeometry, starsMaterial);
-  scene.add(stars);
+  if (!ship) scene.add(stars);
 
-  const { composer, bloom, output } = createThreadComposer(renderer, scene, camera);
+  const { composer, bloom, output } = createThreadComposer(renderer, scene, camera, !ship);
 
   let width = 0;
   let height = 0;
@@ -101,12 +120,17 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
   let frameId = 0;
   let lastTime = 0;
   let elapsed = 0;
+  let reduced = options.reduced;
   let firstRender = true;
   let compiled = false;
+  let compileTimer: number | undefined;
   let pointerBounds: DOMRect | null = null;
   let inspecting = document.documentElement.dataset.builderMode === 'true';
   let spacing: 'stack' | 'section' | 'explode' = 'section';
   let spread = 0;
+  let engagement = 0;
+  let footerPointer = false;
+  let footerFocus = false;
   let lastSample = -Infinity;
   const pointer = new Vector2();
   const smoothedPointer = new Vector2();
@@ -116,11 +140,12 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
     if (disposed || !contextAvailable || !compiled || (!inView && !firstRender) || document.hidden || isSceneRenderingSuspended()) return;
     const dt = lastTime ? Math.min((time - lastTime) / 1000, 0.04) : 0.016;
     lastTime = time;
-    elapsed += options.reduced ? 0 : dt;
-    const p = clamp(options.getProgress());
-    const entry = options.framing === 'intro' && p < .001 && !options.reduced ? readEntryHandoff(time) : null;
+    elapsed += reduced ? 0 : dt;
+    const p = reduced ? 0 : clamp(options.getProgress());
+    const entry = options.framing === 'intro' && p < .001 && !reduced ? readEntryHandoff(time) : null;
     smoothedPointer.lerp(pointer, 1 - Math.exp(-dt * 3));
-    const viewWidth = 2 * 9.3 * Math.tan(19 * Math.PI / 180) * camera.aspect;
+    const viewHeight = 2 * 9.3 * Math.tan(19 * Math.PI / 180);
+    const viewWidth = viewHeight * camera.aspect;
     if (monogram) {
       const portrait = width / height < .98;
       const reveal = entry?.progress ?? 1;
@@ -138,7 +163,7 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
       // Keep the loader silhouette and rejoin the normal scroll trajectory.
       if (inspecting || spread) {
         const target = !inspecting || spacing === 'stack' ? 0 : spacing === 'section' ? 1 : 2;
-        spread = options.reduced || firstRender ? target : mix(spread, target, 1 - Math.exp(-dt * 9));
+        spread = reduced || firstRender ? target : mix(spread, target, 1 - Math.exp(-dt * 9));
         if (Math.abs(spread - target) < .001) spread = target;
       }
       const cutaway = spread * reveal * (1 - travel);
@@ -149,14 +174,17 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
       keyLight.position.x = -2.5 + smoothedPointer.x * 2 + Math.sin(elapsed * .49);
       stars.rotation.z = -p * .32;
       bloom.strength = .14;
-    } else if (glider) {
-      glider.pose(elapsed, options.reduced ? 0 : dt, smoothedPointer.x, smoothedPointer.y, smooth(.03, .98, p), viewWidth);
+    } else if (ship) {
+      if (footer && !reduced) {
+        engagement = mix(engagement, Number(footerPointer || footerFocus), 1 - Math.exp(-dt * 4));
+      }
+      ship.pose(elapsed, smoothedPointer.x, smoothedPointer.y, smooth(.03, .98, p), viewWidth, viewHeight, engagement);
       keyLight.position.x = -1.8 + smoothedPointer.x * 2 + Math.sin(elapsed * .54);
       blueLight.position.y = -1 + Math.sin(elapsed * .51) * 2;
       stars.rotation.z = p * .23 - elapsed * .009;
       bloom.strength = .14;
     }
-    const phase = monogram ? (p < .29 ? 'monogram' : p < .68 ? 'unfold' : 'passage') : 'glider';
+    const phase = monogram ? (p < .29 ? 'monogram' : p < .68 ? 'unfold' : 'passage') : options.framing === 'riven' ? 'riven-vanguard' : 'riven-departure';
     if (canvas.dataset.phase !== phase) canvas.dataset.phase = phase;
     try {
       bufferResize.flush((nextWidth, nextHeight) => {
@@ -170,7 +198,7 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
       options.onUnavailable();
       return;
     }
-    if (monogram && inspecting && (options.reduced || time - lastSample >= 1000 / 12)) {
+    if (monogram && inspecting && (reduced || time - lastSample >= 1000 / 12)) {
       lastSample = time;
       emitMonogram();
     }
@@ -178,7 +206,7 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
     if (firstRender) { firstRender = false; options.onReady(); }
     // One prepared frame is sufficient behind the opaque loader. The handoff
     // event wakes the same canvas as the loader releases its monogram.
-    if (inView && !options.reduced && (document.documentElement.dataset.siteLoading !== 'true' || entry)) frameId = requestAnimationFrame(render);
+    if (inView && !reduced && (document.documentElement.dataset.siteLoading !== 'true' || entry)) frameId = requestAnimationFrame(render);
   };
 
   const schedule = () => {
@@ -238,7 +266,16 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
     }
     pointer.set(((event.clientX - bounds.left) / width - 0.5) * 2, ((event.clientY - bounds.top) / height - 0.5) * 2);
   };
-  const pointerLeave = () => pointer.set(0, 0);
+  const pointerLeave = () => { pointer.set(0, 0); footerPointer = false; };
+  const isFooterControl = (candidate: EventTarget | null) => {
+    const control = candidate instanceof Element ? candidate.closest('a, button') : null;
+    return !!control && !!footer?.contains(control);
+  };
+  const footerPointerOver = (event: PointerEvent) => {
+    footerPointer = event.pointerType === 'mouse' && isFooterControl(event.target);
+  };
+  const footerFocusIn = (event: FocusEvent) => { footerFocus = isFooterControl(event.target); };
+  const footerFocusOut = (event: FocusEvent) => { footerFocus = isFooterControl(event.relatedTarget); };
   const visibility = () => {
     if (document.hidden || isSceneRenderingSuspended()) { cancelAnimationFrame(frameId); frameId = 0; }
     else schedule();
@@ -246,6 +283,7 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
   const contextLost = (event: Event) => {
     event.preventDefault();
     contextAvailable = false;
+    window.clearTimeout(compileTimer);
     cancelAnimationFrame(frameId);
     frameId = 0;
     options.onUnavailable();
@@ -264,6 +302,12 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
   observer.observe(host);
   container.addEventListener('pointermove', pointerMove as EventListener, { passive: true });
   container.addEventListener('pointerleave', pointerLeave);
+  if (footer && ship) {
+    footerFocus = isFooterControl(document.activeElement);
+    footer.addEventListener('pointerover', footerPointerOver, { passive: true });
+    footer.addEventListener('focusin', footerFocusIn);
+    footer.addEventListener('focusout', footerFocusOut);
+  }
   document.addEventListener('visibilitychange', visibility);
   window.addEventListener('scroll', scroll, { passive: true });
   window.addEventListener(controlOverlayEvent, visibility);
@@ -271,22 +315,66 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
   canvas.addEventListener('webglcontextlost', contextLost);
   canvas.addEventListener('webglcontextrestored', contextRestored);
   resize();
-  // Compile the glass before revealing it. The first composed frame also warms
-  // bloom/output targets, and is the actual readiness signal for the loader.
-  void renderer.compileAsync(scene, camera).then(() => {
-    if (disposed || !contextAvailable) return;
-    compiled = true;
-    schedule();
-  }).catch(() => { if (!disposed) { contextAvailable = false; options.onUnavailable(); } });
+  // Warm model programs before the first composed frame. Three's compileAsync
+  // polls even after a renderer is disposed; that callback can read a program
+  // the outgoing chapter has already freed. Own the poll so unmounting the
+  // chapter or losing its context cancels it before releasing resources.
+  const compileFailed = () => {
+    contextAvailable = false;
+    options.onUnavailable();
+  };
+  try {
+    const materials = renderer.compile(scene, camera);
+    const parallel = renderer.extensions.has('KHR_parallel_shader_compile');
+    const ready = () => {
+      if (disposed || !contextAvailable) return;
+      try {
+        if (parallel) {
+          for (const material of materials) {
+            const { currentProgram } = renderer.properties.get(material) as
+              { currentProgram?: { isReady?: () => boolean } };
+            if (currentProgram?.isReady?.() === false) {
+              compileTimer = window.setTimeout(ready, 10);
+              return;
+            }
+          }
+        }
+        compiled = true;
+        schedule();
+      } catch { compileFailed(); }
+    };
+    ready();
+  } catch { compileFailed(); }
 
-  return () => {
+  // Contact listens for OS motion changes while mounted. Keep the live buffer
+  // and update the same renderer instead of flashing a different poster.
+  const setReduced = (value: boolean) => {
+    if (disposed || reduced === value) return;
+    reduced = value;
+    cancelAnimationFrame(frameId);
+    frameId = 0;
+    if (value) {
+      elapsed = 0;
+      pointer.set(0, 0);
+      smoothedPointer.set(0, 0);
+      engagement = 0;
+      footerPointer = false;
+    }
+    schedule();
+  };
+
+  const dispose = () => {
     disposed = true;
+    window.clearTimeout(compileTimer);
     bufferResize.dispose();
     cancelAnimationFrame(frameId);
     observer.disconnect();
     resizeObserver.disconnect();
     container.removeEventListener('pointermove', pointerMove as EventListener);
     container.removeEventListener('pointerleave', pointerLeave);
+    footer?.removeEventListener('pointerover', footerPointerOver);
+    footer?.removeEventListener('focusin', footerFocusIn);
+    footer?.removeEventListener('focusout', footerFocusOut);
     document.removeEventListener('visibilitychange', visibility);
     window.removeEventListener('scroll', scroll);
     window.removeEventListener(controlOverlayEvent, visibility);
@@ -300,9 +388,10 @@ export function createThreadScene(host: HTMLElement, options: SceneOptions): (()
     }
     monogram?.dispose();
     rotation?.dispose();
-    glider?.dispose();
+    ship?.dispose();
     starsGeometry.dispose(); starsMaterial.dispose();
     environment.dispose(); bloom.dispose(); output.dispose(); composer.dispose();
     renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
   };
+  return { dispose, setReduced };
 }
