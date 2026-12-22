@@ -5,15 +5,15 @@ import { makeGate, ramp as ease } from './orbitGate';
 import './RivenSeam.css';
 
 const line = 'Leave a light on for me.';
-let prewarm: HTMLImageElement[] | null = null;
+let prewarmed = false;
 function preparePassage() {
-  if (prewarm) return;
-  prewarm = ['game-orbit.webp', 'game-debris.webp', 'game-dawn.webp'].map(file => {
+  if (prewarmed) return;
+  prewarmed = true;
+  ['game-orbit.webp', 'game-debris.webp', 'game-dawn.webp'].forEach(file => {
     const image = new Image();
     image.decoding = 'async';
     image.src = '/riven-orbit/' + file;
     void image.decode?.().catch(() => undefined);
-    return image;
   });
   void document.fonts?.load('28px "Riven Display"').catch(() => undefined);
 }
@@ -63,18 +63,26 @@ export function RivenSeam() {
     let geometryDirty = true;
     let register: {x: number; y: number; width: number; height: number} | null = null;
     let heldOffset = 0;
-    let previous = -1;
+    let previous = Number.NaN;
+    let stageHeight = 0;
+    const painted = new Map<string, string>();
     let shade = '';
     const draw = (force = false) => {
       pending = 0;
       if ((!close && !force) || reduced.matches || document.hidden) return;
 
       const bounds = host.getBoundingClientRect();
+      // The stage is sticky and the observer deliberately spans the first
+      // playable screen. Once the last frame was committed it is transparent:
+      // there is nothing to repaint, even while that screen keeps scrolling.
+      if (!dirty && !geometryDirty && previous >= 1 && -bounds.top >= bounds.height - stageHeight) return;
       const frame = stage.getBoundingClientRect();
-      const travel = bounds.height - frame.height;
-      if (travel < 1 || frame.height < 1) return;
+      stageHeight = frame.height;
+      const travel = bounds.height - stageHeight;
+      if (travel < 1 || stageHeight < 1) return;
       const raw = -bounds.top / travel;
       const p = unit(raw);
+      host.toggleAttribute('data-riven-parked', p === 1);
       const showSkip = p >= .055 && p < .88;
       const entry = raw >= -.012 && p < .055;
       const offeredSkip = host.hasAttribute('data-riven-pinned') || host.hasAttribute('data-riven-at-entry');
@@ -89,8 +97,8 @@ export function RivenSeam() {
       hero?.toggleAttribute('data-riven-in-passage', raw >= 0 && p < .996);
       // Hold the live demo in place while its controls disappear. Only the
       // price trace breaks away. The document keeps scrolling underneath.
-      const sourceBox = source?.getBoundingClientRect();
-      if (sourceBox && (raw < 0 || geometryDirty || !register)) {
+      const sourceBox = (raw < 0 || geometryDirty || !register) ? source?.getBoundingClientRect() : null;
+      if (sourceBox) {
         register = { x: sourceBox.left - frame.left, y: sourceBox.top - bounds.top - heldOffset, width: sourceBox.width, height: sourceBox.height };
         geometryDirty = false;
       }
@@ -110,9 +118,7 @@ export function RivenSeam() {
       const chapterShade = hero?.dataset.rivenRescue === 'rescued' ? 'dawn' : 'night';
       // The source remains the actual chart until the pinned frame. At that
       // exact frame its registered trace takes over; the two never double up.
-      if (source && sourceBox && raw >= 0 && p < .28 && sourceBox.width > 0) {
-        source.setAttribute('data-riven-frozen-at-seam', '');
-      } else source?.removeAttribute('data-riven-frozen-at-seam');
+      source?.toggleAttribute('data-riven-frozen-at-seam', raw >= 0 && p < .28 && (register?.width ?? 0) > 0);
 
       if (dirty) {
         if (source) {
@@ -139,7 +145,7 @@ export function RivenSeam() {
           }
         }
         dirty = false;
-        previous = -1;
+        previous = Number.NaN;
       }
       if (previous === raw && shade === chapterShade) return;
       previous = raw;
@@ -188,10 +194,16 @@ export function RivenSeam() {
       // Match the scroll offset of the first playable frame at contact.
       if (signal) signal.end.y += props['--riven-plate-y'];
       gate.draw(p, w, h, trace, signal);
-      for (const [key, value] of Object.entries(props)) host.style.setProperty(key, value.toFixed(5));
-      host.dataset.rivenProgress = p.toFixed(5);
-      host.dataset.rivenPhase = passagePhase(p);
-      host.dataset.rivenSky = shade;
+      for (const [key, value] of Object.entries(props)) {
+        const css = value.toFixed(5);
+        if (painted.get(key) === css) continue;
+        painted.set(key, css);
+        host.style.setProperty(key, css);
+      }
+      const progress = p.toFixed(5), phase = passagePhase(p);
+      if (host.dataset.rivenProgress !== progress) host.dataset.rivenProgress = progress;
+      if (host.dataset.rivenPhase !== phase) host.dataset.rivenPhase = phase;
+      if (host.dataset.rivenSky !== shade) host.dataset.rivenSky = shade;
     };
     const queue = () => { if (close && !pending && !reduced.matches) pending = requestAnimationFrame(() => draw()); };
     const changed = () => { dirty = true; queue(); };
@@ -211,7 +223,9 @@ export function RivenSeam() {
       stop();
       if (close && !reduced.matches && !document.hidden) {
         preparePassage();
-        gate.prepare();
+        // Warm the detailed deck plates on the approach, not when the
+        // observer wakes below the completed cut or on a restored fragment.
+        if (host.getBoundingClientRect().top >= 0) gate.prepare();
         window.addEventListener('scroll', queue, { passive: true });
         dirty = true;
         queue();
@@ -247,6 +261,7 @@ export function RivenSeam() {
     else reduced.addListener?.(sync);
     return () => {
       stop();
+      gate.release();
       proximity.disconnect(); resize?.disconnect(); sourceShapes.disconnect();
       window.removeEventListener('scroll', queue);
       window.removeEventListener(sceneJumpEvent, onPositionChange);

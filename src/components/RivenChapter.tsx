@@ -187,6 +187,8 @@ function Flight({ renderShip }: {renderShip: ReactNode}) {
       <div className="flight__world" aria-hidden="true">
         <div className="flight__sunrise" />
         <div className="flight__gantry" />
+        <img hidden data-flight-sky src={media + 'afterlight.webp'} alt="" width="2048" height="1152" decoding="async" />
+        <img hidden data-flight-gantry src={media + 'gantry-mobile.webp'} alt="" width="556" height="900" decoding="async" />
         <canvas className="flight__stars" width="1" height="1" />
       </div>
       <figure className="flight__ship riven-hero-figure" data-riven-ship="hero" aria-hidden="true">{renderShip}</figure>

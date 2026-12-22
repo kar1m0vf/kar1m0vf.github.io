@@ -30,6 +30,14 @@
   opacity:calc(.78 + .22 * var(--world,0));
   filter:contrast(1.16) saturate(.91) drop-shadow(0 -1px 1px #ffa25a) drop-shadow(0 -3px 8px #ff8b3a30);
 }
+/* Two bounded viewport buffers share a single mobile raster budget. The
+   scenery is retained between camera movements. Emissive FX add to it as
+   they did in the original source-over + lighter canvas. */
+.flight__scenery { display:none; position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.flight[data-mobile-canvas] .flight__scenery:not([hidden]) { display:block; }
+.flight[data-mobile-canvas] .flight__scenery:not([hidden]) + .flight__stars { mix-blend-mode:plus-lighter; }
+.flight[data-mobile-canvas] :is(.flight__sunrise,.flight__gantry) { display:none; }
+.flight[data-mobile-canvas] .flight__ship { filter:none; }
 .flight__vignette { opacity:var(--world,0); background:linear-gradient(#06070a,transparent 18%,transparent 56%,#06070a63 75%,#06070ae6 93%,#07080a); }
 .flight:not([data-phase]) :is(.flight__world,.flight__reply,.flight__home,.flight__signal,.flight__ship,.flight__vignette),
 .flight[data-phase=approach] .flight__reply { visibility:hidden; }
@@ -52,7 +60,7 @@
 .flight__skip:not(:focus) { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
 .flight__skip:focus { display:inline-block; font:.85rem var(--instrument); letter-spacing:0; }
 .flight__signal {
-  z-index:4; position:absolute; width:4.25rem; height:4.25rem; translate:-50% -50%; display:grid;
+  z-index:4; position:absolute; left:0; top:0; width:4.25rem; height:4.25rem; translate:-50% -50%; display:grid;
   place-items:center; padding:0; border:0; background:none; color:#fff9dd; cursor:pointer; opacity:var(--ping,0); border-radius:50%;
 }
 .flight__signal i,.flight__signal b { grid-area:1/1; width:6px; aspect-ratio:1; rotate:45deg; background:currentColor; box-shadow:0 0 8px 3px #ffb76c; }

@@ -29,6 +29,10 @@
   color: #f2ede4;
   opacity: var(--riven-exit,1);
 }
+/* A completed plate is transparent. Remove its masked sky and transformed
+   decks from the display tree while the real ship owns the viewport. The
+   very first reverse scroll paints the exact same plate and progress. */
+.riven-passage[data-riven-parked] .riven-passage__art { display:none; }
 .riven-passage__black { position:absolute; inset:0; background:#000; opacity:var(--riven-black,0); }
 /* A tap on the opaque sky must not activate an invisible project link. */
 .riven-passage[data-riven-pinned]:not([data-riven-phase="trace"]) .riven-passage__art { pointer-events: auto; }
