@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useLocale } from '../i18n';
 import { prepareRussianFonts } from '../i18n/fonts';
+import { prepareGalleryLocale } from '../i18n/galleryMedia';
 
 const languages = [
   { value: 'en', name: 'English', code: 'EN' },
@@ -12,11 +13,15 @@ export function LanguagePicker({ placement }: { placement: 'header' | 'menu' }) 
   const { locale, setLocale, t } = useLocale();
   const [pending, setPending] = useState(false);
   const request = useRef(0);
+  const warm = (value: 'en' | 'ru') => value === locale ? Promise.resolve() : Promise.all([
+    prepareGalleryLocale(value),
+    value === 'ru' ? prepareRussianFonts() : Promise.resolve(),
+  ]).then(() => undefined);
   const select = async (value: 'en' | 'ru') => {
     const id = ++request.current;
-    if (value === 'ru' && locale !== 'ru') {
+    if (value !== locale) {
       setPending(true);
-      await prepareRussianFonts();
+      await warm(value);
     }
     if (id !== request.current) return;
     setPending(false);
@@ -28,8 +33,8 @@ export function LanguagePicker({ placement }: { placement: 'header' | 'menu' }) 
       <div className="language-picker__choices">
         {languages.map(({ value, name, code }) => (
           <button aria-label={name} aria-pressed={locale === value} key={value} lang={value}
-            onPointerEnter={() => { if (value === 'ru') void prepareRussianFonts(); }}
-            onFocus={() => { if (value === 'ru') void prepareRussianFonts(); }}
+            onPointerEnter={() => { void warm(value); }}
+            onFocus={() => { void warm(value); }}
             onClick={() => void select(value)} title={name} type="button">
             <span aria-hidden="true">{code}</span>
           </button>

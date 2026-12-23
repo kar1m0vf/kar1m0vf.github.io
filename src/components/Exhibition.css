@@ -26,16 +26,15 @@
 .site-header .header-cta svg { color: #fff; }
 .site-nav__active-line { background: white; }
 .site-header .wordmark { font-size: .74rem; letter-spacing: .17em; }
-.site-header .wordmark::before {
-  content: '';
+.site-header .wordmark__mark {
   display: inline-block;
   vertical-align: middle;
   width: 1.52rem;
   height: 1.55rem;
   margin-right: 1rem;
-  background: white;
-  clip-path: polygon(0 0,26% 0,26% 24%,50% 0,85% 0,39% 47%,100% 100%,62% 100%,24% 65%,24% 100%,0 100%);
+  color: #fff;
 }
+@media (forced-colors: active) { .site-header .wordmark__mark { color: LinkText; } }
 @media (min-width: 901px) {
   .site-header .site-nav a { font: .73rem var(--instrument); text-transform: uppercase; letter-spacing: .055em; }
 }
@@ -163,7 +162,7 @@
 }
 @media (max-width: 680px) {
   .site-header .wordmark { font-size: .65rem; }
-  .site-header .wordmark::before { width: 1.1rem; height: 1.16rem; margin-right: .7rem; }
+  .site-header .wordmark__mark { width: 1.1rem; height: 1.16rem; margin-right: .7rem; }
 }
 @media (max-height: 700px) and (orientation: portrait) {
   .entry-titles { top: 4.9rem; }
@@ -243,7 +242,7 @@
 }
 @media (max-width:365px) {
   .site-header .wordmark { font-size: .62rem; letter-spacing: .12em; }
-  .site-header .wordmark::before { width: 1.15rem; height: 1.2rem; margin-right: .55rem; }
+  .site-header .wordmark__mark { width: 1.15rem; height: 1.2rem; margin-right: .55rem; }
 }
 .life-story h2 em, .closing-story h2 em, .thread-passage h2 em { color: #c8c8c8; }
 .experience-rail { filter: grayscale(1); }

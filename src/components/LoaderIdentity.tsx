@@ -1,5 +1,6 @@
 import React, { type Ref } from 'react';
 import { useLocale } from '../i18n';
+import { monogramFace as silhouette } from './monogramFace';
 
 interface LoaderIdentityProps {
   isExiting?: boolean;
@@ -7,8 +8,6 @@ interface LoaderIdentityProps {
   threadRef?: Ref<SVGSVGElement>;
 }
 
-// The three outlines match the cut faces in sculptureKit.createMonogram.
-const silhouette = 'M0 332H82V203L0 291Z M0 272L260 0H156L82 80V0H0Z M92 192L215 332H322L146 136Z';
 
 export function Monogram({ loading = false }: { loading?: boolean }) {
   const id = React.useId();

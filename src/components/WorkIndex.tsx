@@ -97,7 +97,7 @@ export function WorkIndex() {
           <span className="exhibit-brackets" aria-hidden="true" />
           <span className="exhibit-image">
             {selectedWork.map((work, i) => (
-              <ResponsiveImage key={work.slug} media={galleryFor(work)[0]!} hidden={active !== i} alt={workCopy(work, locale).alt} />
+              <ResponsiveImage key={work.slug} media={galleryFor(work, locale)[0]!} hidden={active !== i} alt={workCopy(work, locale).alt} />
             ))}
           </span>
           <span key={preview.slug} className="exhibit-id" aria-hidden="true">{t('FIG.', 'РИС.')} {number(active)}　—　{copy.field}</span>

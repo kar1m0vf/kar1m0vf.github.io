@@ -103,9 +103,9 @@ export const selectedWork: readonly Work[] = [
     summary: 'An arcade game that replays the last five seconds so you can see what went wrong.',
     question: 'What went wrong in the last five seconds?',
     description: 'I built a desktop arcade game with a replay after each defeat, packaged it for Windows and made a short browser version for this portfolio.',
-    cover: '/media/blaster/battle-1280.webp',
-    small: '/media/blaster/battle-640.webp',
-    alt: 'Blaster desktop gameplay showing the Neon Belt wave',
+    cover: '/riven-orbit/start-menu.webp',
+    small: '/riven-orbit/start-menu.webp',
+    alt: 'Blaster: Riven Orbit title screen with the Vanguard ship',
     repository: 'blaster-game',
     scene: 'blaster',
   },
@@ -165,7 +165,7 @@ const russianWork = {
     summary: 'После поражения игра повторяет последние пять секунд: можно увидеть, где вы ошиблись.',
     question: 'Что пошло не так за последние пять секунд?',
     description: 'Я разработал аркаду с повтором после каждого поражения, собрал её для Windows и сделал короткую браузерную версию для портфолио.',
-    alt: 'Кадр из Blaster для ПК: бой с волной Neon Belt',
+    alt: 'Стартовое меню Blaster: Riven Orbit для ПК с кораблём Vanguard',
   },
 } as const satisfies Record<DemoId, WorkCopy>;
 

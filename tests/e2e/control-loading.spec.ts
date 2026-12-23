@@ -144,6 +144,10 @@ test('modal traps focus, ignores input shortcuts, and remains accessible on shor
   await page.keyboard.press('Shift+Tab');
   await expect(await lastControl(page)).toBeFocused();
   await page.keyboard.press('Tab');
+  await expect(dialog(page).getByRole('button', { name: 'English', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(dialog(page).getByRole('button', { name: 'Русский', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Close K Control', exact: true })).toBeFocused();
   await expect(dialog(page).getByRole('link', { name: 'Email', exact: true })).toHaveAttribute('href', 'mailto:hello@kamilkerimov.com');
   expect((await new AxeBuilder({ page }).include('#k-control-dialog').analyze()).violations).toEqual([]);
@@ -187,6 +191,10 @@ test('K Control header stays still while its destinations and settings scroll', 
   await expect(dialog(page).locator('#k-control-title')).toBeFocused();
   await expect(close).not.toBeFocused();
   await page.keyboard.press('Tab');
+  await expect(dialog(page).getByRole('button', { name: 'English', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(dialog(page).getByRole('button', { name: 'Русский', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(close).toBeFocused();
   expect(await close.evaluate(el => el.matches(':focus-visible'))).toBe(true);
   await page.keyboard.press('Escape');
@@ -210,6 +218,10 @@ test('project details open without selecting close and preserve keyboard focus',
   await expect(close).not.toBeFocused();
   expect(await close.evaluate(el => el.matches(':focus-visible'))).toBe(false);
   await expect(details.locator('#nar-build-details-title')).toHaveCSS('outline-style', 'none');
+  await page.keyboard.press('Tab');
+  await expect(dialog(page).getByRole('button', { name: 'English', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(dialog(page).getByRole('button', { name: 'Русский', exact: true })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(close).toBeFocused();
   expect(await close.evaluate(el => el.matches(':focus-visible'))).toBe(true);

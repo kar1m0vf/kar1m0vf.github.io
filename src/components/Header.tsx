@@ -5,6 +5,7 @@ import { workIndexPath, type Work } from '../data/work';
 import { ArrowIcon } from './Icons';
 import { localizedHref, useLocale } from '../i18n';
 import { LanguagePicker } from './LanguagePicker';
+import { monogramFace } from './monogramFace';
 
 const navigation = [
   { label: 'Work', ru: 'Проекты', href: '#work' },
@@ -46,7 +47,7 @@ export function HeaderFrame({ activeSection, project, music }: HeaderProps & {
 
   return (
     <header className="site-header">
-      <a aria-label={t('Kamil Kerimov — home', 'Камиль Керимов: на главную')} className="wordmark" href={href('#top')}>Kamil Kerimov</a>
+      <a aria-label={t('Kamil Kerimov — home', 'Камиль Керимов: на главную')} className="wordmark" href={href('#top')}><svg aria-hidden="true" focusable="false" className="wordmark__mark" viewBox="0 0 322 332"><path d={monogramFace} fill="currentColor" /></svg>Kamil Kerimov</a>
       <nav aria-label={t('Primary navigation', 'Основная навигация')} className="site-nav" id="primary-navigation">
         {navigation.map(item => (
           <a aria-current={activeHref === item.href ? 'location' : undefined} href={href(item.href)} key={item.href}>

@@ -19,6 +19,14 @@ const responsiveMedia = (
   width,
 });
 
+// These are the actual 1280×720 desktop release frames, already used by
+// the Riven chapter. Share their source URLs so the browser can reuse the decode.
+const rivenMedia = (file: string, alt: string, caption: string): ProjectMedia => ({
+  src: `/riven-orbit/${file}.webp`,
+  srcSet: `/riven-orbit/${file}.webp 1280w`,
+  avifSrcSet: '', width: 1280, height: 720, alt, caption,
+});
+
 export const projectWorlds: readonly ProjectWorld[] = [
   {
     id: 'nar',
@@ -107,9 +115,9 @@ export const projectWorlds: readonly ProjectWorld[] = [
       { label: 'Open repository', href: 'https://github.com/kar1m0vf/blaster-game', kind: 'primary' },
     ],
     media: [
-      responsiveMedia('blaster/menu', [640, 1280], 'Blaster main menu', 'Launch · Main menu', 1280, 720),
-      responsiveMedia('blaster/battle', [640, 1280], 'Blaster wave gameplay', 'Gameplay · Neon Belt', 1280, 720),
-      responsiveMedia('blaster/boss', [640, 1280], 'Blaster boss battle', 'Combat · Boss phase', 1280, 720),
+      rivenMedia('ship-selection', 'Riven Orbit ship selection with Interceptor, Vanguard and Lancer', 'Hangar · Choose a ship'),
+      rivenMedia('pincer', 'Riven Orbit Pincer encounter with two wings approaching from opposite sides', 'Wave 01 · Pincer formation'),
+      rivenMedia('carrier-corridor', 'Riven Orbit boss phase two with a safe corridor between threatened lanes', 'Boss · Shifting corridor'),
     ],
   },
 ] as const;
@@ -117,6 +125,10 @@ export const projectWorlds: readonly ProjectWorld[] = [
 // These screenshots belong only to the case-study lightbox, not to projectWorlds
 // (whose media are shared with the interactive demos and the home loader).
 const caseGalleryExtras: Partial<Record<Work['scene'], readonly ProjectMedia[]>> = {
+  blaster: [
+    rivenMedia('escort', 'Riven Orbit Escort Relay formation with four shield links to escorts', 'Wave 01 · Escort relay'),
+    rivenMedia('carrier-core', 'Riven Orbit boss phase two with the exposed core and a temporary attack window', 'Boss · Exposed core'),
+  ],
   raceflow: [
     responsiveMedia('case/raceflow/nearest-station', [720, 1440], 'Baku RaceFlow simulation at 30 minutes: 102 people queue at Sahil when spectators use the nearest station', 'Nearest station · Simulated queue at 30:00', 1440, 960),
     responsiveMedia('case/raceflow/queue-routing', [720, 1440], 'Baku RaceFlow simulation at 30 minutes with queue-aware routing: 46 people queue at Sahil and 13 at Icherisheher', 'Queue-aware routing · Simulated queue at 30:00', 1440, 960),
@@ -137,9 +149,12 @@ const ruMedia: Record<string, MediaCopy> = {
   'nar/catalog': ['Каталог десертов Nar Patisserie', 'Каталог · Поиск и фильтры'],
   'nar/product': ['Карточка десерта в Nar Patisserie', 'Карточка товара · Выбор и покупка'],
   'trendyol/logo': ['Логотип бота Price Tracker for Trendyol', 'Логотип проекта'],
-  'blaster/menu': ['Главное меню Blaster', 'Запуск · Главное меню'],
-  'blaster/battle': ['Бой в Blaster во время волны Neon Belt', 'Игра · Волна Neon Belt'],
-  'blaster/boss': ['Битва с боссом в Blaster', 'Бой · Фаза босса'],
+  'riven-orbit/start-menu': ['Стартовое меню Blaster: Riven Orbit с кораблём Vanguard', 'Главное меню · Начало игры'],
+  'riven-orbit/ship-selection': ['Выбор корабля в Riven Orbit: Interceptor, Vanguard и Lancer', 'Ангар · Выбор корабля'],
+  'riven-orbit/pincer': ['Первая волна Riven Orbit: два крыла противника заходят с разных сторон', 'Волна 01 · Клещи'],
+  'riven-orbit/carrier-corridor': ['Вторая фаза босса Riven Orbit: безопасный проход между опасными полосами', 'Босс · Смещающийся коридор'],
+  'riven-orbit/escort': ['Четыре щитовых связи соединяют ретранслятор с кораблями эскорта', 'Волна 01 · Эскорт ретранслятора'],
+  'riven-orbit/carrier-core': ['Вторая фаза босса Riven Orbit: ядро открыто для атаки', 'Босс · Открытое ядро'],
   'case/raceflow/nearest-station': ['Модель Baku RaceFlow на 30-й минуте: если зрители выбирают ближайшую станцию, у входа на «Сахил» в очереди 102 человека.', 'Ближайшая станция · Очередь на 30-й минуте'],
   'case/raceflow/queue-routing': ['Модель Baku RaceFlow на 30-й минуте: при выборе маршрута с учётом очередей на станции «Сахил» ждут 46 человек, на «Ичеришехер» — 13.', 'Маршрут с учётом очередей · 30-я минута'],
   'case/shadowops/workflow-overview': ['Архив ShadowOps: записанные действия, этапы сценария и проверенный тестовый спор DSP-1002.', 'Сценарий · Обзор демонстрационного прогона'],
@@ -148,7 +163,7 @@ const ruMedia: Record<string, MediaCopy> = {
   'case/nar/basket': ['В корзине Nar Patisserie три позиции. Видны количество каждого товара и общая сумма заказа.', 'Корзина · Количество и сумма'],
 };
 function ruPhoto(photo: ProjectMedia): ProjectMedia {
-  const family = photo.src.replace(/^\/media\//, '').replace(/-\d+\.webp$/, '');
+  const family = photo.src.replace(/^\//, '').replace(/^media\//, '').replace(/(?:-\d+)?\.webp$/, '');
   const entry = ruMedia[family];
   return entry ? { ...photo, alt: entry[0], caption: entry[1] } : photo;
 }
@@ -199,9 +214,42 @@ export function projectWorldsFor(locale: Locale = 'en'): readonly ProjectWorld[]
   return locale === 'ru' ? (localizedWorlds ??= projectWorlds.map(ruWorld)) : projectWorlds;
 }
 
+function localCapture(project: 'raceflow' | 'shadowops', name: string, width: number, height: number, alt: string, caption: string): ProjectMedia {
+  const src = `/media/case/${project}/ru-${name}.webp`;
+  return { src, srcSet: `${src} ${width}w`, avifSrcSet: '', width, height, alt, caption };
+}
+
+// Real paired captures of the projects' Russian interfaces. Identical logical
+// frame order lets the gallery keep its current selection while switching EN/RU.
+const russianCaseGalleries: Partial<Record<Work['scene'], readonly ProjectMedia[]>> = {
+  raceflow: [
+    localCapture('raceflow', 'cover', 1400, 890, 'Карта RaceFlow на 20-й минуте: 29 человек в очереди у «Сахила», 6 у «Ичеришехер».', 'Фиксированное разделение · Карта маршрутов'),
+    localCapture('raceflow', 'nearest', 1440, 960, 'Модель Baku RaceFlow на 30-й минуте: если зрители выбирают ближайшую станцию, у входа на «Сахил» в очереди 102 человека.', 'Ближайшая станция · Очередь на 30-й минуте'),
+    localCapture('raceflow', 'queue', 1440, 960, 'Модель Baku RaceFlow на 30-й минуте: при выборе маршрута с учётом очередей на станции «Сахил» ждут 46 человек, на «Ичеришехер» — 13.', 'Маршрут с учётом очередей · 30-я минута'),
+  ],
+  shadowops: [
+    localCapture('shadowops', 'cover', 1400, 908, 'Русский интерфейс ShadowOps: тестовый платёж на $48,50 найден, обращение на проверке.', 'Сверка платежа · Тестовый сценарий'),
+    localCapture('shadowops', 'workflow', 1440, 900, 'История демо ShadowOps: записанные действия, этапы сценария и результат тестового спора DSP-1002.', 'Сценарий · Обзор демонстрационного прогона'),
+    localCapture('shadowops', 'confirmed', 1440, 1225, 'Тестовый спор SIM-1002 в ShadowOps: платёж найден, в открытом журнале зафиксировано подтверждение оператора.', 'Спор подтверждён · Тестовые данные'),
+  ],
+};
+
 export function galleryFor(work: Work, locale: Locale = 'en'): readonly ProjectMedia[] {
+  if (locale === 'ru') {
+    const localized = russianCaseGalleries[work.scene];
+    if (localized) return localized;
+  }
   const captures = projectWorldsFor(locale).find(project => project.id === work.scene)?.media;
-  // The Blaster cover is the gameplay frame, while its embedded demo starts with the menu.
+  // Present the native desktop game in play order, without adding its title
+  // capture to the interactive chapter's shared assets.
+  if (work.scene === 'blaster') {
+    const menu = rivenMedia('start-menu', 'Blaster: Riven Orbit title screen with the Vanguard ship', 'Main menu · Start the run');
+    const frames = [...(captures ?? []), ...(caseGalleryExtras.blaster ?? [])];
+    const ordered = [menu, ...['ship-selection', 'pincer', 'escort', 'carrier-corridor', 'carrier-core']
+      .map(file => frames.find(photo => photo.src === `/riven-orbit/${file}.webp`))
+      .filter((photo): photo is ProjectMedia => Boolean(photo))];
+    return locale === 'ru' ? ordered.map(ruPhoto) : ordered;
+  }
   const cover = captures?.find(photo => photo.src === work.cover);
   const existing = captures?.length
     ? cover ? [cover, ...captures.filter(photo => photo !== cover)] : captures

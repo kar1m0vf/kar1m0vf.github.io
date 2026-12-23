@@ -92,6 +92,13 @@ export const LightboxImage = forwardRef<LightboxImageHandle, LightboxImageProps>
     wasActiveRef.current = active;
   }, [active]);
 
+  // A locale-specific photo changes the image, not its logical frame or zoom.
+  useLayoutEffect(() => {
+    readyRef.current = false;
+    decodeVersionRef.current++;
+    onDisposed(index);
+  }, [media.src, index, onDisposed]);
+
   // Decode the actual <picture> candidate chosen for this viewport, not a separate
   // preload that could select a different resolution or format.
   useEffect(() => {
@@ -120,7 +127,7 @@ export const LightboxImage = forwardRef<LightboxImageHandle, LightboxImageProps>
       image.removeEventListener('load', decode);
       image.removeEventListener('error', fail);
     };
-  }, [fitWidth, index, onFailed, onReady]);
+  }, [fitWidth, index, media.src, onFailed, onReady]);
 
   useEffect(() => () => onDisposed(index), [index, onDisposed]);
 

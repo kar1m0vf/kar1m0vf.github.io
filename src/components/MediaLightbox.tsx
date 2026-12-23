@@ -8,6 +8,7 @@ import { rememberPosition } from '../utils/portfolioHistory';
 import { LightboxImage, type LightboxImageHandle } from './LightboxImage';
 
 interface MediaLightboxProps {
+  galleryId?: string;
   activeIndex: number | null;
   media: readonly ProjectMedia[];
   onChange: (index: number | null) => void;
@@ -114,7 +115,7 @@ function ImageViewer({ activeIndex, media, onClose, onStep, onDisplayedChange, s
           const current = index === display.current;
           return (
             <div aria-hidden={!current} className="media-lightbox__frame" data-current={current}
-              data-photo-index={index} data-previous={index === display.previous} key={photo.src}>
+              data-photo-index={index} data-previous={index === display.previous} key={index}>
               <LightboxImage multiple={media.length > 1} active={current} index={index} media={photo} onDisposed={handleDisposed}
                 onFailed={handleFailed} onReady={handleReady} onStep={onStep} onZoomChange={setZoom}
                 ref={current ? imageRef : undefined} suppressClick={suppressClick} />
@@ -135,7 +136,7 @@ function ImageViewer({ activeIndex, media, onClose, onStep, onDisplayedChange, s
   );
 }
 
-export function MediaLightbox({ activeIndex, media, onChange, returnFocusRef }: MediaLightboxProps) {
+export function MediaLightbox({ galleryId, activeIndex, media, onChange, returnFocusRef }: MediaLightboxProps) {
   const { t } = useLocale();
   const [ownerPath] = useState(() => location.pathname);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -144,7 +145,7 @@ export function MediaLightbox({ activeIndex, media, onChange, returnFocusRef }: 
   const [displayedIndex, setDisplayedIndex] = useState<number | null>(activeIndex);
   const isOpen = activeIndex !== null;
   const reduced = useReducedMotion();
-  const id = media[0]?.src;
+  const id = galleryId ?? media[0]?.src;
   const closing = useRef(false);
 
   // One history entry per viewer, regardless of how many frames are viewed.

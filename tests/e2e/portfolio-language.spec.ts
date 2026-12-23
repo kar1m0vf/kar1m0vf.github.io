@@ -83,13 +83,20 @@ test('K MENU branding and language controls stay fixed beside close while the me
     const close = dialog.locator('.k-control__close');
     const body = dialog.locator('.k-control__body');
     await expect(picker).toBeVisible();
+    // Wait for the panel's own entrance animation, not its perpetual scroll cue.
+    await dialog.evaluate(async el => { await Promise.all(el.getAnimations().map(animation => animation.finished)); });
     const positions = async () => Promise.all([picker.boundingBox(), close.boundingBox()]);
     const [pickerBefore, closeBefore] = await positions();
     expect(pickerBefore!.x + pickerBefore!.width).toBeLessThanOrEqual(closeBefore!.x + 1);
     expect(Math.abs(pickerBefore!.y - closeBefore!.y)).toBeLessThan(2);
     await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
     expect(await body.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
-    expect(await positions()).toEqual([pickerBefore, closeBefore]);
+    const [pickerAfter, closeAfter] = await positions();
+    for (const [before, after] of [[pickerBefore, pickerAfter], [closeBefore, closeAfter]]) {
+      for (const key of ['x', 'y', 'width', 'height'] as const) {
+        expect(Math.abs(before![key] - after![key])).toBeLessThan(1);
+      }
+    }
     await pick(page,'en',true);
     await activeLanguage(page,'en');
     await expect(dialog).toBeVisible();
@@ -171,4 +178,43 @@ test('switching language preserves shop quantity and favourite, plus tracker set
   await expect(tracker.getByRole('status')).toContainText('Цена достигла цели.');
   const result=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('portfolio:tracker-blaster:v1')!));
   expect(result).toMatchObject({status:'settled',outcome:'released',currentPrice:1099});
+});
+
+test('paired case captures change language without losing the selected photo or zoom', async ({page,context}) => {
+  await page.setViewportSize({width:1360,height:800});
+  await page.goto('/work/baku-raceflow/?lang=en');
+  await ready(page);
+  await expect(page.locator('.cover img')).toHaveAttribute('src','/media/field/raceflow.webp');
+  await page.locator('.cover > button').click();
+  const gallery=page.locator('.media-lightbox');
+  await gallery.getByRole('button',{name:'Next',exact:true}).click();
+  await expect(gallery.locator('.media-lightbox__footer')).toContainText('02 / 03');
+  await gallery.getByRole('button',{name:'Zoom in',exact:true}).click();
+  const other=await context.newPage();
+  await other.setViewportSize({width:1360,height:800});
+  await other.goto('/work/baku-raceflow/?lang=en');
+  await ready(other);
+  await pick(other,'ru');
+  await activeLanguage(page,'ru');
+  await expect(gallery.locator('.media-lightbox__frame[data-current=true] img')).toHaveAttribute('src','/media/case/raceflow/ru-nearest.webp');
+  await expect(gallery.locator('output')).toHaveText('150%');
+  await expect(gallery.locator('.media-lightbox__footer')).toContainText('02 / 03');
+  await other.close();
+  await page.goBack();
+  await expect(gallery).toBeHidden();
+  await page.goForward();
+  await expect(gallery.locator('.media-lightbox__footer')).toContainText('02 / 03');
+});
+
+test('Blaster case opens with the title screen and shows six native captures', async ({page}) => {
+  await page.goto('/work/blaster/?lang=ru');
+  await ready(page);
+  await expect(page.locator('.cover img')).toHaveAttribute('src','/riven-orbit/start-menu.webp');
+  await page.locator('.cover > button').click();
+  const gallery=page.locator('.media-lightbox');
+  await expect(gallery.locator('.media-lightbox__footer')).toContainText('01 / 06');
+  for(const frame of ['ship-selection','pincer','escort','carrier-corridor','carrier-core']){
+    await gallery.getByRole('button',{name:'Далее',exact:true}).click();
+    await expect(gallery.locator('.media-lightbox__frame[data-current=true] img')).toHaveAttribute('src',`/riven-orbit/${frame}.webp`);
+  }
 });

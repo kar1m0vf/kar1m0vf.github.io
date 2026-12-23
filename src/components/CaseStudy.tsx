@@ -108,7 +108,7 @@ export function CaseStudy({ work, headingRef }: { work: Work; headingRef: Ref<HT
         opener.current = event.currentTarget;
         setPhoto(0);
       }} />
-      <MediaLightbox activeIndex={photo} media={media} onChange={setPhoto} returnFocusRef={opener} />
+      <MediaLightbox galleryId={work.cover} activeIndex={photo} media={media} onChange={setPhoto} returnFocusRef={opener} />
     </>
   );
 }

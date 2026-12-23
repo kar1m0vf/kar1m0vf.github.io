@@ -7,18 +7,29 @@ import { projectWorlds, projectWorldsFor, galleryFor } from '../../src/data/proj
 import { selectedWork } from '../../src/data/work';
 
 describe('localized project evidence', () => {
-  it('keeps photo identities and full-resolution image choices stable when the locale changes', () => {
+  it('keeps logical photo order stable, pairing authentic Russian and English captures for bilingual projects', () => {
     for (const work of selectedWork) {
       const en = galleryFor(work, 'en');
       const ru = galleryFor(work, 'ru');
       expect(ru).toHaveLength(en.length);
       for (const [index, photo] of en.entries()) {
         const { alt, caption, ...asset } = ru[index]!;
-        expect(asset).toEqual((( { alt: _alt, caption: _caption, ...rest }) => rest)(photo));
+        if (work.scene === 'raceflow' || work.scene === 'shadowops') {
+          expect(asset.src).not.toBe(photo.src);
+          expect(asset.src).toContain(`/case/${work.scene}/ru-`);
+          expect(asset.width).toBe(photo.width);
+        } else expect(asset).toEqual((( { alt: _alt, caption: _caption, ...rest }) => rest)(photo));
         expect(alt).toMatch(/[а-яё]/i);
         expect(caption === work.title || /[а-яё]/i.test(caption)).toBe(true);
       }
     }
+  });
+  it('opens with the actual title screen followed by five official desktop release frames', () => {
+    const work = selectedWork.find(item => item.scene === 'blaster')!;
+    const shots = galleryFor(work);
+    expect(shots).toHaveLength(6);
+    expect(shots.map(shot => shot.src)).toEqual(['start-menu', 'ship-selection', 'pincer', 'escort', 'carrier-corridor', 'carrier-core'].map(file => `/riven-orbit/${file}.webp`));
+    expect(shots.every(shot => shot.src.startsWith('/riven-orbit/') && shot.width === 1280 && shot.height === 720)).toBe(true);
   });
   it('keeps the public evidence links and app configuration the same', () => {
     for (const work of selectedWork) {
@@ -43,7 +54,7 @@ describe('localized project evidence', () => {
       expect(markup).toContain('Границы проекта');
       expect(markup).toContain('/work/' + neighbor.slug + '/?lang=ru');
       expect(markup).toContain('/?project=' + work.slug + '&amp;lang=ru#work');
-      expect(markup).toContain(work.cover);
+      expect(markup).toContain(galleryFor(work, 'ru')[0]!.src);
       expect(markup).not.toContain('What I built');
     }
   });
