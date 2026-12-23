@@ -2,7 +2,8 @@ import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type M
 import { createPortal } from 'react-dom';
 import { useReducedMotion } from 'motion/react';
 import { useSound } from '../audio/SoundProvider';
-import { projectStories } from '../data/projectStories';
+import { getProjectStory } from '../data/projectStories';
+import { localizedHref, useLocale } from '../i18n';
 import { selectedWork, workPath, type DemoId, type Work } from '../data/work';
 import { isControlOverlayOpen, isSceneTransitionActive, setControlOverlayOpen } from '../utils/controlOverlay';
 import { rememberPosition } from '../utils/portfolioHistory';
@@ -30,7 +31,8 @@ export function ProjectBuildDetails({ project, onCaseStudy }: {
   const reducedMotion = useReducedMotion();
   const { playSound } = useSound();
   const dialogId = `${project.id}-build-details`;
-  const story = projectStories[project.id];
+  const { locale, t } = useLocale();
+  const story = getProjectStory(project.id, locale);
   const caseStudy = selectedWork.find(work => work.scene === project.id)!;
 
   useEffect(() => {
@@ -135,7 +137,7 @@ export function ProjectBuildDetails({ project, onCaseStudy }: {
     if (caseAfterClose.current) {
       caseAfterClose.current = false;
       if (onCaseStudy) onCaseStudy(caseStudy, opener);
-      else location.assign(workPath(caseStudy));
+      else location.assign(localizedHref(workPath(caseStudy), locale));
     } else if (opener?.isConnected) focusWithoutScrolling(opener);
   };
 
@@ -169,7 +171,7 @@ export function ProjectBuildDetails({ project, onCaseStudy }: {
       <button aria-controls={dialogId} aria-expanded={isOpen} aria-haspopup="dialog"
         className="project-build-trigger" onClick={() => openDetails()}
         ref={triggerRef} type="button">
-        <span>See how I built it</span><ArrowIcon />
+        <span>{t('See how I built it', 'Как я это сделал')}</span><ArrowIcon />
       </button>
       {createPortal(
         <dialog aria-labelledby={`${dialogId}-title`} aria-describedby={`${dialogId}-project`}
@@ -189,23 +191,23 @@ export function ProjectBuildDetails({ project, onCaseStudy }: {
             <header className="project-build__header">
               <div className="project-build__intro">
                 <p id={`${dialogId}-project`}><span>{project.index}</span>{project.title}</p>
-                <h2 id={`${dialogId}-title`} tabIndex={-1}>How I <em>built it.</em></h2>
+                <h2 id={`${dialogId}-title`} tabIndex={-1}>{t('How I ', 'Как я ')}<em>{t('built it.', 'это сделал.')}</em></h2>
               </div>
-              <button aria-label="Close project details" className="project-build__close" onClick={closeDetails} type="button"><CloseIcon /></button>
+              <button aria-label={t('Close project details', 'Закрыть рассказ о проекте')} className="project-build__close" onClick={closeDetails} type="button"><CloseIcon /></button>
             </header>
-            <OverlayScrollArea active={isOpen} ariaLabel={`Scroll ${project.title} story`} viewportClassName="project-build__body" viewportLabel={`${project.title} story`}>
+            <OverlayScrollArea active={isOpen} ariaLabel={t(`Scroll ${project.title} story`, `Прокрутить рассказ о проекте ${project.title}`)} viewportClassName="project-build__body" viewportLabel={t(`${project.title} story`, `Рассказ о проекте ${project.title}`)}>
               {isOpen ? <ProjectProcess steps={story.flow} title={project.title} /> : null}
               <div className="project-build__reading">
-                <p className="project-build__label">The decision</p>
+                <p className="project-build__label">{t('The decision', 'Моё решение')}</p>
                 <h3 className="project-build__decision">{story.decision}</h3>
                 <p className="project-build__copy">{story.reason}</p>
-                <h3 className="project-build__label project-build__try">Try it here</h3>
+                <h3 className="project-build__label project-build__try">{t('Try it here', 'Попробуйте в демо')}</h3>
                 <p className="project-build__copy">{story.tryIt}</p>
               </div>
             </OverlayScrollArea>
             <footer className="project-build__footer">
-              <a href={workPath(caseStudy)} onClick={followCaseStudy}>Case study<ArrowIcon /></a>
-              <button onClick={closeDetails} type="button">Back to project<ArrowIcon /></button>
+              <a href={localizedHref(workPath(caseStudy), locale)} onClick={followCaseStudy}>{t('Case study', 'О проекте')}<ArrowIcon /></a>
+              <button onClick={closeDetails} type="button">{t('Back to project', 'Назад к проекту')}<ArrowIcon /></button>
             </footer>
           </div>
         </dialog>, document.body,

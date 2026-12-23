@@ -1,3 +1,5 @@
+import type { Locale } from '../i18n';
+
 export type SiteSectionId =
   | 'top'
   | 'work'
@@ -130,4 +132,18 @@ export const kControlSections = siteSections.filter(
 
 export function resolveKControlSection(activeSection: SiteSectionId): SiteSectionId {
   return activeSection;
+}
+
+const sectionLabelsRu: Partial<Record<SiteSectionId, { rail?: string; menu?: string }>> = {
+  top: { rail: 'Начало', menu: 'Начало' },
+  work: { rail: 'Проекты', menu: 'Все проекты' },
+  journey: { rail: 'Обо мне', menu: 'Обо мне' },
+  trendyol: { menu: 'Трекер цен' },
+  contact: { rail: 'Контакты', menu: 'Контакты' },
+};
+
+/** Keep project identities intact; only navigation copy changes language. */
+export function siteSectionLabel(section: SiteSection, locale: Locale, placement: 'rail' | 'menu') {
+  const original = placement === 'menu' ? section.control?.label ?? section.label : section.label;
+  return locale === 'ru' ? sectionLabelsRu[section.id]?.[placement] ?? original : original;
 }

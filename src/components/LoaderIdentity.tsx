@@ -1,4 +1,5 @@
 import React, { type Ref } from 'react';
+import { useLocale } from '../i18n';
 
 interface LoaderIdentityProps {
   isExiting?: boolean;
@@ -51,6 +52,7 @@ export function Monogram({ loading = false }: { loading?: boolean }) {
 
 // Same geometry and system type before and after the module is ready.
 export function LoaderIdentity({ isExiting, readoutRef, threadRef }: LoaderIdentityProps) {
+  const { t } = useLocale();
   return (
     <div aria-hidden="true" className="site-loader__identity">
       <div className="site-loader__name">Kamil Kerimov</div>
@@ -60,7 +62,7 @@ export function LoaderIdentity({ isExiting, readoutRef, threadRef }: LoaderIdent
         <path className="site-loader__gauge" d="M-140 439H510" pathLength="1" />
       </svg>
       <div className="site-loader__readout">
-        <span>{isExiting ? 'Ready to explore' : 'Loading portfolio'}</span>
+        <span>{isExiting ? t('Ready to explore', 'Готово к просмотру') : t('Loading portfolio', 'Загрузка портфолио')}</span>
         <output ref={readoutRef}>00%</output>
       </div>
     </div>

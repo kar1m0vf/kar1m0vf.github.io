@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useReducedMotion } from 'motion/react';
 import './ProjectProcess.css';
@@ -5,9 +6,10 @@ import './ProjectProcess.css';
 const STEP_DURATION = 1600;
 
 export function ProjectProcess({ steps, title }: { steps: readonly string[]; title: string }) {
+  const { t } = useLocale();
   const listRef = useRef<HTMLOListElement>(null);
   const [activeStep, setActiveStep] = useState(0);
-  const [canAnimate, setCanAnimate] = useState(() => !document.hidden);
+  const [canAnimate, setCanAnimate] = useState(() => typeof document === 'undefined' || !document.hidden);
   const reducedMotion = useReducedMotion();
   const completed = activeStep >= steps.length;
 
@@ -41,12 +43,12 @@ export function ProjectProcess({ steps, title }: { steps: readonly string[]; tit
   }, [activeStep, canAnimate, completed, reducedMotion, steps.length]);
 
   return (
-    <ol aria-label={`${title} loop`} className="project-process" ref={listRef} role="list"
+    <ol aria-label={t(`${title} loop`, `Этапы: ${title}`)} className="project-process" ref={listRef} role="list"
       data-active-step={reducedMotion ? 'all' : String(Math.min(activeStep + 1, steps.length)).padStart(2, '0')}
       data-motion={reducedMotion ? 'static' : completed ? 'complete' : canAnimate ? 'running' : 'paused'}
       style={{ '--process-count': steps.length, '--process-step-duration': `${STEP_DURATION}ms` } as CSSProperties}>
       {steps.map((step, index) => (
-        <li data-state={reducedMotion || index < activeStep ? 'complete' : index === activeStep ? 'active' : 'waiting'} key={step}>
+        <li data-state={reducedMotion || index < activeStep ? 'complete' : index === activeStep ? 'active' : 'waiting'} key={index}>
           <span aria-hidden="true" className="project-process__number">{String(index + 1).padStart(2, '0')}</span>
           <i aria-hidden="true" className="project-process__point" />
           <strong>{step}</strong>

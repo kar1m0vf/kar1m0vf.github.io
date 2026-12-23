@@ -1,14 +1,22 @@
 import { useId, useRef, useState } from 'react';
 import { useInView } from 'motion/react';
 import { useSound } from '../../audio/SoundProvider';
+import { useLocale, type Locale } from '../../i18n';
 import { glitchText } from './glitchText';
 import './RaceDemo.css';
 
 // Mean of the 95th-percentile waits in the two six-gate experiments.
 const nearest = 8.69;
 const split = 2.45;
-const direct = { wait: nearest, status: 'All fans head to Sahil' };
-const guided = { wait: split, status: `Split crowd · ${(nearest - split).toFixed(2)} min less` };
+const direct = { wait: nearest };
+const guided = { wait: split };
+const minutesText = (value: number, locale: Locale) =>
+  locale === 'ru' ? value.toFixed(2).replace('.', ',') : value.toFixed(2);
+function routingStatus(route: typeof direct, locale: Locale) {
+  if (route === direct) return locale === 'ru' ? 'Все идут к станции «Сахил»' : 'All fans head to Sahil';
+  const saved = minutesText(nearest - split, locale);
+  return locale === 'ru' ? `Поток разделён: на ${saved} мин меньше` : `Split crowd · ${saved} min less`;
+}
 
 // Schematic paths. The dots illustrate directions, not measured passenger counts.
 const routes = [
@@ -17,6 +25,7 @@ const routes = [
 ];
 
 function RouteDiagram({ signs, minutes }: { signs: boolean; minutes: string }) {
+  const { t } = useLocale();
   const prefix = useId();
   const diagram = useRef<SVGSVGElement>(null);
   const visible = useInView(diagram);
@@ -25,8 +34,10 @@ function RouteDiagram({ signs, minutes }: { signs: boolean; minutes: string }) {
   return (
     <svg className="race-demo__diagram" viewBox="0 0 560 224" ref={diagram}
       data-moving={visible} data-signs={signs} data-p95={minutes} role="img"
-      aria-label={'Metro routing diagram. Sahil has four gates and Icherisheher has two. ' +
-        (signs ? 'Signs direct some spectators to Icherisheher.' : 'The nearest entrance is at Sahil.')}>
+      aria-label={t('Metro routing diagram. Sahil has four gates and Icherisheher has two. ' +
+        (signs ? 'Signs direct some spectators to Icherisheher.' : 'The nearest entrance is at Sahil.'),
+        'Схема маршрутов к метро. На станции «Сахил» четыре турникета, на «Ичеришехер» два. ' +
+        (signs ? 'Указатели направляют часть зрителей к «Ичеришехер».' : 'Ближайший вход на станции «Сахил».'))}>
       <defs>
         <clipPath id={prefix + 'viewport'}><rect width="560" height="224" /></clipPath>
         <radialGradient id={prefix + 'aperture'}>
@@ -75,12 +86,12 @@ function RouteDiagram({ signs, minutes }: { signs: boolean; minutes: string }) {
             <circle r="20" fill={'url(#' + prefix + 'metal)'} />
             <text y="8" textAnchor="middle" fill="#090909" fontWeight="750">M</text>
             <g transform={index ? 'translate(36 7)' : 'translate(-36 7)'} textAnchor={index ? 'start' : 'end'}>
-              <text fill="#fff">{station}</text>
-              <text className="race-demo__gates" y="-24" fill="#d1d1d1">{index ? '2' : '4'} gates</text>
+              <text fill="#fff">{t(station, index ? 'Ичеришехер' : 'Сахил')}</text>
+              <text className="race-demo__gates" y="-24" fill="#d1d1d1">{index ? '2' : '4'} {t('gates', 'турникета')}</text>
             </g>
           </g>
         ))}
-        <text className="race-demo__label" x="372" y="188" fill="#fff">Race exit</text>
+        <text className="race-demo__label" x="372" y="188" fill="#fff">{t('Race exit', 'Выход с трассы')}</text>
       </g>
       <g transform="translate(346 149)">
         <g className="race-demo__lens" aria-hidden="true" fill="none" stroke="white">
@@ -98,17 +109,20 @@ function RouteDiagram({ signs, minutes }: { signs: boolean; minutes: string }) {
 }
 
 export function RaceDemo() {
+  const { locale, t } = useLocale();
   const [{ previous, current }, setRoute] = useState({ previous: direct, current: direct });
   const signs = current === guided;
   const { playSound } = useSound();
-  const minutes = current.wait.toFixed(2);
+  const minutes = minutesText(current.wait, locale);
+  const status = routingStatus(current, locale);
+  const metric = t('Regular riders’ wait · 95th percentile, averaged across runs', 'Ожидание обычных пассажиров · 95-й процентиль, среднее по прогонам');
   const group = useId();
 
   return (
     <div className="race-demo">
-      <div role="radiogroup" aria-label="Direct spectators" className="race-demo__routes">
-        {['Nearest entrance', 'Fixed signs'].map((label, index) => (
-          <label key={label}>
+      <div role="radiogroup" aria-label={t('Direct spectators', 'Как направить зрителей')} className="race-demo__routes">
+        {[t('Nearest entrance', 'Ближайший вход'), t('Fixed signs', 'По указателям')].map((label, index) => (
+          <label key={index}>
             <input type="radio" name={group} checked={signs === Boolean(index)} onChange={() => {
               const next = index ? guided : direct;
               if (next === current) return;
@@ -119,16 +133,16 @@ export function RaceDemo() {
           </label>
         ))}
       </div>
-      <div className="race-demo__view"><RouteDiagram signs={signs} minutes={minutes} /></div>
+      <div className="race-demo__view"><RouteDiagram signs={signs} minutes={current.wait.toFixed(2)} /></div>
       <span className="sr-only" role="status" aria-atomic="true">
-        {`${minutes} min. ${current.status}. Regular riders’ wait · 95th percentile, averaged across runs.`}
+        {`${minutes} ${t('min', 'мин')}. ${status}. ${metric}.`}
       </span>
       <div className="race-demo__reading" aria-hidden="true">
         <i style={{ transform: `scaleX(${current.wait / nearest})` }} />
-        <span>{glitchText(previous.wait.toFixed(2), minutes, true)} <small>min</small></span>
+        <span>{glitchText(minutesText(previous.wait, locale), minutes, true)} <small>{t('min', 'мин')}</small></span>
         <div>
-          <span>{glitchText(previous.status, current.status)}</span>
-          <small>Regular riders’ wait · 95th percentile, averaged across runs</small>
+          <span>{glitchText(routingStatus(previous, locale), status)}</span>
+          <small>{metric}</small>
         </div>
       </div>
     </div>

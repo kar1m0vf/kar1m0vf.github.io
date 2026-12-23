@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import type { PriceObservatoryConfig, TrackerHandoffState, TrackerSignalResult } from '../types';
+import { useLocale } from '../i18n';
 import { useSound } from '../audio/SoundProvider';
 import { ArrowRightIcon, DisclosureIcon, TelegramIcon } from './Icons';
-import { PriceHistoryChart } from './PriceHistoryChart';
+import { formatLira, PriceHistoryChart } from './PriceHistoryChart';
 
 interface PriceObservatoryProps {
   config: PriceObservatoryConfig;
@@ -12,14 +13,19 @@ interface PriceObservatoryProps {
   onHandoffResolved: (result: TrackerSignalResult) => void;
 }
 
-const priceFormatter = new Intl.NumberFormat('en-US');
-const formatPrice = (value: number) => `₺${priceFormatter.format(value)}`;
-const checkSteps = [
+const englishSteps = [
   { label: 'Read price', title: 'Reading the product price.' },
   { label: 'Compare', title: 'Comparing with your target.' },
   { label: 'Quiet hours', title: 'Checking quiet hours.' },
   { label: 'Alert', title: 'Preparing your alert.' },
 ] as const;
+const russianSteps = [
+  { label: 'Цена', title: 'Считываем цену товара.' },
+  { label: 'Порог', title: 'Сравниваем с вашей целью.' },
+  { label: 'Тихие часы', title: 'Проверяем тихие часы.' },
+  { label: 'Сигнал', title: 'Готовим уведомление.' },
+] as const;
+const spokenStatusRu = { pending: 'ожидает', active: 'в процессе', done: 'готово', held: 'остановлено' } as const;
 type CompletedCheck = TrackerSignalResult & { targetPrice: number };
 
 export function PriceObservatory({
@@ -28,6 +34,9 @@ export function PriceObservatory({
   onHandoffReset,
   onHandoffResolved,
 }: PriceObservatoryProps) {
+  const { locale, t } = useLocale();
+  const formatPrice = (value: number) => formatLira(value, locale);
+  const checkSteps = locale === 'ru' ? russianSteps : englishSteps;
   const { playSound } = useSound();
   const reduceMotion = useReducedMotion();
   const [currentPrice, setCurrentPrice] = useState(config.simulation.currentPrice);
@@ -97,23 +106,23 @@ export function PriceObservatory({
         key: `checking-${stepIndex}`,
         title: (checkSteps[stepIndex] ?? checkSteps[0]).title,
         reason: [
-          'Getting the current price for this check.',
-          `${formatPrice(currentPrice)} against your ${formatPrice(targetPrice)} target.`,
-          `${config.simulation.time} · Quiet hours are ${quietHours ? 'on' : 'off'}.`,
-          'The price matches and notifications are allowed.',
-        ][stepIndex] ?? 'Checking your price and alert rules.',
+          t('Getting the current price for this check.', 'Считываем текущую цену.'),
+          t(`${formatPrice(currentPrice)} against your ${formatPrice(targetPrice)} target.`, `Цена: ${formatPrice(currentPrice)}. Ваша цель: ${formatPrice(targetPrice)}.`),
+          t(`${config.simulation.time} · Quiet hours are ${quietHours ? 'on' : 'off'}.`, `${config.simulation.time} · Тихие часы ${quietHours ? 'включены' : 'выключены'}.`),
+          t('The price matches and notifications are allowed.', 'Цена подходит, отправка уведомлений разрешена.'),
+        ][stepIndex] ?? t('Checking your price and alert rules.', 'Проверяем цену и настройки уведомлений.'),
       }
     : completedCheck
       ? completedCheck.outcome === 'memory'
         ? {
             key: 'memory',
-            title: 'Not at your target yet.',
-            reason: `${formatPrice(completedCheck.currentPrice)} is above your ${formatPrice(completedCheck.targetPrice)} target.`,
+            title: t('Not at your target yet.', 'Цена пока выше цели.'),
+            reason: t(`${formatPrice(completedCheck.currentPrice)} is above your ${formatPrice(completedCheck.targetPrice)} target.`, `${formatPrice(completedCheck.currentPrice)} выше вашей цели в ${formatPrice(completedCheck.targetPrice)}.`),
           }
         : completedCheck.outcome === 'held'
-          ? { key: 'held', title: 'Quiet hours are on.', reason: 'The price matches, but this check would not send an alert. Quiet hours end at 07:00.' }
-          : { key: 'released', title: 'Your price is here.', reason: 'The price matches. You would receive an alert in Telegram.' }
-      : { key: 'idle', title: 'Waiting for your check.', reason: 'Change either price to test the alert.' };
+          ? { key: 'held', title: t('Quiet hours are on.', 'Сейчас тихие часы.'), reason: t('The price matches, but this check would not send an alert. Quiet hours end at 07:00.', 'Цена подходит, но в тихие часы бот не прислал бы уведомление. Тихие часы закончатся в 07:00.') }
+          : { key: 'released', title: t('Your price is here.', 'Цена достигла цели.'), reason: t('The price matches. You would receive an alert in Telegram.', 'Цена подходит. Бот отправил бы вам уведомление в Telegram.') }
+      : { key: 'idle', title: t('Waiting for your check.', 'Готово к проверке.'), reason: t('Change either price to test the alert.', 'Измените текущую цену или цель и запустите проверку.') };
 
   const checkStepStatus = (index: number) => {
     if (checkStatus === 'idle' || index > stepIndex) return 'pending';
@@ -160,10 +169,10 @@ export function PriceObservatory({
         <PriceHistoryChart currentPrice={currentPrice} targetPrice={targetPrice}
           previousPrice={config.simulation.previousPrice} min={config.simulation.min} max={config.simulation.max} />
         <label className="signal-world__price-control">
-          <span>Current price</span>
+          <span>{t('Current price', 'Текущая цена')}</span>
           <span className="signal-world__amount">{formatPrice(currentPrice)}</span>
           <span className="signal-world__range" style={rangeStyle(currentPrice)}>
-            <input aria-label="Illustrative current price" aria-valuetext={formatPrice(currentPrice)} disabled={running}
+            <input aria-label={t('Illustrative current price', 'Текущая цена в примере')} aria-valuetext={formatPrice(currentPrice)} disabled={running}
               max={config.simulation.max} min={config.simulation.min} step={config.simulation.step}
               type="range" value={currentPrice} onChange={(event) => {
                 setCurrentPrice(Number(event.currentTarget.value)); resetSignal(); setSelectedGate(1);
@@ -171,32 +180,32 @@ export function PriceObservatory({
           </span>
         </label>
         <label className="signal-world__target price-target-control">
-          <span>Your target</span>
+          <span>{t('Your target', 'Ваша цель')}</span>
           <span className="signal-world__amount">{formatPrice(targetPrice)}</span>
           <span className="signal-world__range" style={rangeStyle(targetPrice)}>
-            <input aria-label="Your target price" aria-valuetext={formatPrice(targetPrice)} disabled={running} max={config.simulation.max}
+            <input aria-label={t('Your target price', 'Ваша целевая цена')} aria-valuetext={formatPrice(targetPrice)} disabled={running} max={config.simulation.max}
               min={config.simulation.min} step={config.simulation.step} type="range" value={targetPrice}
               onChange={(event) => { setTargetPrice(Number(event.currentTarget.value)); resetSignal(); setSelectedGate(1); }} />
           </span>
         </label>
         <button aria-pressed={quietHours} className="signal-world__quiet" disabled={running} type="button"
           onClick={() => { playSound('select'); setQuietHours((enabled) => !enabled); resetSignal(); setSelectedGate(2); }}>
-          <span>Quiet hours</span>
-          <strong key={String(quietHours)}>{quietHours ? '23:00—07:00 · ON' : 'OFF'}</strong>
+          <span>{t('Quiet hours', 'Тихие часы')}</span>
+          <strong key={String(quietHours)}>{quietHours ? t('23:00—07:00 · ON', '23:00—07:00 · ВКЛ') : t('OFF', 'ВЫКЛ')}</strong>
           <i aria-hidden="true" />
         </button>
         <div className="signal-world__launch">
           <button className="signal-world__run" disabled={running || handoffStatus === 'pending'} onClick={runSignal} type="button">
-            <span key={checkStatus}>{running ? 'Checking…' : completedCheck ? 'Check again' : 'Check price'}</span>
+            <span key={checkStatus}>{running ? t('Checking…', 'Проверяем…') : completedCheck ? t('Check again', 'Проверить ещё раз') : t('Check price', 'Проверить цену')}</span>
             <ArrowRightIcon />
           </button>
         </div>
         <div className="signal-world__delivery">
           <div className="signal-world__outcome">
-            <ol className="signal-world__check-steps" aria-label="Price check progress">
-              {checkSteps.map((step, index) => <li key={step.label} data-status={checkStepStatus(index)}
+            <ol className="signal-world__check-steps" aria-label={t('Price check progress', 'Ход проверки цены')}>
+              {checkSteps.map((step, index) => <li key={index} data-status={checkStepStatus(index)}
                 aria-current={running && index === stepIndex ? 'step' : undefined}
-                aria-label={`${step.label}: ${checkStepStatus(index)}`}><span>{step.label}</span></li>)}
+                aria-label={`${step.label}: ${locale === 'ru' ? spokenStatusRu[checkStepStatus(index)] : checkStepStatus(index)}`}><span>{step.label}</span></li>)}
             </ol>
             <div className="signal-world__check-copy" role="status" aria-atomic="true">
               <motion.div animate={{ opacity: 1, y: 0 }} initial={reduceMotion ? false : { opacity: 0, y: 6 }}
@@ -205,7 +214,7 @@ export function PriceObservatory({
                 <p>{preview.reason}</p>
               </motion.div>
             </div>
-            <span className="price-notice-label"><TelegramIcon />Telegram preview · no real message is sent</span>
+            <span className="price-notice-label"><TelegramIcon />{t('Telegram preview · no real message is sent', 'Пример для Telegram · сообщения не отправляются')}</span>
           </div>
         </div>
       </div>
@@ -219,14 +228,14 @@ export function PriceObservatory({
         <button type="button" className="signal-world__toggle" ref={toggleRef}
           aria-expanded={expanded} aria-controls={detailsId}
           onClick={() => { playSound(expanded ? 'toggle-off' : 'toggle-on'); setExpanded(!expanded); }}>
-          <span>Demo readout</span><strong>Follow this price check</strong><DisclosureIcon />
+          <span>{t('Demo readout', 'Подробности')}</span><strong>{t('Follow this price check', 'Как прошла проверка')}</strong><DisclosureIcon />
         </button>
         <div className="signal-world__reveal" id={detailsId} inert={!expanded}
           onTransitionEnd={event => {
             if (event.target === event.currentTarget && event.propertyName === 'grid-template-rows') showDetails();
           }}>
           <div className="signal-world__notes">
-            <ol aria-label="Price signal decisions" className="signal-world__stations">
+            <ol aria-label={t('Price signal decisions', 'Этапы проверки цены')} className="signal-world__stations">
               {config.gates.map((gate, index) => (
                 <li className={selectedGate === index ? 'is-selected' : ''} data-status={gateStatus(index)} key={gate.id}>
                   <button aria-pressed={selectedGate === index} disabled={running} onClick={() => chooseGate(index)} type="button">
@@ -235,7 +244,7 @@ export function PriceObservatory({
                   <p>{gate.detail}</p>
                   <em>{gate.id === 'memory' ? formatPrice(currentPrice) : gate.id === 'rule'
                     ? `${formatPrice(currentPrice)} ${targetMatched ? '≤' : '>'} ${formatPrice(targetPrice)}`
-                    : `${config.simulation.time} · ${quietHours ? 'muted' : 'open'}`}</em>
+                    : `${config.simulation.time} · ${quietHours ? t('muted', 'без звука') : t('open', 'разрешено')}`}</em>
                 </li>
               ))}
             </ol>

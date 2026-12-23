@@ -220,3 +220,11 @@
   @keyframes flight-route-light { from {transform:scale(.79);opacity:.78} to {transform:scale(1.19);opacity:1} }
   @keyframes flight-listen { from {scale:.94} to {scale:1.08} }
 }
+
+/* The Russian radio reply measures 6.28em with tracking in its real companion
+   face. Keep space to either side at 320px without wrapping mid-transmission. */
+@media (max-aspect-ratio:19/20) {
+  :lang(ru).flight__reply {
+    font-size:clamp(2.25rem,min(13vw,8.5dvh),6rem);
+  }
+}

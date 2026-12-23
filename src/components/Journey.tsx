@@ -1,10 +1,11 @@
+import { useLocale, localizedHref } from '../i18n';
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { useSound } from '../audio/SoundProvider';
 import { ArrowIcon } from './Icons';
 import { rememberSelection, restoreSelection } from '../utils/portfolioHistory';
 import './JourneyStory.css';
 
-const moments = [
+const englishMoments = [
   {
     label: 'Work',
     title: 'Baku Design Academy',
@@ -37,9 +38,42 @@ const moments = [
   },
 ];
 
+// Parallel ordered records share stable tab identities and destinations;
+// changing language must not collapse the open story or drop keyboard focus.
+const russianMoments = [
+  {
+    label: 'Работа',
+    title: 'Baku Design Academy',
+    detail: 'Фронтенд-разработчик · август — октябрь 2026',
+    text: 'В Baku Design Academy я впервые по-настоящему понял, что значит общий дедлайн. Моя часть интерфейса должна была стыковаться с работой всей команды. С некоторыми ребятами мы до сих пор дружим.',
+    link: 'Посмотреть прототип ABB',
+  },
+  {
+    label: 'Гонки',
+    title: 'Гонки в Баку',
+    detail: 'Волонтёр · сентябрь 2026',
+    text: 'На Гран-при Азербайджана Формулы-1 я помогал команде с коммуникацией, а на IRONMAN работал на брифинге и Pasta Party. После Гран-при мне захотелось проверить одну вещь на Python: как тысячи зрителей добираются домой после финиша?',
+    link: 'Посмотреть Baku RaceFlow',
+  },
+  {
+    label: 'Учёба',
+    title: 'Как я пришёл в разработку',
+    detail: 'Бакалавриат по ИТ · выпуск в 2027 году',
+    text: 'Я изучаю ИТ в Азербайджанском государственном университете нефти и промышленности. Сайт кондитерской Nar Patisserie был моим выпускным проектом в IT Brains Academy. Я также выиграл конкурс #GələcəyiYazanlar от DIV Academy и получил полную стипендию в Holberton School Azerbaijan.',
+    link: 'Профессиональный сертификат Google по ИИ',
+  },
+  {
+    label: 'Вне кода',
+    title: 'Музыка и языки',
+    detail: 'Время без клавиатуры',
+    text: 'Мой родной язык — азербайджанский. Ещё я говорю по-русски, по-английски и по-турецки, а сейчас учу испанский и грузинский. Когда делаю перерыв в работе, часто включаю музыку.',
+  },
+].map((entry, index) => ({ ...entry, href: englishMoments[index]?.href }));
+
 const localTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Baku', hour: '2-digit', minute: '2-digit' });
 
 function BakuClock() {
+  const { t } = useLocale();
   const [time, setTime] = useState(() => localTime.format());
 
   useEffect(() => {
@@ -58,12 +92,14 @@ function BakuClock() {
     };
   }, []);
 
-  return <p className="life-story__location">Baku, Azerbaijan <time dateTime={time}>{time}</time></p>;
+  return <p className="life-story__location">{t('Baku, Azerbaijan', 'Баку, Азербайджан')} <time dateTime={time}>{time}</time></p>;
 }
 
 export function Journey() {
+  const { locale, t } = useLocale();
+  const moments = locale === 'ru' ? russianMoments : englishMoments;
   const { playSound } = useSound();
-  const readStory = () => moments[history.state?.portfolioStory] ? Number(history.state.portfolioStory) : 0;
+  const readStory = () => englishMoments[history.state?.portfolioStory] ? Number(history.state.portfolioStory) : 0;
   const [active, setActive] = useState(readStory);
   useEffect(() => {
     const restore = () => setActive(readStory());
@@ -103,7 +139,7 @@ export function Journey() {
               type="image/avif"
             />
             <img
-              alt="Baku’s skyline reflected in the Caspian Sea at night"
+              alt={t("Baku’s skyline reflected in the Caspian Sea at night", "Огни ночного Баку отражаются в Каспийском море")}
               decoding="async"
               height="941"
               loading="eager"
@@ -115,20 +151,20 @@ export function Journey() {
           </picture>
         </div>
         <div className="life-story__title">
-          <p className="story-label">About me</p>
-          <h2 id="journey-heading">Hi, I’m <em>Kamil.</em></h2>
-          <p>Software engineer and IT student in Baku.</p>
+          <p className="story-label">{t('About me', 'Обо мне')}</p>
+          <h2 id="journey-heading">{t('Hi, I’m ', 'Привет, я ')}<em>{t('Kamil.', 'Камиль.')}</em></h2>
+          <p>{t('Software engineer and IT student in Baku.', 'Я разработчик и студент. Живу в Баку.')}</p>
         </div>
         <BakuClock />
       </div>
       <div className="life-story__moments">
-        <div className="life-story__tabs" role="tablist" aria-label="About Kamil">
+        <div className="life-story__tabs" role="tablist" aria-label={t("About Kamil", "О Камиле")}>
           {moments.map(({ label }, index) => (
             <button
               aria-controls={`journey-story-${index}`}
               aria-selected={index === active}
               id={`journey-tab-${index}`}
-              key={label}
+              key={index}
               onClick={() => choose(index)}
               onKeyDown={(event) => navigate(event, index)}
               role="tab"
@@ -147,19 +183,19 @@ export function Journey() {
               aria-hidden={index !== active}
               inert={index !== active}
               id={`journey-story-${index}`}
-              key={moment.label}
+              key={index}
               role="tabpanel"
               tabIndex={0}
             >
               <span>{moment.detail}</span>
               <h3>{moment.title}</h3>
               <p>{moment.text}</p>
-              {moment.href && <a className="story-link" href={moment.href}>{moment.link}<ArrowIcon /></a>}
+              {moment.href && <a className="story-link" href={localizedHref(moment.href, locale)}>{moment.link}<ArrowIcon /></a>}
             </div>
           ))}
         </div>
-        <a className="story-link" href="mailto:hello@kamilkerimov.com?subject=Could%20you%20send%20me%20your%20r%C3%A9sum%C3%A9%3F">
-          Ask for my résumé<ArrowIcon />
+        <a className="story-link" href={`mailto:hello@kamilkerimov.com?subject=${encodeURIComponent(t("Could you send me your résumé?", "Можно получить ваше резюме?"))}`}>
+          {t('Ask for my résumé', 'Запросить резюме')}<ArrowIcon />
         </a>
       </div>
     </section>

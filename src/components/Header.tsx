@@ -3,12 +3,14 @@ import { motion, useReducedMotion } from 'motion/react';
 import type { SiteSectionId } from '../data/siteSections';
 import { workIndexPath, type Work } from '../data/work';
 import { ArrowIcon } from './Icons';
+import { localizedHref, useLocale } from '../i18n';
+import { LanguagePicker } from './LanguagePicker';
 
 const navigation = [
-  { label: 'Work', href: '#work' },
-  { label: 'About', href: '#journey' },
-  { label: 'Demos', href: '#raceflow' },
-  { label: 'Contact', href: '#contact' },
+  { label: 'Work', ru: 'Проекты', href: '#work' },
+  { label: 'About', ru: 'Обо мне', href: '#journey' },
+  { label: 'Demos', ru: 'Демо', href: '#raceflow' },
+  { label: 'Contact', ru: 'Контакты', href: '#contact' },
 ] as const;
 
 const navigationBySection: Record<SiteSectionId, (typeof navigation)[number]['href'] | null> = {
@@ -37,17 +39,18 @@ export function Header({ activeSection, project }: HeaderProps) {
 export function HeaderFrame({ activeSection, project, music }: HeaderProps & {
   music?: { enabled: boolean; toggle: () => void };
 }) {
+  const { locale, t } = useLocale();
   const reducedMotion = useReducedMotion();
   const activeHref = navigationBySection[activeSection];
-  const href = (hash: string) => project ? (hash === '#work' ? workIndexPath(project) : '/' + hash) : hash;
+  const href = (hash: string) => project ? localizedHref(hash === '#work' ? workIndexPath(project) : '/' + hash, locale) : hash;
 
   return (
     <header className="site-header">
-      <a aria-label="Kamil Kerimov — home" className="wordmark" href={href('#top')}>Kamil Kerimov</a>
-      <nav aria-label="Primary navigation" className="site-nav" id="primary-navigation">
+      <a aria-label={t('Kamil Kerimov — home', 'Камиль Керимов: на главную')} className="wordmark" href={href('#top')}>Kamil Kerimov</a>
+      <nav aria-label={t('Primary navigation', 'Основная навигация')} className="site-nav" id="primary-navigation">
         {navigation.map(item => (
           <a aria-current={activeHref === item.href ? 'location' : undefined} href={href(item.href)} key={item.href}>
-            {item.label}
+            {t(item.label, item.ru)}
             {activeHref === item.href && (
               <motion.span aria-hidden="true" className="site-nav__active-line" initial={false}
                 layoutId="primary-navigation-active-line"
@@ -57,13 +60,14 @@ export function HeaderFrame({ activeSection, project, music }: HeaderProps & {
         ))}
       </nav>
       <div className="site-header__actions">
+        {music && <LanguagePicker placement="header" />}
         {music && (
-          <button type="button" className="soundtrack" aria-label="Background music" aria-pressed={music.enabled}
-            onClick={music.toggle} title={music.enabled ? 'Pause the music' : 'Play ambient music'}>
+          <button type="button" className="soundtrack" aria-label={t('Background music', 'Фоновая музыка')} aria-pressed={music.enabled}
+            onClick={music.toggle} title={music.enabled ? t('Pause the music', 'Приостановить музыку') : t('Play ambient music', 'Включить фоновую музыку')}>
             <span aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></span>
           </button>
         )}
-        <a className="header-cta" href={href('#contact')}>Let’s talk <ArrowIcon /></a>
+        <a className="header-cta" href={href('#contact')}>{t('Let’s talk', 'Связаться')} <ArrowIcon /></a>
       </div>
     </header>
   );

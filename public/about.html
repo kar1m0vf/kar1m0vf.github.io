@@ -6,7 +6,10 @@
     <meta http-equiv="refresh" content="0; url=/#journey" />
     <link rel="canonical" href="https://kamilkerimov.com/#journey" />
     <title>Redirecting to Kamil Kerimov’s journey</title>
-    <script>location.replace('/#journey');</script>
+    <script>
+      const locale = new URLSearchParams(location.search).get('lang');
+      location.replace('/' + (locale === 'ru' || locale === 'en' ? '?lang=' + locale : '') + '#journey');
+    </script>
   </head>
   <body><a href="/#journey">Continue to the journey</a></body>
 </html>

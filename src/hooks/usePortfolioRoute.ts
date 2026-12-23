@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
-import { caseStudyTitle, workFromPath, workPath, type Work } from '../data/work';
+import { workFromPath, workPath, type Work } from '../data/work';
+import { getLocale, localizedHref, useLocale } from '../i18n';
+import { updatePageMetadata } from '../i18n/pageMetadata';
 import { controlOverlayEvent } from '../utils/controlOverlay';
 import { rememberPosition, restoreSelection, savedPlace } from '../utils/portfolioHistory';
 import { focusScene, focusWithoutScrolling, jumpToScene } from '../utils/sceneNavigation';
-
-const homeTitle = 'Kamil Kerimov — React & Python Software Engineer in Baku';
 
 function homeDestination() {
   let id = 'top';
@@ -13,6 +13,7 @@ function homeDestination() {
 }
 
 export function usePortfolioRoute() {
+  const { locale } = useLocale();
   const [project, setProject] = useState(() => workFromPath(location.pathname));
   const [hasHome, setHasHome] = useState(!project);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -33,7 +34,7 @@ export function usePortfolioRoute() {
       rememberPosition();
       homeOpener.current = opener;
     }
-    history.pushState({ portfolioCaseBack: true }, '', workPath(next));
+    history.pushState({ portfolioCaseBack: true }, '', localizedHref(workPath(next), getLocale()));
     show(next, 'link');
   }, [show]);
 
@@ -54,10 +55,8 @@ export function usePortfolioRoute() {
     const change = pending.current;
     pending.current = null;
     previousPath.current = location.pathname;
-    document.title = project ? caseStudyTitle(project) : homeTitle;
     const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (canonical) canonical.href = new URL(project ? workPath(project) : '/', canonical.href).href;
-    document.querySelector('.skip-link')?.setAttribute('href', project ? '#case-content' : '#main-content');
 
     if (project) document.documentElement.dataset.caseStudy = 'true';
     else delete document.documentElement.dataset.caseStudy;
@@ -83,6 +82,16 @@ export function usePortfolioRoute() {
     window.dispatchEvent(new Event(controlOverlayEvent));
   }, [project]);
 
+  // Locale-only changes must not run the navigation/focus restoration effect.
+  useLayoutEffect(() => {
+    updatePageMetadata(locale, project);
+    const skip = document.querySelector('.skip-link');
+    if (skip) {
+      skip.setAttribute('href', project ? '#case-content' : '#main-content');
+      skip.textContent = locale === 'ru' ? 'Перейти к содержанию' : 'Skip to content';
+    }
+  }, [locale, project]);
+
   function handleLink(event: MouseEvent<HTMLDivElement>) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
@@ -106,10 +115,10 @@ export function usePortfolioRoute() {
       // Returning to an already prepared home stays instant and in-document.
       if (!hasHome) {
         if (!url.searchParams.has('project')) url.searchParams.set('project', project.slug);
-        location.assign(url.href);
+        location.assign(localizedHref(url.pathname + url.search + url.hash, getLocale()));
         return;
       }
-      history.pushState({ portfolioWork: url.searchParams.get('project') ?? project.slug }, '', '/' + url.hash);
+      history.pushState({ portfolioWork: url.searchParams.get('project') ?? project.slug }, '', localizedHref('/' + url.hash, getLocale()));
       show(undefined, 'link');
     } else if (project && url.pathname === location.pathname && url.hash === '#case-study-top') {
       event.preventDefault();

@@ -6,7 +6,10 @@
     <meta http-equiv="refresh" content="0; url=/#work" />
     <link rel="canonical" href="https://kamilkerimov.com/#work" />
     <title>Redirecting to Kamil Kerimov’s work</title>
-    <script>location.replace('/#work');</script>
+    <script>
+      const locale = new URLSearchParams(location.search).get('lang');
+      location.replace('/' + (locale === 'ru' || locale === 'en' ? '?lang=' + locale : '') + '#work');
+    </script>
   </head>
   <body><a href="/#work">Continue to the work</a></body>
 </html>

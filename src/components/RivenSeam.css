@@ -242,3 +242,28 @@
 .riven-passage__strut[hidden],.riven-passage__struts[hidden] { display:none; }
 .riven-passage__strut-air { display:block; }
 .riven-passage__strut svg { display:block; max-width:none; overflow:visible; }
+
+/* Same scene and baseline, measured separately for the shorter Russian line.
+   4.660 × .160 and 7.339 × .101594 give the two faces the same advance.
+   Kerning is disabled only on this registered RU optical plate so native
+   range bounds and the baked glyph coordinates match even during a scrub. */
+[data-inscription-lang="ru"] .riven-passage__words {
+  font-kerning:none; font-variant-ligatures:none;
+}
+[data-inscription-lang="ru"]:not([data-source-fallback]) .riven-passage__words--human {
+  font-family:'Afterlight Editorial Cyrillic',Georgia,serif;
+}
+[data-inscription-lang="ru"]:not([data-riven-fallback]) .riven-passage__words--orbit {
+  font-family:'Riven Display Cyrillic','Manrope Variable',Arial,sans-serif;
+}
+[data-inscription-lang="ru"] .riven-passage__words--human { font-size:calc(var(--riven-phrase-measure) * .160); }
+[data-inscription-lang="ru"] .riven-passage__words--orbit { font-size:calc(var(--riven-phrase-measure) * .101594); }
+[data-inscription-lang="ru"] .riven-passage__words--human [data-riven-token="свет."] {
+  color:color-mix(in srgb,#f2ede4,#ffbc82 calc(100% * var(--riven-heat,0)));
+  text-shadow:0 0 .34em rgb(255 153 67 / var(--riven-heat,0));
+}
+[data-inscription-lang="ru"] .riven-passage__receiver {
+  top:calc(var(--lens-baseline,75%) - .00696 * var(--riven-phrase-measure));
+  left:var(--lens-origin-x,85.496%);
+}
+.riven-passage__settled-stop { opacity:var(--lens-punctuation,0); }

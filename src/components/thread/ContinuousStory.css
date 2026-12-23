@@ -151,3 +151,9 @@
   .thread-passage .thread-passage__sticky { position: relative; min-height: 42rem; height: auto; padding-block: 6rem 10rem; }
   .thread-passage__copy { transform: none; opacity: 1; }
 }
+
+/* Two beats, two lines: keep the complete spectator count on the first line
+   at a 320px width without making the larger-screen headline feel smaller. */
+@media (max-width: 959px) and (orientation: portrait) {
+  :lang(ru) .thread-passage h2 { font-size: min(clamp(2.75rem, 10.6vw, 5rem), 12.1vw); }
+}

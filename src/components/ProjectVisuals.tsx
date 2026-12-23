@@ -7,6 +7,7 @@ import type {
   TrackerHandoffState,
   TrackerSignalResult,
 } from '../types';
+import { useLocale } from '../i18n';
 import { useSound } from '../audio/SoundProvider';
 import { ArrowIcon, HeartIcon } from './Icons';
 import { PriceObservatory } from './PriceObservatory';
@@ -21,9 +22,10 @@ interface MediaTriggerProps {
 }
 
 function MediaTrigger({ className = '', media, onOpen }: MediaTriggerProps) {
+  const { t } = useLocale();
   return (
     <button
-      aria-label={`Open full view: ${media.alt}`}
+      aria-label={t(`Open full view: ${media.alt}`, `Увеличить снимок: ${media.alt}`)}
       className={`media-shot ${className}`}
       onClick={(event) => onOpen(event.currentTarget)}
       type="button"
@@ -31,19 +33,32 @@ function MediaTrigger({ className = '', media, onOpen }: MediaTriggerProps) {
       <ResponsiveImage media={media} />
       <span className="media-shot__caption">{media.caption}</span>
       <span aria-hidden="true" className="media-shot__open">
-        Full view <ArrowIcon />
+        {t('Full view', 'Увеличить')} <ArrowIcon />
       </span>
     </button>
   );
 }
 
-const narStages = [
+const englishStages = [
   { label: 'Shop', detail: 'Looking for a birthday cake? Start with the full menu.', next: 'Browse menu' },
   { label: 'Menu', detail: '20 items on the menu. Pick the chocolate cake to see its price.', next: 'Chocolate cake' },
   { label: 'Cake', detail: 'Chocolate cake · 1 kg', next: 'Start over' },
 ] as const;
 
+const russianStages = [
+  { label: 'Витрина', detail: 'Ищете торт на день рождения? Начните с меню.', next: 'Открыть меню' },
+  { label: 'Меню', detail: 'В меню 20 позиций. Выберите шоколадный торт, чтобы узнать цену.', next: 'Шоколадный торт' },
+  { label: 'Торт', detail: 'Шоколадный торт · 1 кг', next: 'Сначала' },
+] as const;
+
+const cakeAmounts = {
+  en: new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  ru: new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+};
+
 function NarVisual({ project }: { project: ProjectWorld }) {
+  const { locale, t } = useLocale();
+  const narStages = locale === 'ru' ? russianStages : englishStages;
   const { playSound } = useSound();
   const [activeIndex, setActiveIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
@@ -111,14 +126,14 @@ function NarVisual({ project }: { project: ProjectWorld }) {
             ))}
           </div>
         </div>
-          <div aria-label="Nar shopping route" className="nar-world__route" role="tablist">
+          <div aria-label={t('Nar shopping route', 'Путь покупателя в Nar')} className="nar-world__route" role="tablist">
             {narStages.map((stage, index) => (
               <button
                 aria-controls={`nar-route-panel-${index}`}
                 aria-selected={activeIndex === index}
                 className={activeIndex === index ? 'is-active' : ''}
                 id={`nar-route-tab-${index}`}
-                key={stage.label}
+                key={index}
                 onClick={() => selectStage(index)}
                 onKeyDown={(event) => handleKeyDown(event, index)}
                 ref={(element) => { tabRefs.current[index] = element; }}
@@ -134,15 +149,15 @@ function NarVisual({ project }: { project: ProjectWorld }) {
         <div className="nar-world__story" aria-live="polite">
           <AnimatePresence initial={false} mode="wait">
             <motion.div animate={{ opacity: 1, y: 0 }} exit={{ opacity: reduceMotion ? 1 : 0 }}
-              initial={reduceMotion ? false : { opacity: 0, y: 8 }} key={activeStage.label}>
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }} key={activeIndex}>
               {activeIndex !== 2 ? <p>{activeStage.detail}</p> : (
                 <div className="nar-quantity" role="group" aria-label={activeStage.detail}>
-                  <button type="button" aria-label="Remove one cake" disabled={quantity === 1}
+                  <button type="button" aria-label={t('Remove one cake', 'Убрать один торт')} disabled={quantity === 1}
                     onClick={() => { playSound('select'); setQuantity(quantity - 1); }}>−</button>
-                  <span>{quantity} × 1 kg</span>
-                  <button type="button" aria-label="Add one cake" disabled={quantity === 9}
+                  <span>{quantity} × 1 {t('kg', 'кг')}</span>
+                  <button type="button" aria-label={t('Add one cake', 'Добавить один торт')} disabled={quantity === 9}
                     onClick={() => { playSound('select'); setQuantity(quantity + 1); }}>+</button>
-                  <output key={quantity} aria-label="Total price">{(2890 * quantity / 100).toFixed(2)} AZN</output>
+                  <output key={quantity} aria-label={t('Total price', 'Итого')}>{cakeAmounts[locale].format(2890 * quantity / 100)} AZN</output>
                 </div>
               )}
             </motion.div>
@@ -152,8 +167,8 @@ function NarVisual({ project }: { project: ProjectWorld }) {
           <button type="button" className="nar-browse" onClick={() => selectStage(activeIndex + 1)}>
             <span key={activeIndex}>{activeStage.next}</span> <ArrowIcon />
           </button>
-          <button aria-label={savedCake ? 'Chocolate cake saved' : 'Save chocolate cake'} aria-pressed={savedCake} className="nar-save-choice" onClick={toggleCake} type="button">
-            <HeartIcon filled={savedCake} /><span key={String(savedCake)}>{savedCake ? 'Saved' : 'Save'}</span>
+          <button aria-label={savedCake ? t('Chocolate cake saved', 'Шоколадный торт в избранном') : t('Save chocolate cake', 'Добавить шоколадный торт в избранное')} aria-pressed={savedCake} className="nar-save-choice" onClick={toggleCake} type="button">
+            <HeartIcon filled={savedCake} /><span key={String(savedCake)}>{savedCake ? t('Saved', 'В избранном') : t('Save', 'В избранное')}</span>
           </button>
         </div>
       </div>
@@ -169,9 +184,16 @@ function NarVisual({ project }: { project: ProjectWorld }) {
 }
 
 const inboundOutcomeLabels = {
+  en: {
   memory: 'Stored decision received',
   held: 'Quiet-hours decision received',
   released: 'Released alert received',
+  },
+  ru: {
+    memory: 'Цена записана',
+    held: 'Уведомление отложено на время тихих часов',
+    released: 'Получен сигнал об уведомлении',
+  },
 } as const;
 
 function BlasterVisual({
@@ -183,10 +205,11 @@ function BlasterVisual({
   trackerHandoff: TrackerHandoffState | null;
   showDesktopMedia: boolean;
 }) {
+  const { locale, t } = useLocale();
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const openerRef = useRef<HTMLButtonElement | null>(null);
   const inboundLabel = trackerHandoff && trackerHandoff.status !== 'idle'
-    ? inboundOutcomeLabels[trackerHandoff.outcome]
+    ? inboundOutcomeLabels[locale][trackerHandoff.outcome]
     : null;
 
   return (
@@ -195,7 +218,7 @@ function BlasterVisual({
         <MiniBlaster inboundSignal={inboundLabel} />
 
         {showDesktopMedia && <div className="blaster-evidence">
-          <div aria-label="Original desktop game screenshots" role="group" className="blaster-evidence__grid">
+          <div aria-label={t('Original desktop game screenshots', 'Снимки оригинальной игры для ПК')} role="group" className="blaster-evidence__grid">
             {project.media.map((media, index) => (
               <MediaTrigger
                 className="blaster-evidence__shot"

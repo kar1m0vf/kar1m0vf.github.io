@@ -45,12 +45,13 @@ body.k-control-open { overflow: hidden; }
 .k-control::backdrop { background: #02060b8c; animation: k-control-backdrop 260ms ease both; }
 .k-control__surface { display: flex; flex-direction: column; min-height: 0; width: 100%; }
 .k-control__header {
-  display: flex; flex: 0 0 auto; align-items: flex-start; justify-content: space-between; gap: .75rem;
+  display: grid; grid-template-columns: minmax(0,1fr) auto; flex: 0 0 auto; align-items: start; gap: .6rem .5rem;
   padding: 1.75rem 1.5rem 1.25rem; background: var(--overlay-surface, #080b0f);
 }
 .k-control__header h2 { margin: 0; font: 400 2.75rem/1 var(--serif); letter-spacing: -.035em; }
 .k-control__header h2:focus { outline: none; }
-.k-control__header p { margin: .75rem 0 0; font: 400 .875rem/1.5 'Manrope Variable', Manrope, system-ui, sans-serif; color: var(--overlay-muted, #a6a9ad); }
+.k-control__header p { grid-column: 1 / -1; margin: 0; font: 400 .875rem/1.5 'Manrope Variable', Manrope, system-ui, sans-serif; color: var(--overlay-muted, #a6a9ad); }
+.k-control__header-actions { display: flex; align-items: center; gap: .35rem; white-space: nowrap; }
 .k-control__body {
   min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   padding: 0 2rem 1.35rem 1.5rem; scroll-padding-block: 1.25rem;
@@ -169,4 +170,13 @@ body.k-control-open { overflow: hidden; }
       .k-control[open] { transform: translateY(.7rem); }
     }
   }
+}
+
+/* Keep the language choice alongside the close control even at 320px. */
+@media (max-width: 365px) {
+  .k-control__header { padding-inline: 1rem; column-gap: .25rem; }
+  .k-control__header .k-control-logo { gap: .25rem; }
+  .k-control__header .k-control-logo__initial { font-size: 1.95rem; }
+  .k-control__header .k-control-logo__wordmark { font-size: 1.6rem; }
+  .k-control__header-actions { gap: .2rem; }
 }

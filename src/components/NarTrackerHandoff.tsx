@@ -1,5 +1,6 @@
 import { motion, useScroll, useTransform } from 'motion/react';
 import type { RefObject } from 'react';
+import { useLocale } from '../i18n';
 import { HeartIcon } from './Icons';
 
 interface NarTrackerHandoffProps {
@@ -7,6 +8,7 @@ interface NarTrackerHandoffProps {
 }
 
 export function NarTrackerHandoff({ targetRef }: NarTrackerHandoffProps) {
+  const { t } = useLocale();
   const { scrollYProgress } = useScroll({
     target: targetRef,
     offset: ['start 92%', 'start 34%'],
@@ -45,7 +47,7 @@ export function NarTrackerHandoff({ targetRef }: NarTrackerHandoffProps) {
           className="world-handoff__observe"
           style={{ opacity: observeOpacity, x: observeX }}
         >
-          Observe
+          {t('Observe', 'Наблюдение')}
         </motion.span>
         <motion.div
           className="world-handoff__gates"
@@ -69,8 +71,8 @@ export function NarTrackerHandoff({ targetRef }: NarTrackerHandoffProps) {
           className="world-handoff__statement"
           style={{ opacity: statementOpacity, y: statementY }}
         >
-          <span>01 · State retained</span>
-          <strong>A choice should survive the route.</strong>
+          <span>{t('01 · State retained', '01 · Выбор сохранён')}</span>
+          <strong>{t('A choice should survive the route.', 'Выбор остаётся с вами.')}</strong>
         </motion.div>
       </motion.div>
 
@@ -106,30 +108,30 @@ export function NarTrackerHandoff({ targetRef }: NarTrackerHandoffProps) {
         </div>
 
         <div className="world-handoff__copy">
-          <motion.span style={{ opacity: narStateOpacity }}>Saved choice</motion.span>
+          <motion.span style={{ opacity: narStateOpacity }}>{t('Saved choice', 'В избранном')}</motion.span>
           <motion.span
             className="world-handoff__tracker-label"
             style={{ opacity: trackerStateOpacity, x: trackerStateX }}
           >
-            Price changed
+            {t('Price changed', 'Цена изменилась')}
           </motion.span>
-          <strong>Chocolate Cake</strong>
+          <strong>{t('Chocolate Cake', 'Шоколадный торт')}</strong>
         </div>
 
         <div className="world-handoff__value">
-          <motion.span style={{ opacity: narStateOpacity }}>28.90 AZN · saved</motion.span>
+          <motion.span style={{ opacity: narStateOpacity }}>{t('28.90 AZN · saved', '28,90 AZN · в избранном')}</motion.span>
           <motion.span
             className="world-handoff__price"
             style={{ opacity: trackerStateOpacity, x: trackerStateX }}
           >
-            <s>₺1,159</s>
-            <strong>₺1,099</strong>
+            <s>{t('₺1,159', '1 159 ₺')}</s>
+            <strong>{t('₺1,099', '1 099 ₺')}</strong>
           </motion.span>
         </div>
 
         <div className="world-handoff__state">
-          <motion.span style={{ opacity: narStateOpacity }}>Remembered</motion.span>
-          <motion.span style={{ opacity: trackerStateOpacity, x: trackerStateX }}>Observed</motion.span>
+          <motion.span style={{ opacity: narStateOpacity }}>{t('Remembered', 'Сохранено')}</motion.span>
+          <motion.span style={{ opacity: trackerStateOpacity, x: trackerStateX }}>{t('Observed', 'Замечено')}</motion.span>
         </div>
       </motion.div>
     </motion.div>

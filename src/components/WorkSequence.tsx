@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n';
 import { Fragment, useLayoutEffect, useRef } from 'react';
 import { RivenChapter } from './RivenChapter';
 import { RivenHeroShip } from './RivenHeroShip';
@@ -5,7 +6,7 @@ import { RivenHomeEcho } from './RivenHomeEcho';
 import { RivenSeam } from './RivenSeam';
 import './RivenIntegration.css';
 import { projectWorlds } from '../data/projects';
-import { selectedWork, repositoryUrl, type DemoId, type Work } from '../data/work';
+import { selectedWork, workCopy, liveDemoHref, repositoryUrl, type DemoId, type Work } from '../data/work';
 import { ArrowDownIcon, ArrowIcon } from './Icons';
 import { ProjectBuildDetails } from './ProjectBuildDetails';
 import { ThreadPassage } from './thread/ThreadPassage';
@@ -23,11 +24,21 @@ const prompts: Record<DemoId, string> = {
   blaster: 'Drag or use the arrow keys to dodge the drones. Your ship fires automatically.',
 };
 
+const russianPrompts: Record<DemoId, string> = {
+  raceflow: 'После гонки 3 000 зрителей идут к метро. Помогут ли указатели сократить очередь для обычных пассажиров?',
+  abb: 'Закажите выписку, а затем проверьте заявку от лица банка. Командный прототип для Baku Design Academy.',
+  shadowops: 'ShadowOps запоминает действия в браузере. Проверьте, как он предлагает отметить повторный платёж.',
+  nar: 'Выберите торт на витрине, измените количество или сохраните его на потом.',
+  trendyol: 'Мой Telegram-бот следит за ценами. Задайте желаемую цену и проверьте, что случится, если скидка появится в полночь.',
+  blaster: 'Уклоняйтесь от дронов движением пальца или стрелками. Корабль стреляет сам.',
+};
+
 const number = (value: number) => String(value).padStart(2, '0');
 
 export function WorkSequence({ onCaseStudy }: {
   onCaseStudy: (work: Work, opener: HTMLButtonElement | null) => void;
 }) {
+  const { locale, t } = useLocale();
   const handoff = useTrackerHandoff();
   const layoutRuler = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
@@ -78,7 +89,7 @@ export function WorkSequence({ onCaseStudy }: {
                   links={<>
                     <ProjectBuildDetails project={project} onCaseStudy={onCaseStudy} />
                     <a href={repositoryUrl(work)} target="_blank" rel="noreferrer">GitHub <ArrowIcon /></a>
-                    <a className="lab__next" href="#contact" data-riven-jump="" aria-label="Contact Kamil">Contact <ArrowDownIcon /></a>
+                    <a className="lab__next" href="#contact" data-riven-jump="" aria-label={t('Contact Kamil', 'Связаться с Камилем')}>{t('Contact', 'Контакты')} <ArrowDownIcon /></a>
                   </>}
                 />
               </section>
@@ -89,9 +100,9 @@ export function WorkSequence({ onCaseStudy }: {
           <section className="lab" id={id} key={id} aria-labelledby={id + '-title'}>
             <div className="section-shell lab__shell">
               <div className="lab__head">
-                <span>Demo　{project.index} / {number(selectedWork.length)}</span>
-                <span>{work.field}</span>
-                <a data-work={work.slug} href="#work">All projects <ArrowIcon /></a>
+                <span>{t('Demo', 'Демо')}　{project.index} / {number(selectedWork.length)}</span>
+                <span>{workCopy(work, locale).field}</span>
+                <a data-work={work.slug} href="#work">{t('All projects', 'Все проекты')} <ArrowIcon /></a>
               </div>
               <div className="lab__body">
                 <div className="lab__intro">
@@ -100,7 +111,7 @@ export function WorkSequence({ onCaseStudy }: {
                     <span>{work.tech}</span>
                     <h2 id={id + '-title'}>{work.title}</h2>
                   </div>
-                  <p>{prompts[id]}</p>
+                  <p>{t(prompts[id], russianPrompts[id])}</p>
                 </div>
                 <div className="lab__stage">
                   <span className="exhibit-brackets" aria-hidden="true" />
@@ -110,11 +121,11 @@ export function WorkSequence({ onCaseStudy }: {
               <div className="lab__foot">
                 <ProjectBuildDetails project={project} onCaseStudy={onCaseStudy} />
                 <a href={repositoryUrl(work)} target="_blank" rel="noreferrer">GitHub <ArrowIcon /></a>
-                {work.demo && <a href={work.demo} target="_blank" rel="noreferrer">
-                  {id === 'trendyol' ? 'Open live bot' : id === 'nar' ? 'View live demo' : 'Full demo'} <ArrowIcon />
+                {work.demo && <a href={liveDemoHref(work, locale)} target="_blank" rel="noreferrer">
+                  {id === 'trendyol' ? t('Open live bot', 'Открыть бота') : id === 'nar' ? t('View live demo', 'На сайт') : t('Full demo', 'Полное демо')} <ArrowIcon />
                 </a>}
-                <a href={id === 'trendyol' && next?.scene === 'blaster' ? '#blaster-passage' : next ? '#' + next.scene : '#contact'} className="lab__next" data-riven-passage={id === 'trendyol' && next?.scene === 'blaster' ? '' : undefined} aria-label={next ? undefined : 'Contact Kamil'}>
-                  <span>{next ? 'Next' : 'Contact'}</span>
+                <a href={id === 'trendyol' && next?.scene === 'blaster' ? '#blaster-passage' : next ? '#' + next.scene : '#contact'} className="lab__next" data-riven-passage={id === 'trendyol' && next?.scene === 'blaster' ? '' : undefined} aria-label={next ? undefined : t('Contact Kamil', 'Связаться с Камилем')}>
+                  <span>{next ? t('Next', 'Далее') : t('Contact', 'Контакты')}</span>
                   {next && <strong>{next.title}</strong>} <ArrowDownIcon />
                 </a>
               </div>

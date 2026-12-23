@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, SVGProps } from 'react';
 import { ArrowIcon, ArrowRightIcon, CloseIcon } from './Icons';
-import { kControlSections, type SiteSectionId } from '../data/siteSections';
+import { kControlSections, siteSectionLabel, type SiteSectionId } from '../data/siteSections';
 import { workIndexPath, type Work } from '../data/work';
 import { useSound } from '../audio/SoundProvider';
 import { isSceneTransitionActive, setControlOverlayOpen } from '../utils/controlOverlay';
@@ -9,6 +9,8 @@ import { focusWithoutScrolling, navigateToScene } from '../utils/sceneNavigation
 import { KControlSpine } from './KControlSpine';
 import { KControlLogo } from './KControlLogo';
 import { OverlayScrollArea } from './OverlayScrollArea';
+import { localizedHref, useLocale } from '../i18n';
+import { LanguagePicker } from './LanguagePicker';
 
 export interface KControlProps {
   activeSection: SiteSectionId;
@@ -63,6 +65,7 @@ function isOutsideDialog(event: ReactPointerEvent<HTMLDialogElement>) {
 }
 
 export function KControl({ activeSection, builderMode, builderUnavailable, disabled = false, onBuilderModeChange, project }: KControlProps) {
+  const { locale, t } = useLocale();
   const { playSound, setSoundEnabled, soundEnabled, musicEnabled, toggleMusic } = useSound();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -126,7 +129,7 @@ export function KControl({ activeSection, builderMode, builderUnavailable, disab
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.shiftKey
-        || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k' || isEditableTarget(event.target)) return;
+        || !(event.ctrlKey || event.metaKey) || !(event.key.toLowerCase() === 'k' || (event.code === 'KeyK' && event.key.toLowerCase() === 'л')) || isEditableTarget(event.target)) return;
       if (openPalette('keyboard')) event.preventDefault();
     };
     window.addEventListener('keydown', handleShortcut);
@@ -193,12 +196,12 @@ export function KControl({ activeSection, builderMode, builderUnavailable, disab
   return (
     <>
       {showFailure && !isOpen && <span className="k-control__notice" role="status">
-        Builder Mode unavailable. Refresh to retry.
+        {t('Builder Mode unavailable. Refresh to retry.', 'Режим разработчика недоступен. Обновите страницу.')}
       </span>}
       <button aria-controls="k-control-dialog" aria-expanded={isOpen} aria-haspopup="dialog"
-        aria-keyshortcuts="Control+K Meta+K" aria-label="Open K Control" className="k-control__trigger"
+        aria-keyshortcuts="Control+K Meta+K" aria-label={t('Open K Control', 'Открыть K Control')} className="k-control__trigger"
         disabled={disabled} onClick={(event) => openPalette(event.detail === 0 ? 'keyboard' : 'pointer')} ref={triggerRef} type="button">
-        <KControlLogo compact /><span className="k-control__menu-label">Menu</span>
+        <KControlLogo compact /><span className="k-control__menu-label" lang="en">Menu</span>
       </button>
       <dialog aria-describedby="k-control-description" aria-labelledby="k-control-title" className="k-control"
         id="k-control-dialog" onCancel={(event) => { event.preventDefault(); closePalette(); }}
@@ -208,16 +211,20 @@ export function KControl({ activeSection, builderMode, builderUnavailable, disab
         onClose={handleClose} onKeyDown={handleDialogKeyDown} ref={dialogRef}>
         <div className="k-control__surface">
           <div className="k-control__header">
-            <div><h2 id="k-control-title" tabIndex={-1}><KControlLogo /><span className="sr-only">K Control</span></h2><p id="k-control-description">Navigate the site or adjust your settings.</p></div>
-            <button aria-label="Close K Control" className="k-control__close" onClick={closePalette} type="button"><CloseIcon /></button>
+            <h2 id="k-control-title" tabIndex={-1}><KControlLogo /><span className="sr-only">K Control</span></h2>
+            <div className="k-control__header-actions">
+              <LanguagePicker placement="menu" />
+              <button aria-label={t('Close K Control', 'Закрыть K Control')} className="k-control__close" onClick={closePalette} type="button"><CloseIcon /></button>
+            </div>
+            <p id="k-control-description">{t('Navigate the site or adjust your settings.', 'Разделы сайта и настройки.')}</p>
           </div>
-          <OverlayScrollArea active={isOpen} ariaLabel="Scroll K Control" showScrollbar={false} viewportClassName="k-control__body" viewportLabel="K Control content">
-            <nav aria-label="K Control destinations" className="k-control__destinations">
+          <OverlayScrollArea active={isOpen} ariaLabel={t('Scroll K Control', 'Прокрутить K Control')} showScrollbar={false} viewportClassName="k-control__body" viewportLabel={t('K Control content', 'Содержимое K Control')}>
+            <nav aria-label={t('K Control destinations', 'Разделы сайта')} className="k-control__destinations">
               <KControlSpine activeSection={activeSection} enabled={isOpen} />
               {kControlSections.map((section) => (
                 <a aria-current={section.id === activeSection ? 'location' : undefined}
                   className="k-control__destination" data-section={section.id}
-                  href={project ? (section.id === 'work' ? workIndexPath(project) : '/' + section.href) : section.href} key={section.id}
+                  href={project ? localizedHref(section.id === 'work' ? workIndexPath(project) : '/' + section.href, locale) : section.href} key={section.id}
                   onClick={(event) => {
                     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                     if (project) {
@@ -233,7 +240,7 @@ export function KControl({ activeSection, builderMode, builderUnavailable, disab
                     navigateToScene(section.id);
                   }}>
                   <i aria-hidden="true" /><span aria-hidden="true">{section.index}</span>
-                  <strong>{section.control.label}</strong><ArrowRightIcon />
+                  <strong>{siteSectionLabel(section, locale, 'menu')}</strong><ArrowRightIcon />
                 </a>
               ))}
             </nav>
@@ -243,9 +250,9 @@ export function KControl({ activeSection, builderMode, builderUnavailable, disab
                   if (builderUnavailable) return;
                   playSound(builderMode ? 'toggle-off' : 'toggle-on'); onBuilderModeChange(!builderMode);
                 }} role="switch" type="button">
-                <BuilderCubeIcon /><span className="k-control__setting-copy"><strong id="k-control-builder-label">Builder Mode</strong>
+                <BuilderCubeIcon /><span className="k-control__setting-copy"><strong id="k-control-builder-label">{t('Builder Mode', 'Режим разработчика')}</strong>
                   <small id="k-control-builder-description" aria-live="polite">
-                    {builderUnavailable ? 'Unavailable. Refresh to retry.' : 'Trace 3D scenes and demo state'}
+                    {builderUnavailable ? t('Unavailable. Refresh to retry.', 'Недоступно. Обновите страницу.') : t('Trace 3D scenes and demo state', 'Как устроены 3D-сцены и демо')}
                   </small></span>
                 <i aria-hidden="true" className="k-control__switch"><span /></i>
               </button>
@@ -254,24 +261,24 @@ export function KControl({ activeSection, builderMode, builderUnavailable, disab
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
                   <path d="M2 10v4m4-7v10m4-14v18m4-14v10m4-12v14m4-9v4" />
                 </svg>
-                <span className="k-control__setting-copy"><strong id="k-control-music-label">Background music</strong>
-                  <small id="k-control-music-description">A quiet, evolving instrumental</small></span>
+                <span className="k-control__setting-copy"><strong id="k-control-music-label">{t('Background music', 'Фоновая музыка')}</strong>
+                  <small id="k-control-music-description">{t('A quiet, evolving instrumental', 'Спокойная инструментальная тема')}</small></span>
                 <i aria-hidden="true" className="k-control__switch"><span /></i>
               </button>
               <button aria-checked={soundEnabled} aria-labelledby="k-control-sound-label" aria-describedby="k-control-sound-description"
                 className="k-control__setting" onClick={() => setSoundEnabled(!soundEnabled)} role="switch" type="button">
-                <SoundIcon enabled={soundEnabled} /><span className="k-control__setting-copy"><strong id="k-control-sound-label">Interface Sound</strong>
-                  <small id="k-control-sound-description">Subtle feedback for your actions</small></span>
+                <SoundIcon enabled={soundEnabled} /><span className="k-control__setting-copy"><strong id="k-control-sound-label">{t('Interface Sound', 'Звуки интерфейса')}</strong>
+                  <small id="k-control-sound-description">{t('Subtle feedback for your actions', 'Тихие звуки при нажатии')}</small></span>
                 <i aria-hidden="true" className="k-control__switch"><span /></i>
               </button>
             </div>
-            <nav aria-label="Contact links" className="k-control__quick">
+            <nav aria-label={t('Contact links', 'Ссылки для связи')} className="k-control__quick">
               {quickActions.map((action) => (
                 <a {...(action.href.startsWith('https:') ? { target: '_blank', rel: 'noreferrer' } : {})}
-                  href={action.href} key={action.label}><span>{action.label}</span><ArrowIcon /></a>
+                  href={action.href} key={action.label}><span>{action.label === 'Email' ? t('Email', 'Почта') : action.label}</span><ArrowIcon /></a>
               ))}
             </nav>
-            <p className="k-control__hint"><kbd>{shortcut}</kbd> to open <span aria-hidden="true">·</span> <kbd>Esc</kbd> to close</p>
+            <p className="k-control__hint"><kbd>{shortcut}</kbd> {t('to open', 'открыть')} <span aria-hidden="true">·</span> <kbd>Esc</kbd> {t('to close', 'закрыть')}</p>
           </OverlayScrollArea>
         </div>
       </dialog>

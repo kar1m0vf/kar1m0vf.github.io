@@ -1,3 +1,4 @@
+import { useLocale } from '../../i18n';
 import { useRef, useState, type CSSProperties } from 'react';
 import { raceRuns } from './RaceFixture';
 import './RaceExperiment.css';
@@ -10,10 +11,15 @@ const mean = {
 const maxMinutes = Math.ceil(Math.max(...raceRuns.flatMap(run => [run.nearest, run.signs])));
 
 export default function RaceExperiment() {
+  const { t, locale } = useLocale();
+  const number = (n: number, digits: number) => {
+    const value = n.toFixed(digits);
+    return locale === 'ru' ? value.replace('.', ',') : value;
+  };
   const [selection, setSelection] = useState(0);
   const pointer = useRef<{ id: number; x: number; y: number; scrub: boolean } | undefined>(undefined);
   const run = raceRuns[selection - 1];
-  const selectionLabel = run ? `Seed ${run.seed}` : `Mean of ${raceRuns.length}`;
+  const selectionLabel = run ? t(`Seed ${run.seed}`, `Зерно: ${run.seed}`) : t(`Mean of ${raceRuns.length}`, `Среднее по ${raceRuns.length} прогонам`);
   const { nearest, signs } = run ?? mean;
   const delta = signs - nearest;
 
@@ -24,11 +30,11 @@ export default function RaceExperiment() {
   }
 
   return (
-    <section className="race-experiment" aria-label="Recorded RaceFlow simulation">
+    <section className="race-experiment" aria-label={t('Recorded RaceFlow simulation', 'Результаты симуляции RaceFlow')}>
       <div className="race-experiment__header">
         <div>
-          <strong>Queue wait</strong>
-          <span>p95 · minutes</span>
+          <strong>{t('Queue wait', 'Время в очереди')}</strong>
+          <span>{t('p95 · minutes', 'p95 · минуты')}</span>
         </div>
         <strong className="race-experiment__selection">{selectionLabel}</strong>
       </div>
@@ -36,7 +42,7 @@ export default function RaceExperiment() {
         <input
           className="race-experiment__range"
           type="range"
-          aria-label="Recorded simulation run"
+          aria-label={t('Recorded simulation run', 'Выбор прогона симуляции')}
           aria-valuetext={selectionLabel}
           min={0}
           max={raceRuns.length}
@@ -46,12 +52,12 @@ export default function RaceExperiment() {
           style={{ '--seek-progress': `${selection / raceRuns.length * 100}%` } as CSSProperties}
         />
         <div className="race-experiment__ends" aria-hidden="true">
-          <span>Mean</span><span>Run {raceRuns.length}</span>
+          <span>{t('Mean', 'Среднее')}</span><span>{t('Run ', 'Прогон ')}{raceRuns.length}</span>
         </div>
       </div>
       <div className="race-experiment__chart" aria-hidden="true">
         <div className="race-experiment__scale">
-          <span>{maxMinutes}</span><span>{maxMinutes / 2}</span><span>0</span>
+          <span>{maxMinutes}</span><span>{String(maxMinutes / 2).replace('.', t('.', ','))}</span><span>0</span>
         </div>
         <div
           className="race-experiment__plot"
@@ -94,24 +100,23 @@ export default function RaceExperiment() {
       </div>
       <div className="race-experiment__results" role="status" aria-atomic="true">
         <div className="race-experiment__numbers">
-          <span><i />Nearest<span className="sr-only"> entrance</span><strong>{nearest.toFixed(2)}</strong></span>
-          <span><i />Fixed signs<strong>{signs.toFixed(2)}</strong></span>
-          <span>Δ min<span className="sr-only"> vs nearest entrance</span><strong>{delta.toFixed(2)}</strong></span>
-          <span>Δ %<span className="sr-only"> vs nearest entrance</span><strong>{(100 * delta / nearest).toFixed(1)}%</strong></span>
+          <span><i />{t('Nearest', 'Ближайший')}<span className="sr-only">{t(' entrance', ' вход')}</span><strong>{number(nearest, 2)}</strong></span>
+          <span><i />{t('Fixed signs', 'По указателям')}<strong>{number(signs, 2)}</strong></span>
+          <span>{t('Δ min', 'Δ мин')}<span className="sr-only">{t(' vs nearest entrance', ' относительно ближайшего входа')}</span><strong>{number(delta, 2)}</strong></span>
+          <span>Δ %<span className="sr-only">{t(' vs nearest entrance', ' относительно ближайшего входа')}</span><strong>{number(100 * delta / nearest, 1)}%</strong></span>
         </div>
         <div className="race-experiment__sample">
-          {run ? `n = ${run.n} · rank = ${Math.ceil(0.95 * run.n)}` : `${raceRuns.length} paired seeds`}
-          <span>{run ? 'Tap again for mean' : 'Tap a run to inspect'}</span>
+          {run ? `n = ${run.n} · ${t('rank', 'ранг')} = ${Math.ceil(0.95 * run.n)}` : t(`${raceRuns.length} paired seeds`, `${raceRuns.length} пары прогонов`)}
+          <span>{run ? t('Tap again for mean', 'Ещё раз, чтобы вернуться к среднему') : t('Tap a run to inspect', 'Выберите прогон на графике')}</span>
         </div>
       </div>
       <p className="race-experiment__method">
-        Recorded simulation, not live metro data. Same arrivals and six gates. Sort regular riders’ waits;
-        p95 is rank ⌈0.95 × n⌉. Average per-run p95s. Compute Δ before rounding.
+        {t('Recorded simulation, not live metro data. Same arrivals and six gates. Sort regular riders’ waits; p95 is rank ⌈0.95 × n⌉. Average per-run p95s. Compute Δ before rounding.', 'Это симуляция, а не данные метро в реальном времени. В каждой паре одинаковый поток пассажиров и шесть турникетов. Время ожидания обычных пассажиров сортируется: p95 берётся на позиции ⌈0,95 × n⌉. Затем значения p95 усредняются по прогонам. Разница Δ считается до округления.')}
       </p>
       <div className="race-experiment__sources">
-        <a href={`${source}/reports/lw10_protocol.md`} target="_blank" rel="noreferrer">Protocol ↗</a>
-        <a href={`${source}/experiments/lw10/search_runs.csv.gz`} target="_blank" rel="noreferrer">Raw runs ↗</a>
-        <a href={`${source}/experiments/lw10/search.json#L792-L873`} target="_blank" rel="noreferrer">Results ↗</a>
+        <a href={`${source}/reports/lw10_protocol.md`} target="_blank" rel="noreferrer">{t('Protocol', 'Методика')} ↗</a>
+        <a href={`${source}/experiments/lw10/search_runs.csv.gz`} target="_blank" rel="noreferrer">{t('Raw runs', 'Данные прогонов')} ↗</a>
+        <a href={`${source}/experiments/lw10/search.json#L792-L873`} target="_blank" rel="noreferrer">{t('Results', 'Результаты')} ↗</a>
       </div>
     </section>
   );

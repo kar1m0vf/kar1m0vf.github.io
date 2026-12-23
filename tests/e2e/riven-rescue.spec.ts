@@ -507,3 +507,44 @@ test('Contact stays in view when a motion preference change is followed by rotat
   await expect.poll(top).toBeLessThan(2);
   await expect(page).toHaveURL(/#contact$/);
 });
+
+test('Russian transmission carries its final period and keeps both faces on one line', async ({page}) => {
+  test.setTimeout(85_000);
+  await observe(page);
+  await page.setViewportSize({width:393,height:744});
+  await ready(page, '?lang=ru#blaster-passage');
+  const inscription = passage(page).locator('.riven-passage__phrase');
+  await scrubTo(page,.43);
+  await expect(inscription.locator('.riven-passage__tittle')).toHaveCount(1);
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width,height] of [[393,744],[320,568],[852,330]]) {
+    await page.setViewportSize({width:width!,height:height!});
+    await scrubTo(page,.43);
+    await scrubTo(page,.67);
+    await expect(inscription).toHaveAttribute('data-lens-active','');
+    const line=await lineGeometry(page);
+    for(const face of line) {
+      expect(face.text).toBe('Не гаси свет.');
+      expect(face.lines).toBe(1);
+      expect(face.left).toBeGreaterThanOrEqual(0);
+      expect(face.right).toBeLessThanOrEqual(width!);
+    }
+    const error = await inscription.evaluate(node => {
+      const token=node.querySelector<HTMLElement>('[data-riven-words="human"] [data-riven-token="свет."]')!;
+      const emitter=node.querySelector('[data-riven-receiver]')!.getBoundingClientRect();
+      const baseline=node.querySelector('[data-lens-baseline]')!.getBoundingClientRect().y;
+      const period=document.createRange();
+      period.setStart(token.firstChild!,4); period.setEnd(token.firstChild!,5);
+      const size=parseFloat(getComputedStyle(token).fontSize);
+      return Math.hypot(emitter.x+emitter.width/2-period.getBoundingClientRect().left-size*.1065,
+        emitter.y+emitter.height/2-baseline+size*.0435);
+    });
+    expect(error).toBeLessThan(1);
+    const held=await inkShot(page);
+    await scrubTo(page,.84); await scrubTo(page,.67);
+    expect(changedPixels(held,await inkShot(page))).toBeLessThan(.002);
+  }
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(passage(page).locator('.riven-passage__art')).toBeHidden();
+  await expect(passage(page).locator('.riven-passage__still')).toHaveText('Не гаси свет.');
+});

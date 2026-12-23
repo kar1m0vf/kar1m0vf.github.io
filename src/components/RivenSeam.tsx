@@ -1,21 +1,24 @@
-import { Fragment, useEffect, useRef } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef } from 'react';
+import { getLocale, useLocale, type Locale } from '../i18n';
+import { prepareRussianFonts } from '../i18n/fonts';
 import { controlOverlayEvent, isSceneRenderingSuspended } from '../utils/controlOverlay';
 import { focusWithoutScrolling, sceneJumpEvent } from '../utils/sceneNavigation';
 import { ExistingWreckage } from './ExistingWreckage';
 import { ArrowIcon } from './Icons';
 import { afterGlassResize } from './flightRaster';
 import { makeGate, ramp as ease } from './orbitGate';
-import { passageWords, registerPassageType, transmissionEnd, transmissionStart } from './passageType';
+import { passageWords, russianPassageWords, registerPassageType, transmissionEnd, transmissionStart } from './passageType';
 import './RivenSeam.css';
 
-const line = passageWords.join(' ');
-function PassageWords() {
-  return <>{passageWords.map((text, i) =>
+function PassageWords({words}:{words:readonly string[]}) {
+  return <>{words.map((text, i) =>
     <Fragment key={text}>{i > 0 ? ' ' : null}<span data-riven-token={text}>{text}</span></Fragment>
   )}</>;
 }
 let prewarmed = false;
-function preparePassage() {
+function preparePassage(locale:Locale) {
+  if(locale==='ru') void prepareRussianFonts();
+  else void document.fonts?.load('28px "Riven Display"').catch(() => undefined);
   if (prewarmed) return;
   prewarmed = true;
   ['game-orbit.webp', 'game-debris.webp', 'game-dawn.webp'].forEach(file => {
@@ -24,7 +27,6 @@ function preparePassage() {
     image.src = '/riven-orbit/' + file;
     void image.decode?.().catch(() => undefined);
   });
-  void document.fonts?.load('28px "Riven Display"').catch(() => undefined);
 }
 const traceParts = ['grid', 'area', 'target', 'line', 'endpoint-outline', 'endpoint-fill'] as const;
 const unit = (n: number) => Math.max(0, Math.min(1, n));
@@ -41,6 +43,10 @@ function passagePhase(p: number) {
 
 /** A native-scroll cut: every CSS value is sampled from this section's document position. */
 export function RivenSeam() {
+  const {locale,t}=useLocale();
+  const words=locale==='ru' ? russianPassageWords : passageWords;
+  const changeType=useRef<((next:Locale)=>void) | null>(null);
+  useLayoutEffect(()=>{ changeType.current?.(locale); },[locale]);
   const section = useRef<HTMLElement>(null);
   const sticky = useRef<HTMLDivElement>(null);
   const graph = useRef<SVGSVGElement>(null);
@@ -58,7 +64,8 @@ export function RivenSeam() {
 
     const liveDemo = source?.closest<HTMLElement>('.lab__shell');
     const phrase = host.querySelector<HTMLElement>('.riven-passage__phrase')!;
-    const type = registerPassageType(phrase);
+    let language=getLocale();
+    let type = registerPassageType(phrase,language);
     const emitter = host.querySelector<HTMLElement>('[data-riven-receiver]');
     const beacon = hero?.querySelector<HTMLElement>('.riven-beacon');
     const gate = makeGate(field.current, aft.current, fore.current, struts.current);
@@ -259,7 +266,7 @@ export function RivenSeam() {
       window.removeEventListener('scroll', queue);
       stop();
       if (close && !reduced.matches && !document.hidden) {
-        preparePassage(); type.warm();
+        preparePassage(language); type.warm();
         // Warm the detailed deck plates on the approach, not when the
         // observer wakes below the completed cut or on a restored fragment.
         if (host.getBoundingClientRect().top >= 0) gate.prepare();
@@ -277,6 +284,16 @@ export function RivenSeam() {
       cancelAnimationFrame(pending);
       draw(true);
       queue();
+    };
+    changeType.current=(next)=>{
+      if(next===language) return;
+      type.dispose(); language=next; type=registerPassageType(phrase,language);
+      if(close && !reduced.matches && !document.hidden) {
+        preparePassage(language); type.warm();
+        // Sample the committed scroll position, not an opening frame. The
+        // camera, existing gate scene, scroll observers and light are retained.
+        previous=Number.NaN; cancelAnimationFrame(pending); draw(true);
+      }
     };
     const unwatchGlass = afterGlassResize(onPositionChange);
     const proximity = new IntersectionObserver(([entry]) => {
@@ -304,7 +321,7 @@ export function RivenSeam() {
     if (typeof reduced.addEventListener === 'function') reduced.addEventListener('change', sync);
     else reduced.addListener?.(sync);
     return () => {
-      stop();
+      stop(); changeType.current=null; type.dispose();
       glass.disconnect(); host.removeAttribute('data-riven-ambient');
       window.removeEventListener(controlOverlayEvent,syncClock);
       unwatchGlass(); gate.dispose();
@@ -324,7 +341,7 @@ export function RivenSeam() {
   }, []);
 
   return <section className="riven-passage" id="blaster-passage" ref={section} aria-labelledby="riven-passage-heading">
-    <h2 className="riven-passage__sr" id="riven-passage-heading">Riven Orbit passage</h2>
+    <h2 className="riven-passage__sr" id="riven-passage-heading">{t('Riven Orbit passage','Переход в Riven Orbit')}</h2>
     <div className="riven-passage__stage" ref={sticky}>
       <div className="riven-passage__art" aria-hidden="true">
         <div className="riven-passage__black" />
@@ -350,17 +367,17 @@ export function RivenSeam() {
         <div className="riven-passage__deck"><canvas ref={fore} width="0" height="0" /></div>
         <canvas className="riven-passage__field" ref={field} width="0" height="0" />
         <div className="riven-passage__struts" hidden ref={struts} />
-        <div className="riven-passage__phrase">
-          <p className="riven-passage__words riven-passage__words--human" data-riven-words="human"><PassageWords /><span data-lens-baseline="" /></p>
-          <p className="riven-passage__words riven-passage__words--orbit" data-riven-words="orbit"><PassageWords /></p>
+        <div className="riven-passage__phrase" data-inscription-lang={locale}>
+          <p className="riven-passage__words riven-passage__words--human" data-riven-words="human"><PassageWords words={words} /><span data-lens-baseline="" /></p>
+          <p className="riven-passage__words riven-passage__words--orbit" data-riven-words="orbit"><PassageWords words={words} /></p>
           <svg className="riven-passage__lens" viewBox="0 -120 1000 155" focusable="false" aria-hidden="true">
 </svg>
           <div className="riven-passage__receiver" data-riven-receiver=""></div>
         </div>
       </div>
-      <p className="riven-passage__still">{line}</p>
+      <p className="riven-passage__still">{words.join(' ')}</p>
       <a ref={skip} className="story-link riven-passage__skip" href="#blaster" data-riven-skip-passage="" data-riven-jump="">
-        Next · Blaster <ArrowIcon />
+        {t('Next · Blaster','Далее · Blaster')} <ArrowIcon />
       </a>
     </div>
   </section>;

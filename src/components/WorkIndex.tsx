@@ -1,8 +1,9 @@
+import { localizedHref, useLocale } from '../i18n';
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useSound } from '../audio/SoundProvider';
 import { galleryFor } from '../data/projects';
 import { ResponsiveImage } from './ResponsiveImage';
-import { selectedWork, workPath } from '../data/work';
+import { selectedWork, workCopy, workPath } from '../data/work';
 import { ArrowIcon, ArrowRightIcon, ArrowDownIcon } from './Icons';
 import { readSelectedWork, rememberSelection, restoreSelection } from '../utils/portfolioHistory';
 import './WorkIndex.css';
@@ -12,6 +13,7 @@ const wrap = (value: number) => (value % count + count) % count;
 const number = (index: number) => String(index + 1).padStart(2, '0');
 
 export function WorkIndex() {
+  const { locale, t } = useLocale();
   const [active, setActive] = useState(readSelectedWork);
   useEffect(() => {
     const restore = () => setActive(readSelectedWork());
@@ -19,6 +21,7 @@ export function WorkIndex() {
     return () => window.removeEventListener(restoreSelection, restore);
   }, []);
   const preview = selectedWork[active]!;
+  const copy = workCopy(preview, locale);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const { playSound } = useSound();
   const drag = useRef<{ x: number; y: number } | null>(null);
@@ -68,14 +71,14 @@ export function WorkIndex() {
     <section className="work-index" id="work" aria-labelledby="work-heading" data-selection={active}>
       <div className="section-shell work-index__layout">
         <div className="work-index__head">
-          <h2 id="work-heading">Selected work</h2>
+          <h2 id="work-heading">{t('Selected work', 'Проекты')}</h2>
           <div className="work-index__controls">
-            <button type="button" aria-label="Previous project" onClick={() => select(active - 1)}><ArrowRightIcon /></button>
+            <button type="button" aria-label={t('Previous project', 'Предыдущий проект')} onClick={() => select(active - 1)}><ArrowRightIcon /></button>
             <span aria-hidden="true">{number(active)} <i>/</i> {number(count - 1)}</span>
-            <button type="button" aria-label="Next project" onClick={() => select(active + 1)}><ArrowRightIcon /></button>
+            <button type="button" aria-label={t('Next project', 'Следующий проект')} onClick={() => select(active + 1)}><ArrowRightIcon /></button>
           </div>
         </div>
-        <div className="work-index__tabs" role="tablist" aria-label="Projects" onKeyDown={navigate}>
+        <div className="work-index__tabs" role="tablist" aria-label={t('Projects', 'Проекты')} onKeyDown={navigate}>
           {selectedWork.map((work, i) => (
             <button type="button" key={work.slug} id={'tab-' + work.slug} role="tab"
               aria-selected={i === active} tabIndex={i === active ? 0 : -1} aria-controls="project-preview"
@@ -87,32 +90,32 @@ export function WorkIndex() {
           ))}
         </div>
 
-        <a className="work-index__stage" href={workPath(preview)} aria-label={'Read about ' + preview.title}
+        <a className="work-index__stage" href={localizedHref(workPath(preview), locale)} aria-label={t('Read about ', 'О проекте ') + preview.title}
           draggable={false} tabIndex={-1} onPointerDown={startDrag} onPointerUp={finishDrag}
           onPointerCancel={() => { drag.current = null; }}
           onClick={event => { if (swiped.current && event.detail) event.preventDefault(); }}>
           <span className="exhibit-brackets" aria-hidden="true" />
           <span className="exhibit-image">
             {selectedWork.map((work, i) => (
-              <ResponsiveImage key={work.slug} media={galleryFor(work)[0]!} hidden={active !== i} alt={work.alt} />
+              <ResponsiveImage key={work.slug} media={galleryFor(work)[0]!} hidden={active !== i} alt={workCopy(work, locale).alt} />
             ))}
           </span>
-          <span key={preview.slug} className="exhibit-id" aria-hidden="true">FIG. {number(active)}　—　{preview.field}</span>
+          <span key={preview.slug} className="exhibit-id" aria-hidden="true">{t('FIG.', 'РИС.')} {number(active)}　—　{copy.field}</span>
         </a>
         <div className="work-index__panel" id="project-preview" role="tabpanel" aria-labelledby={'tab-' + preview.slug}>
           <div key={preview.slug} className="work-index__caption" aria-live="polite" aria-atomic="true">
             <span>{preview.tech}</span>
             <h3>{preview.title}</h3>
-            <p>{preview.summary}</p>
+            <p>{copy.summary}</p>
           </div>
           <div className="work-index__links">
             {selectedWork.map((work, i) => (
-              <a key={work.slug} href={workPath(work)} hidden={active !== i} className="button button--primary">
-                Case study <ArrowIcon />
+              <a key={work.slug} href={localizedHref(workPath(work), locale)} hidden={active !== i} className="button button--primary">
+                {t('Case study', 'О проекте')} <ArrowIcon />
               </a>
             ))}
-            <a className="story-link" href={'#' + preview.scene}>Try it here <ArrowDownIcon /></a>
-            {preview.slug === 'baku-raceflow' && <a className="work-index__credit" href="https://www.openstreetmap.org/copyright">Map © OpenStreetMap</a>}
+            <a className="story-link" href={'#' + preview.scene}>{t('Try it here', 'Попробовать')} <ArrowDownIcon /></a>
+            {preview.slug === 'baku-raceflow' && <a className="work-index__credit" href="https://www.openstreetmap.org/copyright">{t('Map', 'Карта')} © OpenStreetMap</a>}
           </div>
         </div>
       </div>

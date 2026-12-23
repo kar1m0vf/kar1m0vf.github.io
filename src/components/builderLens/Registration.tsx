@@ -1,3 +1,4 @@
+import { useLocale } from '../../i18n';
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import './Registration.css';
@@ -5,17 +6,18 @@ import './Registration.css';
 interface MarkState { scene: string; leaving?: boolean | undefined; standby?: boolean | undefined }
 function HtmlMarks({ host, scene, leaving }: MarkState & { host: HTMLElement }) {
   const ref = useRef<HTMLElement>(null);
+  const { t } = useLocale();
   useLayoutEffect(() => {
     if (!host.matches('.entry-rotate')) return;
     const label = ref.current;
     if (!label) return;
     // The caption is a local box size. The observer never places the frame.
-    const size = () => { label.dataset.size = host.offsetWidth + ' px · input area'; };
+    const size = () => { label.dataset.size = host.offsetWidth + t(' px · input area', ' px · зона ввода'); };
     const observer = new ResizeObserver(size);
     observer.observe(host);
     size();
     return () => observer.disconnect();
-  }, [host]);
+  }, [host, t]);
   const aperture = host.matches('.thread-story__sticky,.continuity-canvas,.letter-art');
   return createPortal(<b ref={ref} className="builder-lens__marks" data-registration={scene}
     data-leaving={leaving || undefined} data-anchor-kind={aperture ? 'aperture' : undefined} aria-hidden="true">

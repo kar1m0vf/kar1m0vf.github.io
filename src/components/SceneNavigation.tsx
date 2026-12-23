@@ -185,7 +185,17 @@ export function SceneNavigation({ enabled = true }: { enabled?: boolean } = {}) 
         rememberPosition();
         return;
       }
-      if (url.pathname !== location.pathname || url.search !== location.search || !url.hash) return;
+      if (url.pathname !== location.pathname || !url.hash) return;
+      if (url.search !== location.search) {
+        // Older absolute home anchors omit the locale. They still refer to the
+        // current scene; do not reload WebGL or replace the address's language.
+        const current = new URLSearchParams(location.search);
+        const requested = url.searchParams.get('lang');
+        if (requested && requested !== document.documentElement.lang) return;
+        current.delete('lang');
+        url.searchParams.delete('lang');
+        if (url.searchParams.toString() !== current.toString()) return;
+      }
       let id: string;
       try { id = decodeURIComponent(url.hash.slice(1)); } catch { return; }
       const element = document.getElementById(id);

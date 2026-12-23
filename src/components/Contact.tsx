@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { motion, useScroll, useTransform } from 'motion/react';
 import { ArrowIcon } from './Icons';
@@ -20,6 +21,7 @@ const subscribeReduced = (notify: () => void) => {
 };
 
 export function Contact({ onReady }: { onReady?: () => void }) {
+  const { t } = useLocale();
   const root = useRef<HTMLElement>(null);
   const horizon = useRef<HTMLImageElement>(null);
   const [horizonReady, setHorizonReady] = useState(false);
@@ -82,7 +84,7 @@ export function Contact({ onReady }: { onReady?: () => void }) {
       <div className="letter-stage">
         <motion.div className="letter-art" aria-hidden="true" style={reduced ? {} : { opacity: approach }}>
           <div className="departure-plate">
-            <span className="departure-index">FIG. 06 <i>/</i> LANCER · DEPARTURE</span>
+            <span className="departure-index">{t("FIG. 06", "РИС. 06")} <i>/</i> {t("LANCER · DEPARTURE", "LANCER · ВЫЛЕТ")}</span>
             <svg className="departure-orbits" viewBox="0 0 400 400" fill="none" aria-hidden="true" focusable="false">
               <g stroke="currentColor" strokeWidth=".8">
                 <circle cx="200" cy="200" r="176" strokeDasharray="507 54 158 389" transform="rotate(25 200 200)" />
@@ -94,19 +96,19 @@ export function Contact({ onReady }: { onReady?: () => void }) {
           <ThreadSculpture framing="closing" onReady={onReady} progress={progress} reduced={reduced} />
         </motion.div>
         <div className="letter-copy">
-          <p className="letter-label">Contact <span /> Baku, Azerbaijan</p>
-          <h2>Let’s talk.</h2>
-          <p className="letter-invite">Looking for a developer who works with React and Python? Tell me about your project.</p>
+          <p className="letter-label">{t("Contact", "Контакты")} <span /> {t("Baku, Azerbaijan", "Баку, Азербайджан")}</p>
+          <h2>{t("Let’s talk.", "Напишите.")}</h2>
+          <p className="letter-invite">{t("Looking for a developer who works with React and Python? Tell me about your project.", "Ищете разработчика, который работает с React и Python? Расскажите мне о своём проекте.")}</p>
           <div className="letter-send">
-            <a aria-label="Email Kamil Kerimov" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}<ArrowIcon /></a>
-            <button aria-label="Copy email address" data-copied={copyStatus === 'copied'} aria-busy={copyStatus === 'copying'}
-              onClick={copyEmail} type="button" title="Copy email address">
+            <a aria-label={t("Email Kamil Kerimov", "Написать Камилю Керимову")} href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}<ArrowIcon /></a>
+            <button aria-label={t("Copy email address", "Скопировать электронный адрес")} data-copied={copyStatus === 'copied'} aria-busy={copyStatus === 'copying'}
+              onClick={copyEmail} type="button" title={t("Copy email address", "Скопировать электронный адрес")}>
               <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinejoin="round">
                 <g><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M15 5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h1" /></g>
                 <path strokeLinecap="round" d="m5 12 4 4L19 6" />
               </svg>
             </button>
-            <span role="status">{copyStatus === 'copied' ? 'Email copied.' : copyStatus === 'error' ? 'Select the email address to copy it.' : ''}</span>
+            <span role="status">{copyStatus === 'copied' ? t('Email copied.', 'Адрес скопирован.') : copyStatus === 'error' ? t('Select the email address to copy it.', 'Выделите адрес и скопируйте его.') : ''}</span>
           </div>
         </div>
         <ContactLinks />

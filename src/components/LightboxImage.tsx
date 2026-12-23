@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
+import { useLocale } from '../i18n';
 import type { ProjectMedia } from '../types';
 import { ResponsiveImage } from './ResponsiveImage';
 
@@ -23,6 +24,7 @@ interface LightboxImageProps {
 export const LightboxImage = forwardRef<LightboxImageHandle, LightboxImageProps>(function LightboxImage({
   active, multiple, index, media, onDisposed, onFailed, onReady, onStep, onZoomChange, suppressClick,
 }, ref) {
+  const { t } = useLocale();
   const viewportRef = useRef<HTMLDivElement>(null);
   const captureRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ pointer: number; x: number; y: number; left: number; top: number } | null>(null);
@@ -202,10 +204,10 @@ export const LightboxImage = forwardRef<LightboxImageHandle, LightboxImageProps>
   return (
     <div
       aria-label={!multiple
-        ? (zoom === 1 ? 'Project image. Enlarge with the zoom controls to explore.' : 'Enlarged project image. Scroll or drag to explore.')
+        ? (zoom === 1 ? t('Project image. Enlarge with the zoom controls to explore.', 'Снимок проекта. Увеличьте его кнопкой «Плюс», чтобы рассмотреть детали.') : t('Enlarged project image. Scroll or drag to explore.', 'Снимок увеличен. Прокручивайте или перетаскивайте его, чтобы рассмотреть детали.'))
         : zoom === 1
-        ? 'Project image. Swipe left or right to change photos. Enlarge with the zoom controls to explore.'
-        : 'Enlarged project image. Scroll or drag to explore. Use Previous and Next to change photos.'}
+        ? t('Project image. Swipe left or right to change photos. Enlarge with the zoom controls to explore.', 'Снимок проекта. Листайте влево или вправо. Для увеличения нажмите «Плюс».')
+        : t('Enlarged project image. Scroll or drag to explore. Use Previous and Next to change photos.', 'Снимок увеличен. Перемещайтесь по нему прокруткой или перетаскиванием. Кнопки «Назад» и «Далее» переключают снимки.')}
       className="media-lightbox__image"
       data-dragging={dragging}
       data-zoom={zoom}

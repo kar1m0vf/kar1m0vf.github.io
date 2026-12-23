@@ -1,3 +1,4 @@
+import type { Locale } from '../i18n';
 import type { ProjectTheme } from '../types';
 
 export type DemoId = 'raceflow' | 'abb' | 'shadowops' | ProjectTheme;
@@ -119,3 +120,63 @@ export function workFromPath(path: string) {
 
 export const workIndexPath = (work: Work) => `/?project=${encodeURIComponent(work.slug)}#work`;
 export const caseStudyTitle = (work: Work) => `${work.title} — ${work.field} by Kamil Kerimov`;
+
+/** Routing keeps a single canonical Work reference. Localize its copy, not the object. */
+export type WorkCopy = Pick<Work, 'field' | 'summary' | 'question' | 'description' | 'alt'>;
+
+const russianWork = {
+  raceflow: {
+    field: 'Пассажиропоток',
+    summary: 'Я смоделировал, как 3 000 болельщиков идут от трассы к двум станциям бакинского метро.',
+    question: 'Можно ли пройти чуть дальше, чтобы меньше стоять в очереди?',
+    description: 'Я смоделировал путь зрителей до двух станций метро после Гран-при Баку и очереди к турникетам. Я сравнил 27 вариантов: куда направлять зрителей и сколько турникетов открывать.',
+    alt: 'Карта маршрутов зрителей к станциям «Сахил» и «Ичеришехер» в Baku RaceFlow',
+  },
+  abb: {
+    field: 'Банковский прототип',
+    summary: 'Одна заявка с двух сторон: клиент заказывает выписку, сотрудник банка её проверяет.',
+    question: 'Что происходит с заявкой после отправки?',
+    description: 'Для прототипа в Baku Design Academy я сделал форму заказа документов из семи шагов на азербайджанском и рабочий экран сотрудника банка на английском.',
+    alt: 'Выбор документа в азербайджанском интерфейсе прототипа ABB',
+  },
+  shadowops: {
+    field: 'Автоматизация задач',
+    summary: 'Один раз покажите, как выполнить задачу в браузере. Проверьте предложенные шаги до запуска.',
+    question: 'За кем последнее слово, когда ИИ повторяет ваши действия?',
+    description: 'Я сделал инструмент, который превращает показанные в браузере действия в план. Сначала человек проверяет шаги, и только потом инструмент может их выполнить.',
+    alt: 'Демо ShadowBank в ShadowOps: экран оспаривания платежей',
+  },
+  nar: {
+    field: 'Интернет-магазин',
+    summary: 'Найдите торт по вкусу. Выбранные десерты останутся в корзине, даже если закрыть вкладку.',
+    question: 'Как найти торт, если знаешь только вкус?',
+    description: 'Я сделал на React витрину кондитерской: здесь можно искать по ингредиентам, сохранять любимые десерты и возвращаться к своей корзине.',
+    alt: 'Витрина Nar Patisserie с шоколадным тортом на главной странице',
+  },
+  trendyol: {
+    field: 'Telegram-бот',
+    summary: 'Бот следит за ценами и не тревожит вас в тихие часы.',
+    question: 'Можно ли следить за ценами на несколько товаров в одном чате?',
+    description: 'Я сделал Telegram-бота, который отслеживает цены и ведёт их историю. Прежде чем отправить уведомление, он проверяет, снизилась ли цена до нужной и не начались ли тихие часы.',
+    alt: 'Логотип бота Price Tracker for Trendyol',
+  },
+  blaster: {
+    field: 'Аркада',
+    summary: 'После поражения игра повторяет последние пять секунд: можно увидеть, где вы ошиблись.',
+    question: 'Что пошло не так за последние пять секунд?',
+    description: 'Я разработал аркаду с повтором после каждого поражения, собрал её для Windows и сделал короткую браузерную версию для портфолио.',
+    alt: 'Кадр из Blaster для ПК: бой с волной Neon Belt',
+  },
+} as const satisfies Record<DemoId, WorkCopy>;
+
+export function workCopy(work: Work, locale: Locale): WorkCopy {
+  return locale === 'ru' ? russianWork[work.scene] : work;
+}
+
+/** Only these two standalone project sites have a verified English/Russian switch. */
+export function liveDemoHref(work: Work, locale: Locale): string | undefined {
+  if (locale !== 'ru' || !work.demo || (work.scene !== 'shadowops' && work.scene !== 'raceflow')) return work.demo;
+  const link = new URL(work.demo);
+  link.searchParams.set('lang', 'ru');
+  return link.href;
+}

@@ -178,6 +178,9 @@ const exerciseScrollbar = async ({ page, dialog, viewport, scrollbarName, header
   const header = dialog.locator(headerSelector);
   const close = dialog.getByRole('button', { name: closeName, exact: true });
   await expect(scrollbar).toBeVisible();
+  const cue = dialog.locator('.overlay-scroll-area__cue');
+  await expect(cue).toHaveAttribute('data-more', '');
+  await expect(cue).toHaveCSS('pointer-events', 'none');
   // Wait only for the overlay's entrance, not the process's repeating animations.
   await dialog.evaluate(async (element) => {
     await Promise.all(element.getAnimations({ subtree: true })
@@ -195,9 +198,11 @@ const exerciseScrollbar = async ({ page, dialog, viewport, scrollbarName, header
   await scrollbar.focus();
   await scrollbar.press('End');
   await expect(scrollbar).toHaveAttribute('aria-valuenow', '100');
+  await expect(cue).not.toHaveAttribute('data-more', '');
   await expect.poll(() => viewport.evaluate((element) => Math.abs(element.scrollTop - (element.scrollHeight - element.clientHeight)))).toBeLessThanOrEqual(2);
   await scrollbar.press('Home');
   await expect(scrollbar).toHaveAttribute('aria-valuenow', '0');
+  await expect(cue).toHaveAttribute('data-more', '');
   await expect.poll(() => viewport.evaluate((element) => element.scrollTop)).toBeLessThanOrEqual(1);
 
   const thumbBounds = (await scrollbar.boundingBox())!;
@@ -249,6 +254,11 @@ test('K Control scrolls without a custom or native scrollbar', async ({ page }) 
   const header = dialog.locator('.k-control__header');
   await expect(dialog.getByRole('scrollbar')).toHaveCount(0);
   await expect(dialog.locator('.overlay-scroll-area__rail')).toHaveCount(0);
+  const cue = dialog.locator('.overlay-scroll-area__cue');
+  await expect(cue).toHaveAttribute('data-more', '');
+  await expect(cue).toContainText('More below');
+  await expect(cue).toHaveAttribute('aria-hidden', 'true');
+  await expect(cue).toHaveCSS('transition-property', 'opacity');
   await expect(viewport).toHaveCSS('scrollbar-width', 'none');
   await expect.poll(() => viewport.evaluate(el => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0);
   await dialog.evaluate(async el => { await Promise.all(el.getAnimations().map(animation => animation.finished)); });
@@ -259,10 +269,12 @@ test('K Control scrolls without a custom or native scrollbar', async ({ page }) 
   await viewport.focus();
   await viewport.press('End');
   await expect.poll(() => viewport.evaluate(el => Math.abs(el.scrollTop - (el.scrollHeight - el.clientHeight)))).toBeLessThanOrEqual(2);
+  await expect(cue).not.toHaveAttribute('data-more', '');
   await expect(dialog.getByRole('link', { name: 'LinkedIn' })).toBeInViewport();
   expect(Math.abs(await header.evaluate(el => el.getBoundingClientRect().top) - headerTop)).toBeLessThan(1);
   await viewport.press('Home');
   await expect.poll(() => viewport.evaluate(el => el.scrollTop)).toBeLessThanOrEqual(1);
+  await expect(cue).toHaveAttribute('data-more', '');
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(opener).toBeFocused();
@@ -306,8 +318,115 @@ test('each demo explains one decision, suggests a local action and hides the unu
     const body = dialog.locator('.project-build__body');
     await expect.poll(() => body.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
     await expect(dialog.locator('.overlay-scroll-area__rail')).toBeHidden();
+    await expect(dialog.locator('.overlay-scroll-area__cue')).not.toHaveAttribute('data-more', '');
     await expect(dialog.getByRole('scrollbar')).toHaveCount(0);
     await dialog.getByRole('button', { name: 'Back to project' }).click();
     await expect(opener).toBeFocused();
   }
+});
+
+test('custom track pages, repeats while held and stops; shift-click and Space behave like a native rail', async ({ page }) => {
+  test.setTimeout(75_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await ready(page, '#blaster');
+  await page.locator('#blaster .project-build-trigger').click();
+  const dialog = page.locator('#blaster-build-details');
+  const body = dialog.locator('.project-build__body');
+  const rail = dialog.locator('.overlay-scroll-area__rail');
+  const thumb = dialog.getByRole('scrollbar');
+  await expect(thumb).toBeVisible();
+  await expect(thumb).toHaveCSS('transition-property', 'none');
+  // A large controlled overflow exercises several page steps, not just a
+  // single short story. The spacer exists only in this browser test.
+  await body.evaluate(el => {
+    const spacer = document.createElement('div');
+    spacer.style.cssText = 'grid-column:1/-1;height:2400px;flex:none';
+    el.append(spacer);
+    el.scrollTop = 0;
+  });
+  const measure = () => body.evaluate(el => ({ top: el.scrollTop, max: el.scrollHeight - el.clientHeight, height: el.clientHeight }));
+  await expect.poll(async () => (await measure()).max).toBeGreaterThan(2000);
+  await page.waitForTimeout(100);
+  const bounds = (await rail.boundingBox())!;
+  const x = bounds.x + bounds.width / 2;
+  const y = bounds.y + bounds.height - 8;
+  const height = (await measure()).height;
+  const step = height - Math.min(40, height * .125);
+  await page.mouse.click(x, y);
+  await expect.poll(async () => Math.abs((await measure()).top - step)).toBeLessThanOrEqual(2);
+
+  await thumb.press('Home');
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await expect.poll(async () => (await measure()).top, { timeout: 3000 }).toBeGreaterThan(step * 2);
+  await page.mouse.up();
+  const released = (await measure()).top;
+  await page.waitForTimeout(450);
+  expect((await measure()).top).toBe(released);
+  await expect(rail).not.toHaveAttribute('data-paging', 'true');
+
+  await thumb.press('Home');
+  await page.keyboard.down('Shift');
+  await page.mouse.click(x, bounds.y + bounds.height * .55);
+  await page.keyboard.up('Shift');
+  await expect.poll(async () => (await measure()).top / (await measure()).max).toBeGreaterThan(.45);
+
+  await thumb.press('Home');
+  await thumb.press('Space');
+  await expect.poll(async () => Math.abs((await measure()).top - step)).toBeLessThanOrEqual(2);
+  await thumb.press('Shift+Space');
+  await expect.poll(async () => (await measure()).top).toBeLessThanOrEqual(1);
+  await thumb.press('End');
+  await expect(thumb).toHaveAttribute('aria-valuenow', '100');
+  await expect(dialog.locator('.overlay-scroll-area__cue')).not.toHaveAttribute('data-more', '');
+});
+
+test('touch thumb coasts after release and immediately stops on a new touch', async ({ browser, baseURL }) => {
+  test.setTimeout(80_000);
+  const context = await browser.newContext({ baseURL: baseURL ?? 'http://127.0.0.1:4173', viewport: { width: 393, height: 640 },
+    deviceScaleFactor: 1, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  try {
+    await page.goto('/#blaster', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.site')).toHaveAttribute('aria-busy', 'false', { timeout: 50_000 });
+    await page.locator('#blaster .project-build-trigger').tap();
+    const dialog = page.locator('#blaster-build-details');
+    const body = dialog.locator('.project-build__body');
+    const rail = dialog.locator('.overlay-scroll-area__rail');
+    const thumb = dialog.getByRole('scrollbar');
+    await expect(thumb).toBeVisible();
+    await body.evaluate(el => {
+      const spacer = document.createElement('div');
+      spacer.style.cssText = 'grid-column:1/-1;height:1600px;flex:none';
+      el.append(spacer);
+      el.scrollTop = 0;
+    });
+    await page.waitForTimeout(150);
+
+    const cdp = await context.newCDPSession(page);
+    const dispatch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const bounds = (await thumb.boundingBox())!;
+    const x = bounds.x + bounds.width / 2;
+    const y = bounds.y + bounds.height / 2;
+    await dispatch('touchStart', x, y);
+    for (let i = 1; i <= 4; i++) {
+      await page.waitForTimeout(25);
+      await dispatch('touchMove', x, y + i * 5);
+    }
+    await dispatch('touchEnd');
+    const released = await body.evaluate(el => el.scrollTop);
+    await expect.poll(() => body.evaluate(el => el.scrollTop)).toBeGreaterThan(released + 4);
+    await expect(rail).toHaveAttribute('data-coasting', 'true');
+
+    const current = (await thumb.boundingBox())!;
+    await dispatch('touchStart', current.x + current.width / 2, current.y + current.height / 2);
+    await expect(rail).not.toHaveAttribute('data-coasting', 'true');
+    const stopped = await body.evaluate(el => el.scrollTop);
+    await page.waitForTimeout(180);
+    await dispatch('touchEnd');
+    await page.waitForTimeout(180);
+    expect(Math.abs(await body.evaluate(el => el.scrollTop) - stopped)).toBeLessThanOrEqual(1);
+  } finally { await context.close(); }
 });

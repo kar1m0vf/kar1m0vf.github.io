@@ -138,6 +138,9 @@
 .builder-lens__marks[data-registration=top][data-anchor-kind=aperture]::before { content: 'WebGL view'; }
 .builder-lens__marks[data-registration=contact][data-anchor-kind=aperture]::before { content: 'GLIDER STAGE'; }
 
+html:lang(ru) .builder-lens__marks[data-registration=top][data-anchor-kind=aperture]::before { content: 'Область WebGL'; }
+html:lang(ru) .builder-lens__marks[data-registration=contact][data-anchor-kind=aperture]::before { content: 'КОРАБЛЬ LANCER'; }
+
 @media (max-aspect-ratio: 98/100) {
   .builder-lens__marks[data-registration=top][data-anchor-kind=aperture] {
     top: 49%;

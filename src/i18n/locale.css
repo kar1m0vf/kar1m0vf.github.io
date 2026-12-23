@@ -1,0 +1,35 @@
+/* Language-specific companions retain the original English faces and metrics. */
+@font-face {
+  font-family: 'Afterlight Editorial Cyrillic';
+  src: url('/fonts/ru/afterlight-editorial-ru-regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Afterlight Editorial Cyrillic';
+  src: url('/fonts/ru/afterlight-editorial-ru-italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Riven Display Cyrillic';
+  src: url('/riven-orbit/RivenDisplayCyrillic-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+html[lang="ru"] {
+  --serif: 'Afterlight Editorial Cyrillic', 'Instrument Serif', Georgia, serif;
+}
+html[lang="ru"] :is(.flight__reply,.flight__home,.riven-voice) {
+  font-family: 'Afterlight Editorial Cyrillic', 'Instrument Serif', Georgia, serif;
+}
+html[lang="ru"] :is(.afterlight-title h3,.riven-wordmark > span) {
+  font-family: 'Riven Display Cyrillic', 'Riven Display', 'Manrope Variable', sans-serif;
+}
+html[lang="ru"] .skip-link { font-family: 'Manrope Variable', sans-serif; }
+@media (max-width: 640px) {
+  html[lang="ru"] .hero__conduct-hint::after { content: 'ВЫБЕРИТЕ ЭТАП'; }
+}

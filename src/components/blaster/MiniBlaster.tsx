@@ -13,6 +13,8 @@ import type {
   PointerEvent as ReactPointerEvent,
 } from 'react';
 import { useSound } from '../../audio/SoundProvider';
+import { useLocale } from '../../i18n';
+import { controlKey, resultScore, runAnnouncement, runTime, type RunNotice } from './copy';
 import { controlOverlayEvent, isSceneRenderingSuspended } from '../../utils/controlOverlay';
 import { PauseIcon, PlayIcon, RestartIcon, SteerIcon } from '../Icons';
 import { loadMiniBlasterAssets } from './assets';
@@ -46,7 +48,6 @@ const hudIntervalMs = 100;
 const movementKeys = new Set(['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'a', 'd', 's', 'w']);
 
 const formatScore = (score: number) => String(score).padStart(5, '0');
-const formatTime = (milliseconds: number) => `${(milliseconds / 1_000).toFixed(1)}s`;
 
 function PhaseOverlay({ phase, children }: { phase: GamePhase; children: ReactNode }) {
   const present = useIsPresent();
@@ -67,6 +68,7 @@ function PhaseOverlay({ phase, children }: { phase: GamePhase; children: ReactNo
 
 export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) {
   const { playSound } = useSound();
+  const { locale, t } = useLocale();
   const reducedEffects = Boolean(useReducedMotion());
   const headingId = useId();
   const instructionsId = useId();
@@ -104,7 +106,7 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
   const bestScoreRef = useRef(bestScore);
   const [phase, setPhase] = useState<GamePhase>('ready');
   const [hud, setHud] = useState(() => getHudSnapshot(gameRef.current));
-  const [announcement, setAnnouncement] = useState('Mini Blaster ready.');
+  const [announcement, setAnnouncement] = useState<RunNotice>('ready');
   const [loadError, setLoadError] = useState('');
   reducedEffectsRef.current = reducedEffects;
 
@@ -180,11 +182,7 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
       clearInput();
       setGamePhase(result);
       playSound(result === 'complete' ? 'complete' : 'hit');
-      setAnnouncement(
-        result === 'complete'
-          ? `Micro run complete. Score ${gameRef.current.score}.`
-          : `Ship lost. Score ${gameRef.current.score}.`,
-      );
+      setAnnouncement(result);
       return;
     }
 
@@ -206,11 +204,7 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
     setLoadError('');
     const shouldHold = document.hidden || !isInViewRef.current;
     setGamePhase(shouldHold ? 'paused' : 'running');
-    setAnnouncement(
-      shouldHold
-        ? 'Micro run loaded and paused outside the active view.'
-        : 'Micro run launched. Auto-fire enabled.',
-    );
+    setAnnouncement(shouldHold ? 'loadedPaused' : 'launched');
 
     const canvas = canvasRef.current;
     const assets = assetsRef.current;
@@ -240,7 +234,7 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
     loadControllerRef.current = controller;
     setLoadError('');
     setGamePhase('loading');
-    setAnnouncement('Loading the micro run.');
+    setAnnouncement('loading');
 
     try {
       const assets = await loadMiniBlasterAssets(controller.signal);
@@ -253,11 +247,11 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
       loadControllerRef.current = null;
       setLoadError(error instanceof Error ? error.message : 'The game assets could not be loaded.');
       setGamePhase('error');
-      setAnnouncement('The micro run could not be loaded.');
+      setAnnouncement('error');
     }
   }, [launchRun, playSound, setGamePhase]);
 
-  const pauseRun = useCallback((message = 'Micro run paused.') => {
+  const pauseRun = useCallback((message: RunNotice = 'paused') => {
     if (phaseRef.current !== 'running') return;
     stopLoop();
     clearInput();
@@ -270,7 +264,7 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
     clearInput();
     setGamePhase('running');
     playSound('select');
-    setAnnouncement('Micro run resumed.');
+    setAnnouncement('resumed');
     beginLoop();
     arenaRef.current?.focus({ preventScroll: true });
   }, [beginLoop, clearInput, playSound, setGamePhase]);
@@ -291,7 +285,7 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
 
   useEffect(() => {
     const pauseForControls = () => {
-      if (isSceneRenderingSuspended()) pauseRun('Micro run paused while you navigate.');
+      if (isSceneRenderingSuspended()) pauseRun('menu');
     };
     pauseForControls();
     window.addEventListener(controlOverlayEvent, pauseForControls);
@@ -328,9 +322,9 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
 
   useEffect(() => {
     const pauseForVisibility = () => {
-      if (document.hidden) pauseRun('Micro run paused while this page was hidden.');
+      if (document.hidden) pauseRun('hidden');
     };
-    const pauseForBlur = () => pauseRun('Micro run paused when the window lost focus.');
+    const pauseForBlur = () => pauseRun('blur');
     document.addEventListener('visibilitychange', pauseForVisibility);
     window.addEventListener('blur', pauseForBlur);
     return () => {
@@ -346,7 +340,7 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
       if (!entry) return;
       isInViewRef.current = entry.isIntersecting && entry.intersectionRatio >= 0.14;
       if (!isInViewRef.current) {
-        pauseRun('Micro run paused outside the viewport.');
+        pauseRun('outside');
       }
     }, { threshold: [0, 0.14, 0.4] });
     observer.observe(root);
@@ -400,7 +394,7 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
   };
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    const key = event.key.toLowerCase();
+    const key = controlKey(event.key, event.code);
     if ((key === 'p' || key === 'escape') && !event.repeat) {
       event.preventDefault();
       togglePause();
@@ -418,7 +412,7 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
   };
 
   const handleKeyUp = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    const key = event.key.toLowerCase();
+    const key = controlKey(event.key, event.code);
     if (!movementKeys.has(key)) return;
     event.preventDefault();
     pressedKeysRef.current.delete(key);
@@ -445,27 +439,27 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
     >
       <header className="mini-blaster__heading">
         <div>
-          <span>Play right here</span>
-          <h3 id={headingId}>Blaster <i>/</i> Micro run</h3>
+          <span>{t('Play right here', 'Играть здесь')}</span>
+          <h3 id={headingId}>Blaster <i>/</i> {t('Micro run', 'Мини-вылет')}</h3>
         </div>
       </header>
 
       {showInbound ? (
         <p className="mini-blaster__inbound">
-          <span>Your last price check</span>
+          <span>{t('Your last price check', 'Последняя проверка цены')}</span>
           <strong>{inboundSignal}</strong>
         </p>
       ) : null}
 
-      <div aria-label="Micro run status" className="mini-blaster__hud">
+      <div aria-label={t('Micro run status', 'Показатели полёта')} className="mini-blaster__hud">
         <div className="mini-blaster__metric">
-          <span>Score</span>
+          <span>{t('Score', 'Счёт')}</span>
           <strong>{formatScore(hud.score)}</strong>
         </div>
-        <div className="mini-blaster__metric mini-blaster__metric--best"><span>Best</span><strong>{formatScore(bestScore)}</strong></div>
+        <div className="mini-blaster__metric mini-blaster__metric--best"><span>{t('Best', 'Рекорд')}</span><strong>{formatScore(bestScore)}</strong></div>
         <div className="mini-blaster__metric mini-blaster__metric--hull">
-          <span>Hull</span>
-          <strong aria-label={`${hud.hull} of ${MINI_BLASTER_MAX_HULL} hull points`}>{hud.hull}</strong>
+          <span>{t('Hull', 'Корпус')}</span>
+          <strong aria-label={t(`${hud.hull} of ${MINI_BLASTER_MAX_HULL} hull points`, `Прочность корпуса: ${hud.hull} из ${MINI_BLASTER_MAX_HULL}`)}>{hud.hull}</strong>
           <i aria-hidden="true" className="mini-blaster__lives">
             {Array.from({ length: MINI_BLASTER_MAX_HULL }, (_, index) => (
               <b className={index < hud.hull ? 'is-live' : ''} key={index} />
@@ -473,12 +467,12 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
           </i>
         </div>
         <div className="mini-blaster__metric mini-blaster__metric--timer">
-          <span>Time</span>
-          <strong>{formatTime(hud.timeLeftMs)}</strong>
+          <span>{t('Time', 'Время')}</span>
+          <strong>{runTime(hud.timeLeftMs, locale)}</strong>
         </div>
         <div className="mini-blaster__metric mini-blaster__wave">
-          <span>Wave</span>
-          <strong>{hud.wave.replace('WAVE ', '')}</strong>
+          <span>{t('Wave', 'Волна')}</span>
+          <strong>{hud.wave === 'BOSS' ? t('BOSS', 'БОСС') : hud.wave.replace('WAVE ', '')}</strong>
         </div>
         <div className="mini-blaster__timeline" aria-hidden="true">
           <i style={{ transform: `scaleX(${1 - hud.timeLeftMs / MINI_BLASTER_DURATION_MS})` }} />
@@ -487,7 +481,7 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
 
       <div
         aria-describedby={instructionsId}
-        aria-label="Mini Blaster play area"
+        aria-label={t('Mini Blaster play area', 'Игровое поле Blaster')}
         className="mini-blaster__arena"
         onBlur={handleArenaBlur}
         onKeyDown={handleKeyDown}
@@ -541,46 +535,46 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
           {phase !== 'running' && <PhaseOverlay key={phase} phase={phase}>
             {phase === 'ready' ? (
               <>
-                <strong>Two waves. One boss.</strong>
+                <strong>{t('Two waves. One boss.', 'Две волны. Один босс.')}</strong>
                 <button onClick={() => void startRun()} type="button">
-                  <PlayIcon /> Play 15 seconds
+                  <PlayIcon /> {t('Play 15 seconds', 'Играть 15 секунд')}
                 </button>
               </>
             ) : null}
             {phase === 'loading' ? (
               <>
                 <span className="mini-blaster__loading" />
-                <strong>Loading the game</strong>
-                <p>Getting the ship ready.</p>
+                <strong>{t('Loading the game', 'Загрузка игры')}</strong>
+                <p>{t('Getting the ship ready.', 'Готовим корабль к вылету.')}</p>
               </>
             ) : null}
             {phase === 'paused' ? (
               <>
-                <strong>Paused.</strong>
-                <button onClick={resumeRun} type="button">Resume</button>
+                <strong>{t('Paused.', 'Пауза.')}</strong>
+                <button onClick={resumeRun} type="button">{t('Resume', 'Продолжить')}</button>
               </>
             ) : null}
             {phase === 'complete' ? (
               <>
-                <span>Run complete</span>
-                <strong>{formatScore(hud.score)} points.</strong>
-                <p>{hud.score === MINI_BLASTER_MAX_SCORE ? 'Perfect run. Every target, every point.' : 'Nicely done. Think you can beat that?'}</p>
-                <button onClick={restartRun} type="button">Run again</button>
+                <span>{t('Run complete', 'Полёт завершён')}</span>
+                <strong>{resultScore(hud.score, locale)}</strong>
+                <p>{hud.score === MINI_BLASTER_MAX_SCORE ? t('Perfect run. Every target, every point.', 'Идеальный вылет. Ни одной цели не упущено.') : t('Nicely done. Think you can beat that?', 'Хороший вылет. Побьёшь свой рекорд?')}</p>
+                <button onClick={restartRun} type="button">{t('Run again', 'Ещё раз')}</button>
               </>
             ) : null}
             {phase === 'failed' ? (
               <>
-                <span>Ship down</span>
-                <strong>{formatScore(hud.score)} points.</strong>
-                <button onClick={restartRun} type="button">Retry</button>
+                <span>{t('Ship down', 'Корабль потерян')}</span>
+                <strong>{resultScore(hud.score, locale)}</strong>
+                <button onClick={restartRun} type="button">{t('Retry', 'Ещё раз')}</button>
               </>
             ) : null}
             {phase === 'error' ? (
               <>
-                <span>Couldn’t load the game</span>
-                <strong>Let’s try that again.</strong>
-                <p>{loadError}</p>
-                <button onClick={() => void startRun()} type="button">Try again</button>
+                <span>{t('Couldn’t load the game', 'Не удалось загрузить игру')}</span>
+                <strong>{t('Let’s try that again.', 'Попробуем ещё раз.')}</strong>
+                <p>{t(loadError, 'Не удалось загрузить графику игры. Проверь соединение и повтори попытку.')}</p>
+                <button onClick={() => void startRun()} type="button">{t('Try again', 'Повторить')}</button>
               </>
             ) : null}
           </PhaseOverlay>}
@@ -589,7 +583,7 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
 
       <p className="mini-blaster__instructions" id={instructionsId}>
         <SteerIcon />
-        Drag to steer <i>·</i> WASD or arrows <i>·</i> Auto-fire enabled
+        {t('Drag to steer', 'Веди корабль пальцем или мышью')} <i>·</i> {t('WASD or arrows', 'WASD или стрелки')} <i>·</i> {t('Auto-fire enabled', 'Стрельба автоматическая')}
       </p>
 
       <div className="mini-blaster__controls">
@@ -597,7 +591,7 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
           <>
             {inFlight && (
               <button
-                aria-label={phase === 'paused' ? 'Resume Mini Blaster' : 'Pause Mini Blaster'}
+                aria-label={phase === 'paused' ? t('Resume Mini Blaster', 'Продолжить игру в Blaster') : t('Pause Mini Blaster', 'Поставить Blaster на паузу')}
                 className="mini-blaster__pause"
                 onClick={togglePause}
                 type="button"
@@ -605,21 +599,21 @@ export default function MiniBlaster({ inboundSignal = null }: MiniBlasterProps) 
                 {phase === 'paused' ? <PlayIcon /> : <PauseIcon />}
               </button>
             )}
-            <button aria-label="Restart" onClick={restartRun} type="button">
+            <button aria-label={t('Restart', 'Начать заново')} onClick={restartRun} type="button">
               <RestartIcon />
             </button>
           </>
         ) : (
-          <span className="mini-blaster__caption">Original game</span>
+          <span className="mini-blaster__caption">{t('Original game', 'Оригинальная игра')}</span>
         )}
       </div>
 
       <footer className="mini-blaster__footer">
-        <span>A short browser game inspired by my original Blaster. Perfect run: 50,000.</span>
-        {reducedEffects ? <strong>Reduced visual effects</strong> : null}
+        <span>{t('A short browser game inspired by my original Blaster. Perfect run: 50,000.', 'Браузерная мини-игра по мотивам моего Blaster. Максимальный счёт: 50 000.')}</span>
+        {reducedEffects ? <strong>{t('Reduced visual effects', 'Эффекты упрощены')}</strong> : null}
       </footer>
 
-      <p aria-live="polite" className="mini-blaster__sr" role="status">{announcement}</p>
+      <p aria-live="polite" className="mini-blaster__sr" role="status">{runAnnouncement(announcement, hud.score, locale)}</p>
     </section>
   );
 }

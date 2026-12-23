@@ -1,3 +1,4 @@
+import { useLocale, type Locale } from '../i18n';
 import { useId } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import './PriceHistoryChart.css';
@@ -10,11 +11,16 @@ interface PriceHistoryChartProps {
   max: number;
 }
 
-const priceFormatter = new Intl.NumberFormat('en-US');
-const formatPrice = (value: number) => `₺${priceFormatter.format(value)}`;
+const numberFormats = { en: new Intl.NumberFormat('en-US'), ru: new Intl.NumberFormat('ru-RU') };
+export function formatLira(value: number, locale: Locale): string {
+  const amount = numberFormats[locale].format(value);
+  return locale === 'ru' ? `${amount}\u00a0₺` : `₺${amount}`;
+}
 const plot = { left: 12, right: 308, top: 10, bottom: 94 };
 
 export function PriceHistoryChart({ currentPrice, targetPrice, previousPrice, min, max }: PriceHistoryChartProps) {
+  const { locale, t } = useLocale();
+  const formatPrice = (value: number) => formatLira(value, locale);
   const chartId = `price-history-${useId()}`;
   const reduceMotion = useReducedMotion();
   const prices = [1250, 1210, 1260, 1170, 1190, previousPrice, currentPrice];
@@ -35,19 +41,21 @@ export function PriceHistoryChart({ currentPrice, targetPrice, previousPrice, mi
   return (
     <figure className="price-history-chart">
       <figcaption className="price-history-chart__heading">
-        <strong>Price history</strong>
-        <span>Illustrative · ₺</span>
+        <strong>{t('Price history', 'История цены')}</strong>
+        <span>{t('Illustrative · ₺', 'Пример · ₺')}</span>
       </figcaption>
       <div className="price-history-chart__legend" aria-hidden="true">
-        <span><i className="price-history-chart__price-key" />Price</span>
-        <span><i className="price-history-chart__target-key" />Your target <strong>{formatPrice(targetPrice)}</strong></span>
+        <span><i className="price-history-chart__price-key" /> {t('Price', 'Цена')}</span>
+        <span><i className="price-history-chart__target-key" />{t('Your target', 'Ваша цель')} <strong>{formatPrice(targetPrice)}</strong></span>
       </div>
       <svg className="price-history-chart__plot" role="img" viewBox="0 0 320 104" preserveAspectRatio="none"
         aria-labelledby={`${chartId}-title`} aria-describedby={`${chartId}-description`}>
-        <title id={`${chartId}-title`}>Illustrative price history</title>
+        <title id={`${chartId}-title`}>{t('Illustrative price history', 'Пример изменения цены')}</title>
         <desc id={`${chartId}-description`}>
-          Seven example price checks in Turkish lira (₺). The solid line shows price, ending at {formatPrice(currentPrice)}.
-          The dashed line shows your target of {formatPrice(targetPrice)}.
+          {t(
+            `Seven example price checks in Turkish lira (₺). The solid line shows price, ending at ${formatPrice(currentPrice)}. The dashed line shows your target of ${formatPrice(targetPrice)}.`,
+            `Семь условных проверок цены в турецких лирах (₺). Сплошная линия показывает цену, последнее значение — ${formatPrice(currentPrice)}. Пунктир отмечает вашу цель: ${formatPrice(targetPrice)}.`,
+          )}
         </desc>
         <defs>
           <linearGradient id={`${chartId}-fill`} x1="0" y1="0" x2="0" y2="1">
@@ -70,7 +78,7 @@ export function PriceHistoryChart({ currentPrice, targetPrice, previousPrice, mi
             vectorEffect="non-scaling-stroke" className="price-history-chart__endpoint-fill" />
         </g>
       </svg>
-      <div className="price-history-chart__timeline" aria-hidden="true"><span>Earlier</span><span>Now</span></div>
+      <div className="price-history-chart__timeline" aria-hidden="true"><span>{t('Earlier', 'Раньше')}</span><span>{t('Now', 'Сейчас')}</span></div>
     </figure>
   );
 }

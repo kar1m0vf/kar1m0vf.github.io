@@ -1,4 +1,5 @@
-import type { Work } from './work';
+import { workCopy, type Work } from './work';
+import type { Locale } from '../i18n';
 import type { ProjectMedia, ProjectWorld } from '../types';
 
 const responsiveMedia = (
@@ -130,17 +131,85 @@ const caseGalleryExtras: Partial<Record<Work['scene'], readonly ProjectMedia[]>>
   ],
 };
 
-export function galleryFor(work: Work): readonly ProjectMedia[] {
-  const captures = projectWorlds.find(project => project.id === work.scene)?.media;
+type MediaCopy = readonly [alt: string, caption: string];
+const ruMedia: Record<string, MediaCopy> = {
+  'nar/home': ['Главная страница кондитерской Nar Patisserie', 'Главная · Знакомство с кондитерской'],
+  'nar/catalog': ['Каталог десертов Nar Patisserie', 'Каталог · Поиск и фильтры'],
+  'nar/product': ['Карточка десерта в Nar Patisserie', 'Карточка товара · Выбор и покупка'],
+  'trendyol/logo': ['Логотип бота Price Tracker for Trendyol', 'Логотип проекта'],
+  'blaster/menu': ['Главное меню Blaster', 'Запуск · Главное меню'],
+  'blaster/battle': ['Бой в Blaster во время волны Neon Belt', 'Игра · Волна Neon Belt'],
+  'blaster/boss': ['Битва с боссом в Blaster', 'Бой · Фаза босса'],
+  'case/raceflow/nearest-station': ['Модель Baku RaceFlow на 30-й минуте: если зрители выбирают ближайшую станцию, у входа на «Сахил» в очереди 102 человека.', 'Ближайшая станция · Очередь на 30-й минуте'],
+  'case/raceflow/queue-routing': ['Модель Baku RaceFlow на 30-й минуте: при выборе маршрута с учётом очередей на станции «Сахил» ждут 46 человек, на «Ичеришехер» — 13.', 'Маршрут с учётом очередей · 30-я минута'],
+  'case/shadowops/workflow-overview': ['Архив ShadowOps: записанные действия, этапы сценария и проверенный тестовый спор DSP-1002.', 'Сценарий · Обзор демонстрационного прогона'],
+  'case/shadowops/dispute-confirmed': ['Тестовый спор SIM-1002 в ShadowOps: платёж найден, в журнале зафиксировано подтверждение оператора.', 'Спор подтверждён · Тестовые данные'],
+  'case/nar/favorites': ['В избранном Nar Patisserie клубничный чизкейк, макароны и айс-латте.', 'Избранное · Сохранённые десерты'],
+  'case/nar/basket': ['В корзине Nar Patisserie три позиции. Видны количество каждого товара и общая сумма заказа.', 'Корзина · Количество и сумма'],
+};
+function ruPhoto(photo: ProjectMedia): ProjectMedia {
+  const family = photo.src.replace(/^\/media\//, '').replace(/-\d+\.webp$/, '');
+  const entry = ruMedia[family];
+  return entry ? { ...photo, alt: entry[0], caption: entry[1] } : photo;
+}
+function ruWorld(world: ProjectWorld): ProjectWorld {
+  // Keep asset URLs, workflow IDs, repositories and numeric parameters identical in both languages.
+  const common = {
+    ...world,
+    links: world.links.map(link => ({ ...link, label: link.href.includes('github.com') ? 'Открыть репозиторий' : world.id === 'trendyol' ? 'Открыть бота' : 'Открыть демо' })),
+    media: world.media.map(ruPhoto),
+  };
+  switch (world.id) {
+    case 'nar': return {
+      ...common, loopLabel: 'React · Демо магазина', statement: 'Найдите торт по составу.',
+      description: 'Я сделал магазин, где можно найти десерт по вкусу, сравнить ингредиенты и сохранить понравившееся. Даже если закрыть вкладку, корзина дождётся вашего возвращения.',
+      flow: ['Найти', 'Отфильтровать', 'Выбрать', 'Сохранить', 'Вернуться'],
+      decision: 'Избранное и количество товаров в корзине сохраняются в браузере. Переход на другую страницу или перезагрузка не сбрасывают выбор.',
+      role: 'Фронтенд · Компоненты · Маршрутизация · Состояние',
+    };
+    case 'trendyol': return {
+      ...common, loopLabel: 'Python · Telegram-бот', statement: 'Пусть цена сама вас найдёт.',
+      description: 'Бот проверяет товар по ссылке и записывает его цену. Выберите целевую цену и тихие часы: демо покажет, когда бот отправил бы сообщение.',
+      flow: ['Ссылка', 'Нормализация', 'Запись', 'Проверка', 'Решение', 'Отправка'],
+      decision: 'Я разделил проверку и уведомление: бот собирает историю цен в фоне, а сообщение отправляет по правилам, которые задал пользователь.',
+      releaseNote: 'История цен, тихие часы, групповые уведомления, диагностика, резервные копии и четыре языка превратили разовый скрипт в сервис.',
+      role: 'Разработка продукта · Автоматизация на Python · Хранение данных · Сопровождение',
+      ...(world.observatory && { observatory: { ...world.observatory,
+        title: 'Проверка цены', instruction: 'Задайте цену и посмотрите, что произойдёт.', sampleLabel: 'Интерактивное демо · Условные цены',
+        gates: [
+          { id: 'memory', label: 'Цена', detail: 'Считываем цену из примера.' },
+          { id: 'rule', label: 'Сравнение', detail: 'Сравниваем цену с заданной вами.' },
+          { id: 'attention', label: 'Тихие часы', detail: 'Проверяем тихие часы перед отправкой.' },
+        ],
+      } }),
+    };
+    case 'blaster': return {
+      ...common, loopLabel: 'Blaster · Python и Pygame', statement: 'Ещё один раунд?',
+      description: 'Я сделал аркаду для Windows, в которой после поражения можно пересмотреть последние пять секунд. Здесь можно сыграть в короткую браузерную версию на 15 секунд, а потом познакомиться с оригиналом.',
+      flow: ['Ввод', 'Состояние', 'Волна', 'Босс', 'Новая попытка', 'Сохранение'],
+      decision: 'Игра масштабируется из одного поля 16:9. Расположение элементов и управление не зависят от разрешения экрана, а настройки и рекорды сохраняются между запусками.',
+      releaseNote: 'Скрипт PowerShell запускает проверки, собирает исполняемый файл с помощью PyInstaller, упаковывает его в ZIP и вычисляет контрольные суммы SHA-256.',
+      role: 'Настольное приложение · Игровая логика · Тестирование · Сборка',
+    };
+  }
+}
+
+let localizedWorlds: readonly ProjectWorld[] | undefined;
+export function projectWorldsFor(locale: Locale = 'en'): readonly ProjectWorld[] {
+  return locale === 'ru' ? (localizedWorlds ??= projectWorlds.map(ruWorld)) : projectWorlds;
+}
+
+export function galleryFor(work: Work, locale: Locale = 'en'): readonly ProjectMedia[] {
+  const captures = projectWorldsFor(locale).find(project => project.id === work.scene)?.media;
   // The Blaster cover is the gameplay frame, while its embedded demo starts with the menu.
   const cover = captures?.find(photo => photo.src === work.cover);
   const existing = captures?.length
     ? cover ? [cover, ...captures.filter(photo => photo !== cover)] : captures
     : [{
-      alt: work.alt, caption: work.title, width: 1400,
+      alt: workCopy(work, locale).alt, caption: work.title, width: 1400,
       height: work.scene === 'raceflow' ? 890 : 875,
       src: work.cover, srcSet: `${work.small} 680w, ${work.cover} 1400w`, avifSrcSet: '',
     }];
   const extras = caseGalleryExtras[work.scene];
-  return extras ? [...existing, ...extras] : existing;
+  return extras ? [...existing, ...(locale === 'ru' ? extras.map(ruPhoto) : extras)] : existing;
 }

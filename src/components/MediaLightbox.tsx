@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useLocale } from '../i18n';
 import type { ProjectMedia } from '../types';
 import { setControlOverlayOpen } from '../utils/controlOverlay';
 import { rememberPosition } from '../utils/portfolioHistory';
@@ -23,6 +24,7 @@ function ImageViewer({ activeIndex, media, onClose, onStep, onDisplayedChange, s
   onDisplayedChange: (index: number) => void;
   suppressClick: () => void;
 }) {
+  const { t } = useLocale();
   const stageRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<LightboxImageHandle>(null);
   const readyRef = useRef(new Set<number>());
@@ -97,13 +99,13 @@ function ImageViewer({ activeIndex, media, onClose, onStep, onDisplayedChange, s
   return (
     <>
       <div className="media-lightbox__header">
-        <div aria-label="Image zoom controls" className="media-lightbox__zoom">
-          <button aria-label="Zoom out" disabled={zoom === 1} onClick={() => imageRef.current?.changeZoom(zoom - .5)} type="button">−</button>
-          <output aria-label="Image zoom" aria-live="polite">{Math.round(zoom * 100)}%</output>
-          <button aria-label="Zoom in" disabled={zoom === 4} onClick={() => imageRef.current?.changeZoom(zoom + .5)} type="button">+</button>
-          <button aria-label="Fit image" disabled={zoom === 1} onClick={() => imageRef.current?.changeZoom(1)} type="button">Fit</button>
+        <div aria-label={t('Image zoom controls', 'Масштаб изображения')} className="media-lightbox__zoom">
+          <button aria-label={t('Zoom out', 'Уменьшить')} disabled={zoom === 1} onClick={() => imageRef.current?.changeZoom(zoom - .5)} type="button">−</button>
+          <output aria-label={t('Image zoom', 'Текущий масштаб')} aria-live="polite">{Math.round(zoom * 100)}%</output>
+          <button aria-label={t('Zoom in', 'Увеличить')} disabled={zoom === 4} onClick={() => imageRef.current?.changeZoom(zoom + .5)} type="button">+</button>
+          <button aria-label={t('Fit image', 'Вписать изображение в экран')} disabled={zoom === 1} onClick={() => imageRef.current?.changeZoom(1)} type="button">{t('Fit', 'Вписать')}</button>
         </div>
-        <button className="media-lightbox__close" onClick={onClose} type="button">Close</button>
+        <button className="media-lightbox__close" onClick={onClose} type="button">{t('Close', 'Закрыть')}</button>
       </div>
       <div aria-busy={loading} className="media-lightbox__stage" data-transitioning={display.previous !== null} ref={stageRef}>
         {frames.map(index => {
@@ -124,16 +126,17 @@ function ImageViewer({ activeIndex, media, onClose, onStep, onDisplayedChange, s
         <span>{String(display.current + 1).padStart(2, '0')} / {String(media.length).padStart(2, '0')}</span>
         <strong aria-live="polite" aria-atomic="true">{shownMedia.caption}</strong>
         <div>
-          <button disabled={media.length < 2} onClick={() => onStep(-1)} type="button">Previous</button>
-          <button disabled={media.length < 2} onClick={() => onStep(1)} type="button">Next</button>
+          <button disabled={media.length < 2} onClick={() => onStep(-1)} type="button">{t('Previous', 'Назад')}</button>
+          <button disabled={media.length < 2} onClick={() => onStep(1)} type="button">{t('Next', 'Далее')}</button>
         </div>
-        <span className="sr-only" role="status">{failedIndex === activeIndex ? 'This image could not be loaded.' : ''}</span>
+        <span className="sr-only" role="status">{failedIndex === activeIndex ? t('This image could not be loaded.', 'Не удалось загрузить изображение.') : ''}</span>
       </div>
     </>
   );
 }
 
 export function MediaLightbox({ activeIndex, media, onChange, returnFocusRef }: MediaLightboxProps) {
+  const { t } = useLocale();
   const [ownerPath] = useState(() => location.pathname);
   const dialogRef = useRef<HTMLDivElement>(null);
   const activeIndexRef = useRef(activeIndex);
@@ -261,13 +264,14 @@ export function MediaLightbox({ activeIndex, media, onChange, returnFocusRef }: 
     };
   }, [isOpen, media.length, onChange, returnFocusRef, close]);
 
+  const caption = media[displayedIndex ?? activeIndex ?? 0]?.caption ?? media[activeIndex ?? 0]?.caption;
   return createPortal(
     <AnimatePresence>
       {activeIndex !== null && media[activeIndex] ? (
         <motion.div
           animate={{ opacity: 1 }}
           transition={{ duration: reduced ? 0 : .32, ease: [.25, .72, .2, 1] }}
-          aria-label={`${media[displayedIndex ?? activeIndex]?.caption ?? media[activeIndex]?.caption ?? 'Project'} image viewer`}
+          aria-label={t(`${caption ?? 'Project'} image viewer`, caption ? `Галерея: ${caption}` : 'Галерея проекта')}
           aria-modal="true"
           className="media-lightbox"
           exit={{ opacity: 0 }}

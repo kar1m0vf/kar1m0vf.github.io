@@ -5,6 +5,8 @@ import { savedPlace } from '../utils/portfolioHistory';
 import { jumpToScene } from '../utils/sceneNavigation';
 import { loadMiniBlasterAssets } from './blaster/assets';
 import { LoaderIdentity } from './LoaderIdentity';
+import { getLocale, useLocale } from '../i18n';
+import { prepareRussianFonts } from '../i18n/fonts';
 
 const maximumWaitTime = 45_000;
 const sceneCount = 3;
@@ -42,10 +44,12 @@ function preparePortfolio(signal: AbortSignal) {
       document.fonts.ready,
     );
   }
+  if (getLocale() === 'ru') tasks.push(prepareRussianFonts());
   return tasks;
 }
 
 export function SiteLoader({ scenesReady, onComplete, onUnavailable }: SiteLoaderProps) {
+  const { t } = useLocale();
   const reduceMotion = useReducedMotion();
   const [returning] = useState(() => document.referrer.startsWith(location.origin + '/work/')
     || (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'back_forward');
@@ -194,7 +198,7 @@ export function SiteLoader({ scenesReady, onComplete, onUnavailable }: SiteLoade
       }}
     >
       <span className="sr-only">
-        {isExiting ? 'Portfolio ready.' : 'Loading portfolio.'}
+        {isExiting ? t('Portfolio ready.', 'Портфолио готово.') : t('Loading portfolio.', 'Загрузка портфолио.')}
       </span>
       <LoaderIdentity isExiting={isExiting} readoutRef={readoutRef} threadRef={threadRef} />
     </motion.div>

@@ -1,9 +1,10 @@
+import { field } from './probeCopy';
 import type { DemoId } from '../../data/work';
 
 export interface Probe {
   title: string;
   provenance: string;
-  values: Array<{ label: string; value: string }>;
+  values: Array<ReturnType<typeof field>>;
   detail: string;
   source: { label: string; href: string };
   anchor: Element | null;
@@ -30,7 +31,6 @@ const targets = {
 // Pin the actual implementation, so annotated lines survive later refactors.
 const sourceBase = 'https://github.com/kar1m0vf/kar1m0vf.github.io/blob/ea6b08d7876261b132fda5073969642468b9b444/src/components/';
 const code = (label: string, file: string) => ({ label, href: sourceBase + file });
-const field = (label: string, value: string) => ({ label, value });
 const unknown = '—';
 
 const disputes = {
@@ -58,9 +58,9 @@ export function readProbe(project: DemoId, root: HTMLElement): Probe {
       return {
         ...state, title: 'Queue pressure', provenance: 'Precomputed simulation',
         values: [
-          field('Routing', flag('signs', 'Fixed signs', 'Nearest')),
-          field('Gates', '4 + 2'),
-          field('Mean p95', /^\d{1,3}\.\d{2}$/.test(attr('p95')) ? attr('p95') + ' min' : unknown),
+          field('routing', flag('signs', 'Fixed signs', 'Nearest')),
+          field('gates', '4 + 2'),
+          field('meanP95', /^\d{1,3}\.\d{2}$/.test(attr('p95')) ? attr('p95') + ' min' : unknown),
         ],
         detail: 'Only routing changes. Rank regular riders’ waits inside each run, then average the 32 p95s. Pooling riders would weight busier runs more.',
         source: { label: 'Measurement protocol', href: 'https://github.com/kar1m0vf/baku-raceflow/blob/main/reports/lw10_protocol.md' },
@@ -71,8 +71,8 @@ export function readProbe(project: DemoId, root: HTMLElement): Probe {
       return {
         ...state, title: 'Statement lifecycle', provenance: 'Synthetic account',
         values: [
-          field('Phase', phase), field('Period', days === unknown ? unknown : days + ' days'),
-          field('Transactions', oneOf('transactions', '14', '39', '78')),
+          field('phase', phase), field('period', days === unknown ? unknown : days + ' days'),
+          field('transactions', oneOf('transactions', '14', '39', '78')),
         ],
         detail: phase === 'issued'
           ? 'Approval kept the period intact. Start over resets both the phase and the period to the 30-day draft.'
@@ -86,7 +86,7 @@ export function readProbe(project: DemoId, root: HTMLElement): Probe {
       return {
         ...state, title: 'Approval gate', provenance: 'Synthetic dispute',
         values: [
-          field('Stage', stage), field('Human', snapshot?.[0] ?? unknown), field('Record', snapshot?.[1] ?? unknown),
+          field('stage', stage), field('human', snapshot?.[0] ?? unknown), field('record', snapshot?.[1] ?? unknown),
         ],
         detail: snapshot?.[2] ?? 'Waiting for the dispute demo.',
         source: code('Dispute states', 'lab/WorkflowDemo.tsx#L5-L11'),
@@ -96,9 +96,9 @@ export function readProbe(project: DemoId, root: HTMLElement): Probe {
       return {
         ...state, title: 'State lifetime', provenance: 'Browser demo',
         values: [
-          field('Route', ({ 0: 'Shop', 1: 'Menu', 2: 'Cake' } as Record<string, string>)[oneOf('step', '0', '1', '2')] ?? unknown),
-          field('Quantity', /^[1-9]$/.test(attr('quantity')) ? attr('quantity') : unknown),
-          field('Favorite', flag('saved', 'saved', 'off')),
+          field('route', ({ 0: 'Shop', 1: 'Menu', 2: 'Cake' } as Record<string, string>)[oneOf('step', '0', '1', '2')] ?? unknown),
+          field('quantity', /^[1-9]$/.test(attr('quantity')) ? attr('quantity') : unknown),
+          field('favorite', flag('saved', 'saved', 'off')),
         ],
         detail: 'Returning to Shop resets quantity to 1. The favorite uses localStorage when available; otherwise it lives only in React state.',
         source: code('State & storage', 'ProjectVisuals.tsx#L46-L72'),
@@ -111,8 +111,8 @@ export function readProbe(project: DemoId, root: HTMLElement): Probe {
       return {
         ...state, title: 'Alert predicate', provenance: 'Sample prices',
         values: [
-          field('Price ≤ target', flag('match', 'true', 'false')), field('Quiet', flag('quiet', 'on', 'off')),
-          field('Check', result),
+          field('match', flag('match', 'true', 'false')), field('quiet', flag('quiet', 'on', 'off')),
+          field('check', result),
         ],
         detail: outcome === 'memory' || attr('match') === 'false'
           ? 'Above target, the sample stops at comparison. The quiet-hours gate is never reached and no alert is sent.'
@@ -124,9 +124,9 @@ export function readProbe(project: DemoId, root: HTMLElement): Probe {
       return {
         ...state, title: 'Collision window', provenance: 'Browser game · 15 s',
         values: [
-          field('Phase', oneOf('phase', 'ready', 'loading', 'running', 'paused', 'complete', 'failed', 'error')),
-          field('Wave', oneOf('wave', 'WAVE 01', 'WAVE 02', 'BOSS').replace('WAVE ', '')),
-          field('Hull', oneOf('hull', '0', '1', '2', '3')),
+          field('phase', oneOf('phase', 'ready', 'loading', 'running', 'paused', 'complete', 'failed', 'error')),
+          field('wave', oneOf('wave', 'WAVE 01', 'WAVE 02', 'BOSS').replace('WAVE ', '')),
+          field('hull', oneOf('hull', '0', '1', '2', '3')),
         ],
         detail: 'In the browser build, losing one hull point blocks further damage for 850 ms of simulation time. Overlapping hits cannot drain the hull in one tick.',
         source: code('Collision guards', 'blaster/engine.ts#L245-L265'),

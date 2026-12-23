@@ -208,3 +208,11 @@
 }
 .letter-send button:is(:hover,:focus-visible,[data-copied=true]) { color: #090909; background: white; }
 .letter-send a:is(:hover,:focus-visible) { border-color: white; }
+
+/* Keep the wider Russian word inside the same composition as "Let's talk". */
+@media (min-width: 901px) and (min-aspect-ratio: 1/1) {
+  :lang(ru) #contact h2 { font-size: min(8.7vw, 17dvh, 11.4rem); }
+}
+@media (orientation: portrait) {
+  :lang(ru) #contact h2 { font-size: min(18.25vw, 10dvh); }
+}

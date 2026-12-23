@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { projectWorlds } from '../../data/projects';
+import { useLocale } from '../../i18n';
+import { projectWorldsFor } from '../../data/projects';
 import type { ProjectTheme, TrackerHandoffState, TrackerSignalResult } from '../../types';
 import { ProjectVisual } from '../ProjectVisuals';
 
@@ -35,7 +36,8 @@ export function useTrackerHandoff() {
 interface DemoProps { handoff?: ReturnType<typeof useTrackerHandoff>; showDesktopMedia?: boolean }
 
 function Exhibit({ theme, handoff, showDesktopMedia = true }: DemoProps & { theme: ProjectTheme }) {
-  const project = projectWorlds.find(item => item.theme === theme);
+  const { locale } = useLocale();
+  const project = projectWorldsFor(locale).find(item => item.theme === theme);
   if (!project) return null;
   return (
     <div className="demo-instrument">

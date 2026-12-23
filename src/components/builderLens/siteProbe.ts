@@ -1,3 +1,4 @@
+import { field } from './probeCopy';
 import { useLayoutEffect, useState } from 'react';
 import { selectedWork, type Work } from '../../data/work';
 import { probeAttributes, readProbe, type Probe } from './probes';
@@ -13,7 +14,6 @@ interface Reading extends Probe {
 
 const path = 'https://github.com/kar1m0vf/kar1m0vf.github.io/blob/ea6b08d7876261b132fda5073969642468b9b444/src/components/';
 const code = (file: string) => ({ label: file.split('/').pop()!, href: path + file });
-const field = (label: string, value: string) => ({ label, value });
 const box = (width: number, height: number) => Math.round(width) + ' × ' + Math.round(height);
 
 // Canvas backing size is observable without requesting a drawing context, reading
@@ -31,7 +31,7 @@ function inspect(root: HTMLElement, project: Work | undefined, monogram: Monogra
     const file = image?.currentSrc.split('/').pop() || 'Selecting…';
     return {
       scene: 'case', title: 'Image selection', provenance: project.title,
-      values: [field('CSS px', rendered), field('Candidate', file)],
+      values: [field('cssPixels', rendered), field('candidate', file)],
       detail: 'Resize the window. The browser picks a source from the responsive image set, and may reuse a larger file it has already cached.',
       source: code('ResponsiveImage.tsx'), anchor: image, watch: image,
     };
@@ -52,9 +52,9 @@ function inspect(root: HTMLElement, project: Work | undefined, monogram: Monogra
     const panel = root.querySelector<HTMLElement>('[role=tabpanel][aria-hidden=false]');
     return {
       scene, title: 'Tab state', provenance: 'React · History API',
-      values: [field('Active', tab?.id.replace('journey-tab-', 'index ') || '—'),
-        field('Panels', String(root.querySelectorAll('[role=tabpanel]').length)),
-        field('Inert', String(root.querySelectorAll('[role=tabpanel][inert]').length))],
+      values: [field('active', tab?.id.replace('journey-tab-', 'index ') || '—'),
+        field('panels', String(root.querySelectorAll('[role=tabpanel]').length)),
+        field('inert', String(root.querySelectorAll('[role=tabpanel][inert]').length))],
       detail: 'Switch tabs. The selected panel stays in the accessibility tree. The other panels keep their layout but cannot receive focus. The selection is saved on the current history entry.',
       source: code('Journey.tsx'), anchor: panel, watch: root.querySelector('.life-story__tabs'),
     };
@@ -63,7 +63,7 @@ function inspect(root: HTMLElement, project: Work | undefined, monogram: Monogra
     const selection = Number(root.dataset.selection);
     return {
       scene, pixels, title: 'Scene selection', provenance: live ? 'Shared WebGL surface' : 'Project index',
-      values: [field('Index', String(selection)), field('Project', selectedWork[selection]?.scene || '—'), field('Phase', phase)],
+      values: [field('index', String(selection)), field('project', selectedWork[selection]?.scene || '—'), field('phase', phase)],
       detail: live ? 'Switch projects. The selected index drives both the caption and the model. A single cropped canvas follows the page, so the last rendered frame still scrolls with the text.' :
         'The selected index drives the image and the caption together.',
       source: code('thread/createMiddleScene.ts'), anchor: root.querySelector('.work-index__stage'), watch: root,
@@ -77,8 +77,8 @@ function inspect(root: HTMLElement, project: Work | undefined, monogram: Monogra
     return {
       scene, pixels, title: passage ? 'Match cut' : 'Passage preview',
       provenance: passage ? 'Scroll · 3D to SVG' : 'Static chapter',
-      values: [field('Phase', passage ? phase : 'still'),
-        field('Camera Z', passage ? canvas.dataset.cameraZ || '—' : '—'), field('Path reveal', trace)],
+      values: [field('phase', passage ? phase : 'still'),
+        field('cameraZ', passage ? canvas.dataset.cameraZ || '—' : '—'), field('pathReveal', trace)],
       detail: passage
         ? 'Scroll through the tunnel, then reverse. The bracket tracks the projected light, not the whole tunnel. On tall screens the final aperture aligns with the SVG origin (346, 149).'
         : 'The static passage skips the camera flight. Its text and onward link remain available.',
@@ -90,7 +90,7 @@ function inspect(root: HTMLElement, project: Work | undefined, monogram: Monogra
     const active = !!root.querySelector('a:is(:hover,:focus), button:is(:hover,:focus)');
     return {
       scene, pixels, title: 'Lancer departure', provenance: live ? 'Three.js · input' : 'Contact',
-      values: [field('Model', 'Lancer'), field('Link focus / hover', active ? 'on' : 'off'), field('Phase', phase)],
+      values: [field('model', 'Lancer'), field('linkFocus', active ? 'on' : 'off'), field('phase', phase)],
       detail: live
         ? 'Hover or focus a contact link with motion enabled. The Lancer banks gently toward the input. A bevelled center rail, swept fins and one amber engine come from the original game’s ship.'
         : 'A still rendered from the same Lancer model preserves the departure silhouette without WebGL.',
@@ -103,8 +103,8 @@ function inspect(root: HTMLElement, project: Work | undefined, monogram: Monogra
   const hitArea = root.querySelector<HTMLElement>('.entry-rotate');
   return {
     scene, pixels, title: 'Monogram', provenance: ready ? 'Three.js · local coordinates' : 'Entry renderer',
-    values: ready ? [field('Gap', ready.gap.toFixed(3) + ' u'), field('Spin', Math.round(ready.angle) + '°'), field('Phase', phase)] :
-      [field('Phase', phase)],
+    values: ready ? [field('gap', ready.gap.toFixed(3) + ' u'), field('spin', Math.round(ready.angle) + '°'), field('phase', phase)] :
+      [field('phase', phase)],
     detail: ready ? 'Separate the seven slices of the K. Gap is measured in scene units between layer origins. Spin tracks horizontal input. Scroll to see how the entry changes phase.' :
       'The cutaway controls require the active 3D renderer. A static vector is used if the canvas is unavailable.',
     spacing: ready?.spacing, source: code('thread/sculptureKit.ts'),
