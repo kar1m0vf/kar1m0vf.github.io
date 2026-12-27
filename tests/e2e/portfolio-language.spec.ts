@@ -18,7 +18,7 @@ test('desktop language choice stays in the same document and preserves gallery h
   await expect(page).toHaveURL(/\/ru\/work\/nar-patisserie\/$/);
   expect(await page.evaluate(()=>performance.timeOrigin)).toBe(originTime);
   expect(await page.evaluate(()=>localStorage.getItem('portfolio:locale:v1'))).toBe('ru');
-  await expect(page).toHaveTitle(/Керимова/);
+  await expect(page).toHaveTitle(/Камиль Керимов/);
   await page.locator('.cover > button').click();
   const gallery=page.locator('.media-lightbox');
   await gallery.getByRole('button',{name:'Далее',exact:true}).click();
@@ -240,4 +240,32 @@ test('direct localized routes use localized metadata and preserve case history',
   await expect(page).toHaveURL(/\/work\/baku-raceflow\/$/);
   await activeLanguage(page,'en');
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href','https://kamilkerimov.com/work/baku-raceflow/');
+});
+
+test('language destinations are real links with button-equivalent keyboard behavior', async ({page}) => {
+  await page.setViewportSize({width:1360,height:800});
+  await page.goto('/work/shadowops/');
+  await ready(page);
+  const originTime = await page.evaluate(()=>performance.timeOrigin);
+  const before = await page.evaluate(()=>history.length);
+  const ru = picker(page).getByRole('button',{name:'Русский'});
+  const en = picker(page).getByRole('button',{name:'English'});
+  await expect(ru).toHaveAttribute('href','/ru/work/shadowops/');
+  await expect(ru).toHaveAttribute('hreflang','ru');
+  await expect(en).toHaveAttribute('href','/work/shadowops/');
+  await expect(en).toHaveAttribute('hreflang','en');
+  await ru.focus();
+  await ru.press('Space');
+  await activeLanguage(page,'ru');
+  await expect(ru).toBeFocused();
+  await expect(page).toHaveURL(/\/ru\/work\/shadowops\/$/);
+  await expect(page).toHaveTitle(/ShadowOps AI.*автоматизация действий в браузере/);
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href','https://kamilkerimov.com/ru/work/shadowops/');
+  await en.focus();
+  await en.press('Enter');
+  await activeLanguage(page,'en');
+  await expect(en).toBeFocused();
+  await expect(page).toHaveURL(/\/work\/shadowops\/$/);
+  expect(await page.evaluate(()=>performance.timeOrigin)).toBe(originTime);
+  expect(await page.evaluate(()=>history.length)).toBe(before);
 });

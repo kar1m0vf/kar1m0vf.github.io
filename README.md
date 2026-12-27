@@ -59,7 +59,7 @@ npm run lhci
 
 ## Loading and rendering
 
-The Vite plugin in `scripts/portfolioPages.tsx` writes a static profile, the initial loading mark, the six `/work/<slug>/` pages and `sitemap.xml`. The static profile is available without JavaScript. Keep project names, media and destinations in `src/data/work.ts` and case study details in `src/data/caseNotes.ts`.
+The Vite plugin in `scripts/portfolioPages.tsx` writes a static profile, initial loading mark, and six case-study pages in both languages: English at `/` and `/work/<slug>/`, Russian at `/ru/` and `/ru/work/<slug>/`. Each of the 14 documents has its own canonical URL, localized metadata, reciprocal language alternatives and an entry in `sitemap.xml`. The static profile and case-study content work without JavaScript; the interactive language switch retains the current scene and uses the localized URL without reloading. Keep project names, media and destinations in `src/data/work.ts` and case study details in `src/data/caseNotes.ts`.
 
 Home inlines the monogram styles and preloads the main font and scene modules; direct case studies skip the 3D graph. The loader waits for the active fonts, decoded images, Blaster sprites and a composed frame or a settled fallback from each of the three WebGL scenes. A project’s preview, article and zoom viewer share its full-size AVIF (WebP fallback) or original WebP, so opening a photo does not request a larger file. The site never treats a timeout as a successful load. A failed required asset or 45 seconds of visible loading switches to the text profile with a retry action; the initial HTML also works if the script is blocked. Direct links settle under the loader. Offscreen scenes stop animating. The middle renderer also pauses during a game.
 

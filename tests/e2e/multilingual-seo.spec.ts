@@ -29,9 +29,14 @@ test('the sitemap and all 14 static documents identify reciprocal language URLs'
         await expect(page.locator('link[rel=alternate][hreflang="'+lang+'"]')).toHaveAttribute('href',href);
       }
       const jsonLD = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
-      const entity = work ? jsonLD : jsonLD['@graph'].find((item: {'@type':string}) => item['@type'] === 'ProfilePage');
+      const entity = jsonLD['@graph'].find((item: {'@type':string}) => item['@type'] === (work ? 'Article' : 'ProfilePage'));
       expect(entity).toMatchObject({ url: meta.canonical, inLanguage: locale });
       if (work) {
+        const breadcrumb = jsonLD['@graph'].find((item: {'@type':string}) => item['@type'] === 'BreadcrumbList');
+        expect(breadcrumb.itemListElement).toMatchObject([
+          { position: 1, item: pageMetadata(locale).canonical },
+          { position: 2, item: meta.canonical },
+        ]);
         await expect(page.locator('h1')).toHaveText(work.title);
         await expect(page.locator('.lead')).toHaveText(workCopy(work, locale).description);
       } else {

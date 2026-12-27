@@ -107,7 +107,8 @@ test.describe('Static project pages', () => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(project.title);
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
       await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonical);
-      const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
+      const schema = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
+      const data = schema['@graph'].find((item: {'@type':string}) => item['@type'] === 'Article');
       expect(data).toMatchObject({
         '@type': 'Article', url: canonical, headline: project.title,
         author: { name: 'Kamil Kerimov' }, about: { codeRepository: repositoryUrl(project) },

@@ -61,7 +61,7 @@ export function HeaderFrame({ activeSection, project, music }: HeaderProps & {
         ))}
       </nav>
       <div className="site-header__actions">
-        {music && <LanguagePicker placement="header" />}
+        {music && <LanguagePicker placement="header" project={project} />}
         {music && (
           <button type="button" className="soundtrack" aria-label={t('Background music', 'Фоновая музыка')} aria-pressed={music.enabled}
             onClick={music.toggle} title={music.enabled ? t('Pause the music', 'Приостановить музыку') : t('Play ambient music', 'Включить фоновую музыку')}>

@@ -213,7 +213,7 @@ export function KControl({ activeSection, builderMode, builderUnavailable, disab
           <div className="k-control__header">
             <h2 id="k-control-title" tabIndex={-1}><KControlLogo /><span className="sr-only">K Control</span></h2>
             <div className="k-control__header-actions">
-              <LanguagePicker placement="menu" />
+              <LanguagePicker placement="menu" project={project} />
               <button aria-label={t('Close K Control', 'Закрыть K Control')} className="k-control__close" onClick={closePalette} type="button"><CloseIcon /></button>
             </div>
             <p id="k-control-description">{t('Navigate the site or adjust your settings.', 'Разделы сайта и настройки.')}</p>
