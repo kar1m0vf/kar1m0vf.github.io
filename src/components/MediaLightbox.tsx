@@ -1,3 +1,4 @@
+import { portfolioPath } from '../i18n/paths';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -138,7 +139,7 @@ function ImageViewer({ activeIndex, media, onClose, onStep, onDisplayedChange, s
 
 export function MediaLightbox({ galleryId, activeIndex, media, onChange, returnFocusRef }: MediaLightboxProps) {
   const { t } = useLocale();
-  const [ownerPath] = useState(() => location.pathname);
+  const [ownerPath] = useState(() => portfolioPath(location.pathname));
   const dialogRef = useRef<HTMLDivElement>(null);
   const activeIndexRef = useRef(activeIndex);
   const suppressClickUntilRef = useRef(0);
@@ -167,13 +168,13 @@ export function MediaLightbox({ galleryId, activeIndex, media, onChange, returnF
 
   useEffect(() => {
     const resume = () => {
-      if (location.pathname !== ownerPath) return;
+      if (portfolioPath(location.pathname) !== ownerPath) return;
       const photo = history.state?.portfolioPhoto;
       if (photo && photo.id === id && media[photo.index]) onChange(photo.index);
     };
     if (!document.documentElement.dataset.siteLoading) resume();
     const restore = (event: PopStateEvent) => {
-      if (location.pathname !== ownerPath) {
+      if (portfolioPath(location.pathname) !== ownerPath) {
         if (activeIndexRef.current !== null) onChange(null);
         return;
       }

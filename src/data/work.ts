@@ -1,4 +1,5 @@
 import type { Locale } from '../i18n';
+import { portfolioPath } from '../i18n/paths';
 import type { ProjectTheme } from '../types';
 
 export type DemoId = 'raceflow' | 'abb' | 'shadowops' | ProjectTheme;
@@ -115,7 +116,7 @@ export const workPath = (work: Work) => `/work/${work.slug}/`;
 export const repositoryUrl = (work: Work) => `https://github.com/kar1m0vf/${work.repository}`;
 
 export function workFromPath(path: string) {
-  return selectedWork.find(work => workPath(work) === (path.endsWith('/') ? path : path + '/'));
+  return selectedWork.find(work => workPath(work) === portfolioPath(path));
 }
 
 export const workIndexPath = (work: Work) => `/?project=${encodeURIComponent(work.slug)}#work`;

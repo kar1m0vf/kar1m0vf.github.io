@@ -5,52 +5,81 @@ import { Profile } from '../src/components/Profile';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Plugin } from 'vite';
 import { LoaderIdentity } from '../src/components/LoaderIdentity';
-import { selectedWork, caseStudyTitle, repositoryUrl, workPath, type Work } from '../src/data/work';
+import { selectedWork, workFromPath, workPath, type Work } from '../src/data/work';
 import { StaticCaseStudy } from '../src/components/CaseStudy';
 import { HeaderFrame } from '../src/components/Header';
+import { LocaleProvider, text, type Locale } from '../src/i18n';
+import { isPortfolioHome, localizedPath, pathLocale } from '../src/i18n/paths';
+import { pageAlternates, pageMetadata, pageURL, schemaJSON } from '../src/i18n/pageMetadata';
 
-const origin = 'https://kamilkerimov.com';
-const name = 'Kamil Kerimov';
-function articlePage(work: Work, stylesheets: string[], script: string) {
-  const title = caseStudyTitle(work);
-  const canonical = origin + workPath(work);
-  const image = origin + work.cover;
-  const schema = {
-    '@context': 'https://schema.org', '@type': 'Article',
-    headline: work.title, description: work.description, url: canonical, image,
-    author: { '@type': 'Person', '@id': origin + '/#person', name, url: origin + '/' },
-    about: { '@type': 'SoftwareSourceCode', name: work.title, codeRepository: repositoryUrl(work) },
-    inLanguage: 'en',
-  };
+function PageHead({ locale, work }: { locale: Locale; work?: Work }) {
+  const meta = pageMetadata(locale, work);
+  return <>
+    <title>{meta.title}</title>
+    <meta name="description" content={meta.description} />
+    <meta name="author" content="Kamil Kerimov" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href={meta.canonical} />
+    {Object.entries(pageAlternates(work)).map(([language, href]) =>
+      <link key={language} rel="alternate" hrefLang={language} href={href} />
+    )}
+    <meta property="og:type" content={meta.type} />
+    <meta property="og:title" content={meta.shareTitle} />
+    <meta property="og:description" content={meta.shareDescription} />
+    <meta property="og:url" content={meta.canonical} />
+    <meta property="og:image" content={meta.image} />
+    <meta property="og:image:alt" content={meta.alt} />
+    {!work && <><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /></>}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={meta.shareTitle} />
+    <meta name="twitter:description" content={meta.shortDescription} />
+    <meta name="twitter:image" content={meta.image} />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: schemaJSON(locale, work) }} />
+  </>;
+}
+
+function localizeHome(html: string, locale: Locale) {
+  const root = renderToStaticMarkup(
+    <LocaleProvider locale={locale}>
+      <div id="root">
+        <div className="site-loader" hidden role="status" aria-label={text(locale, 'Loading Kamil Kerimov’s portfolio', 'Загрузка портфолио Камиля Керимова')}>
+          <LoaderIdentity />
+        </div>
+        <Profile />
+      </div>
+    </LocaleProvider>,
+  );
+  const head = renderToStaticMarkup(<PageHead locale={locale} />);
+  const headMarker = /<!-- page-metadata:start -->[\s\S]*?<!-- page-metadata:end -->/;
+  const rootMarker = /<!-- home-root:start -->[\s\S]*?<!-- home-root:end -->/;
+  if (!headMarker.test(html) || !rootMarker.test(html)) throw new Error('Missing localized home markers');
+  return html.replace(/<html lang="[^"]+">/, '<html lang="' + locale + '">')
+    .replace(headMarker, () => '<!-- page-metadata:start -->' + head + '<!-- page-metadata:end -->')
+    .replace(rootMarker, () => '<!-- home-root:start -->' + root + '<!-- home-root:end -->')
+    .replace(/(<a class="skip-link" href="#main-content">)[^<]*(<\/a>)/,
+      (_, open: string, close: string) => open + text(locale, 'Skip to content', 'Перейти к содержанию') + close);
+}
+
+function articlePage(work: Work, locale: Locale, stylesheets: string[], script: string) {
   return '<!doctype html>' + renderToStaticMarkup(
-    <html lang="en">
+    <html lang={locale}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#06090d" />
-        <title>{title}</title>
-        <meta name="description" content={work.description} />
-        <meta name="author" content={name} />
-        <link rel="canonical" href={canonical} />
+        <PageHead locale={locale} work={work} />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         {stylesheets.map(href => <link href={href} key={href} rel="stylesheet" />)}
-        <meta property="og:type" content="article" />
-        <meta property="og:title" content={title} />
-        <meta property="og:description" content={work.description} />
-        <meta property="og:url" content={canonical} />
-        <meta property="og:image" content={image} />
-        <meta property="og:image:alt" content={work.alt} />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:image" content={image} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }} />
       </head>
       <body>
-        <a className="skip-link" href="#case-content">Skip to content</a>
+        <a className="skip-link" href="#case-content">{text(locale, 'Skip to content', 'Перейти к содержанию')}</a>
         <div id="root">
-          <div className="site case-static">
-            <HeaderFrame activeSection="work" project={work} />
-            <StaticCaseStudy work={work} />
-          </div>
+          <LocaleProvider locale={locale}>
+            <div className="site case-static">
+              <HeaderFrame activeSection="work" project={work} />
+              <StaticCaseStudy work={work} />
+            </div>
+          </LocaleProvider>
         </div>
         <script type="module" src={script} />
       </body>
@@ -58,11 +87,17 @@ function articlePage(work: Work, stylesheets: string[], script: string) {
   );
 }
 
+const locales = ['en', 'ru'] as const;
 function sitemap() {
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${['/', ...selectedWork.map(workPath)].map(path => `  <url><loc>${origin}${path}</loc></url>`).join('\n')}
-</urlset>`;
+  const entries = [undefined, ...selectedWork].flatMap(work => locales.map(locale => {
+    const alternates = Object.entries(pageAlternates(work)).map(([language, href]) =>
+      '    <xhtml:link rel="alternate" hreflang="' + language + '" href="' + href + '" />'
+    ).join('\n');
+    return '  <url>\n    <loc>' + pageURL(locale, work) + '</loc>\n' + alternates + '\n  </url>';
+  }));
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +
+    entries.join('\n') + '\n</urlset>';
 }
 
 // Share the actual HTML between local development and GitHub Pages. Each article
@@ -72,19 +107,13 @@ export function portfolioPages(): Plugin {
   const lightUrl = '/' + light.fileName;
   return {
     name: 'portfolio-pages',
-    transformIndexHtml(html) {
-      const initialPage = renderToStaticMarkup(
-        <div id="root">
-          <div className="site-loader" hidden role="status" aria-label="Loading Kamil Kerimov’s portfolio">
-            <LoaderIdentity />
-          </div>
-          <Profile />
-        </div>,
-      );
+    transformIndexHtml(html, context) {
+      // The generated articles already carry their localized HTML.
+      if (!html.includes('<!-- home-root:start -->')) return html;
+      const locale = pathLocale(context.path) ?? 'en';
       const css = readFileSync('src/components/SiteLoader.css', 'utf8');
-      return html.replace('<!-- loader-css -->', '<style>' + css + '</style>')
-        .replace('<!-- thread-light -->', '<link data-thread-light rel="preload" as="fetch" crossorigin="anonymous" fetchpriority="low" href="' + lightUrl + '" />')
-        .replace('<div id="root"></div>', initialPage);
+      return localizeHome(html, locale).replace('<!-- loader-css -->', '<style>' + css + '</style>')
+        .replace('<!-- thread-light -->', '<link data-thread-light rel="preload" as="fetch" crossorigin="anonymous" fetchpriority="low" href="' + lightUrl + '" />');
     },
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
@@ -97,14 +126,22 @@ export function portfolioPages(): Plugin {
           res.setHeader('Content-Type', 'application/xml');
           return res.end(sitemap());
         }
-        const index = selectedWork.findIndex(work => workPath(work) === path);
-        if (index < 0) return next();
+        if (!path) return next();
+        const locale = pathLocale(path) ?? 'en';
+        const work = workFromPath(path);
+        if (locale === 'ru' && isPortfolioHome(path)) {
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          try { res.end(await server.transformIndexHtml(path, readFileSync('index.html', 'utf8'))); }
+          catch (error) { next(error); }
+          return;
+        }
+        if (!work) return next();
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         try {
-          const page = articlePage(selectedWork[index]!, [
+          const page = articlePage(work, locale, [
             '/src/styles.css', '/src/components/Exhibition.css', '/src/components/ClosingStory.css', '/src/reader.css',
           ], '/src/main.tsx');
-          res.end(await server.transformIndexHtml(path!, page));
+          res.end(await server.transformIndexHtml(path, page));
         } catch (error) { next(error); }
       });
     },
@@ -151,12 +188,17 @@ export function portfolioPages(): Plugin {
           .replace('</head>', hints.join('\n') + '</head>')
           .replace('</body>', sheets.join('\n') + '</body>');
 
+        this.emitFile({
+          type: 'asset', fileName: 'ru/index.html', source: localizeHome(home.source, 'ru'),
+        });
         for (const work of selectedWork) {
-          this.emitFile({
-            type: 'asset',
-            fileName: workPath(work).slice(1) + 'index.html',
-            source: articlePage(work, stylesheets, '/' + entry.fileName),
-          });
+          for (const locale of locales) {
+            this.emitFile({
+              type: 'asset',
+              fileName: localizedPath(workPath(work), locale).slice(1) + 'index.html',
+              source: articlePage(work, locale, stylesheets, '/' + entry.fileName),
+            });
+          }
         }
         this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap() });
       },

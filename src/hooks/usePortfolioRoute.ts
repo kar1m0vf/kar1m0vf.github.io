@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { workFromPath, workPath, type Work } from '../data/work';
 import { getLocale, localizedHref, useLocale } from '../i18n';
+import { isPortfolioHome, portfolioPath } from '../i18n/paths';
 import { updatePageMetadata } from '../i18n/pageMetadata';
 import { controlOverlayEvent } from '../utils/controlOverlay';
 import { rememberPosition, restoreSelection, savedPlace } from '../utils/portfolioHistory';
@@ -17,7 +18,7 @@ export function usePortfolioRoute() {
   const [project, setProject] = useState(() => workFromPath(location.pathname));
   const [hasHome, setHasHome] = useState(!project);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const previousPath = useRef(location.pathname);
+  const previousPath = useRef(portfolioPath(location.pathname));
   const pending = useRef<'link' | 'history' | null>(null);
   const homeOpener = useRef<HTMLElement | null>(null);
 
@@ -40,7 +41,7 @@ export function usePortfolioRoute() {
 
   useEffect(() => {
     const pop = () => {
-      if (location.pathname !== previousPath.current) show(workFromPath(location.pathname), 'history');
+      if (portfolioPath(location.pathname) !== previousPath.current) show(workFromPath(location.pathname), 'history');
     };
     const previousRestoration = history.scrollRestoration;
     history.scrollRestoration = 'manual';
@@ -54,9 +55,7 @@ export function usePortfolioRoute() {
   useLayoutEffect(() => {
     const change = pending.current;
     pending.current = null;
-    previousPath.current = location.pathname;
-    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (canonical) canonical.href = new URL(project ? workPath(project) : '/', canonical.href).href;
+    previousPath.current = portfolioPath(location.pathname);
 
     if (project) document.documentElement.dataset.caseStudy = 'true';
     else delete document.documentElement.dataset.caseStudy;
@@ -103,7 +102,7 @@ export function usePortfolioRoute() {
     if (next && next !== project) {
       event.preventDefault();
       openCaseStudy(next, link);
-    } else if (project && url.pathname === '/') {
+    } else if (project && isPortfolioHome(url.pathname)) {
       event.preventDefault();
       history.replaceState({ ...history.state, portfolioArticleY: window.scrollY }, '');
       if (link.hasAttribute('data-case-back') && history.state?.portfolioCaseBack) {
@@ -120,7 +119,7 @@ export function usePortfolioRoute() {
       }
       history.pushState({ portfolioWork: url.searchParams.get('project') ?? project.slug }, '', localizedHref('/' + url.hash, getLocale()));
       show(undefined, 'link');
-    } else if (project && url.pathname === location.pathname && url.hash === '#case-study-top') {
+    } else if (project && portfolioPath(url.pathname) === portfolioPath(location.pathname) && url.hash === '#case-study-top') {
       event.preventDefault();
       window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
       if (headingRef.current) focusWithoutScrolling(headingRef.current);

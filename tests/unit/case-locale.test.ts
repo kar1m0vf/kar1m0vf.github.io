@@ -52,8 +52,8 @@ describe('localized project evidence', () => {
       const neighbor = selectedWork[(i + 1) % selectedWork.length]!;
       expect(markup).toContain('Что я сделал');
       expect(markup).toContain('Границы проекта');
-      expect(markup).toContain('/work/' + neighbor.slug + '/?lang=ru');
-      expect(markup).toContain('/?project=' + work.slug + '&amp;lang=ru#work');
+      expect(markup).toContain('/ru/work/' + neighbor.slug + '/');
+      expect(markup).toContain('/ru/?project=' + work.slug + '#work');
       expect(markup).toContain(galleryFor(work, 'ru')[0]!.src);
       expect(markup).not.toContain('What I built');
     }

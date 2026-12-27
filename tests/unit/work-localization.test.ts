@@ -42,7 +42,7 @@ describe('bilingual work index', () => {
     const ru = render('ru');
     expect(ru).toContain('aria-labelledby="tab-abb-digital-documents"');
     expect(ru).toContain('aria-label="О проекте ABB Digital Documents"');
-    expect(ru).toContain('href="/work/abb-digital-documents/?lang=ru"');
+    expect(ru).toContain('href="/ru/work/abb-digital-documents/"');
     expect(ru).toContain(workCopy(work, 'ru').summary);
     expect(ru).not.toContain('Previous project');
     const en = render('en');

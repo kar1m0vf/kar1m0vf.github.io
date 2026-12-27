@@ -2,6 +2,7 @@ import { createContext, createElement, useContext, useSyncExternalStore, type Re
 
 import { flushSync } from 'react-dom';
 import { captureLocaleAnchor } from './scrollAnchor';
+import { isPortfolioPath, localizedPath, pathLocale } from './paths';
 
 export type Locale = 'en' | 'ru';
 export const localeStorageKey = 'portfolio:locale:v1';
@@ -9,9 +10,9 @@ export const localeChangeEvent = 'portfolio:locale-change';
 const referenceOrigin = 'https://kamilkerimov.com';
 const supported = (value: unknown): value is Locale => value === 'en' || value === 'ru';
 
-export function resolveLocale(search: string, stored?: string | null): Locale {
+export function resolveLocale(search: string, stored?: string | null, pathname = '/'): Locale {
   const requested = new URLSearchParams(search).get('lang');
-  return supported(requested) ? requested : supported(stored) ? stored : 'en';
+  return supported(requested) ? requested : pathLocale(pathname) ?? (supported(stored) ? stored : 'en');
 }
 
 export function text<T>(locale: Locale, english: T, russian: T): T {
@@ -24,9 +25,9 @@ export function localizedHref(href: string, locale: Locale = getLocale()): strin
   const base = typeof window === 'undefined' ? referenceOrigin + '/' : window.location.href;
   let url: URL;
   try { url = new URL(href, base); } catch { return href; }
-  if (url.pathname !== '/' && !url.pathname.startsWith('/work/')) return href;
-  if (locale === 'ru') url.searchParams.set('lang', 'ru');
-  else url.searchParams.delete('lang');
+  if (!isPortfolioPath(url.pathname)) return href;
+  url.pathname = localizedPath(url.pathname, locale);
+  url.searchParams.delete('lang');
   return url.pathname + url.search + url.hash;
 }
 
@@ -68,11 +69,11 @@ export function initializeLocale() {
   started = true;
   const syncAddress = () => {
     const explicit = new URLSearchParams(location.search).get('lang');
-    const next = resolveLocale(location.search, readStored() ?? active);
-    if (supported(explicit)) persist(next);
-    // Keep an explicit English URL shareable, while clean English links still
-    // look exactly as before. Restore a stored Russian choice to a clean URL.
-    apply(next, !supported(explicit) && next === 'ru');
+    const next = resolveLocale(location.search, readStored() ?? active, location.pathname);
+    if (supported(explicit) || pathLocale(location.pathname)) persist(next);
+    // Normalize legacy ?lang links while retaining selection queries, hashes
+    // and history state. A direct Russian URL always overrides stored English.
+    apply(next, true);
   };
   syncAddress();
   // Each same-document entry was created in the language active at that time.

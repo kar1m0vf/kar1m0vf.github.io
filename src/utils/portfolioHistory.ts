@@ -1,4 +1,5 @@
 import { selectedWork } from '../data/work';
+import { isPortfolioHome } from '../i18n/paths';
 
 export const restoreSelection = 'portfolio:restore-selection';
 
@@ -21,7 +22,7 @@ function passageTravel(section: HTMLElement, height: number) {
 // Store the chapter, not just a pixel offset, so a return from an article
 // can also restore a layout that changed while the user was away.
 export function rememberPosition() {
-  if (location.pathname !== '/' || history.state?.portfolioPhoto || document.documentElement.dataset.siteLoading) return;
+  if (!isPortfolioHome(location.pathname) || history.state?.portfolioPhoto || document.documentElement.dataset.siteLoading) return;
   const passage = document.getElementById(passageId);
   if (passage) {
     const box = passage.getBoundingClientRect();

@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import { controlOverlayEvent } from '../utils/controlOverlay';
 import { destinationTop, focusScene, jumpToScene, sceneNavigationEvent, type SceneDestination } from '../utils/sceneNavigation';
 import { rememberPosition, restoreSelection, savedPlace } from '../utils/portfolioHistory';
-import { selectedWork } from '../data/work';
+import { selectedWork, workFromPath } from '../data/work';
+import { isPortfolioHome, portfolioPath } from '../i18n/paths';
 import './SceneNavigation.css';
 
 const fadeDuration = 380;
@@ -181,11 +182,11 @@ export function SceneNavigation({ enabled = true }: { enabled?: boolean } = {}) 
       if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
       const url = new URL(link.href, location.href);
       if (url.origin !== location.origin) return;
-      if (url.pathname.startsWith('/work/')) {
+      if (workFromPath(url.pathname)) {
         rememberPosition();
         return;
       }
-      if (url.pathname !== location.pathname || !url.hash) return;
+      if (portfolioPath(url.pathname) !== portfolioPath(location.pathname) || !url.hash) return;
       if (url.search !== location.search) {
         // Older absolute home anchors omit the locale. They still refer to the
         // current scene; do not reload WebGL or replace the address's language.
@@ -232,7 +233,7 @@ export function SceneNavigation({ enabled = true }: { enabled?: boolean } = {}) 
       // its history neighbours at once. No replay and no preference reset.
       const immediateRivenHistory = [lastHash, location.hash].some(hash => hash === passageHash || hash === '#blaster');
       lastHash = location.hash;
-      if (location.pathname !== '/') return;
+      if (!isPortfolioHome(location.pathname)) return;
       if (event.state?.portfolioPhoto || event.state?.portfolioDetails) return;
       // Dialog history is handled by the viewer. The chapter underneath may
       // have changed height while it was open (for example on rotation).

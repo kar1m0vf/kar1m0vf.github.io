@@ -15,7 +15,7 @@ test('desktop language choice stays in the same document and preserves gallery h
   await expect(picker(page).getByRole('button',{name:'English'})).toHaveAttribute('aria-pressed','true');
   await pick(page,'ru');
   await activeLanguage(page,'ru');
-  await expect(page).toHaveURL(/\/work\/nar-patisserie\/\?lang=ru$/);
+  await expect(page).toHaveURL(/\/ru\/work\/nar-patisserie\/$/);
   expect(await page.evaluate(()=>performance.timeOrigin)).toBe(originTime);
   expect(await page.evaluate(()=>localStorage.getItem('portfolio:locale:v1'))).toBe('ru');
   await expect(page).toHaveTitle(/Керимова/);
@@ -68,7 +68,8 @@ test('mobile keeps the switch in K Control and explicit language beats saved pre
   await activeLanguage(page,'en');
   await page.goto('/work/baku-raceflow/?lang=ru');
   await activeLanguage(page,'ru');
-  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href','https://kamilkerimov.com/work/baku-raceflow/');
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href','https://kamilkerimov.com/ru/work/baku-raceflow/');
+  await expect(page).toHaveURL(/\/ru\/work\/baku-raceflow\/$/);
 });
 
 test('K MENU branding and language controls stay fixed beside close while the menu scrolls', async ({page}) => {
@@ -217,4 +218,26 @@ test('Blaster case opens with the title screen and shows six native captures', a
     await gallery.getByRole('button',{name:'Далее',exact:true}).click();
     await expect(gallery.locator('.media-lightbox__frame[data-current=true] img')).toHaveAttribute('src',`/riven-orbit/${frame}.webp`);
   }
+});
+
+test('direct localized routes use localized metadata and preserve case history', async ({page}) => {
+  await page.setViewportSize({width:1360,height:800});
+  await page.goto('/work/nar-patisserie/?lang=en');
+  await ready(page);
+  await page.goto('/ru/work/baku-raceflow/');
+  await ready(page);
+  await activeLanguage(page,'ru');
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href','https://kamilkerimov.com/ru/work/baku-raceflow/');
+  await expect(page.locator('link[hreflang=en]')).toHaveAttribute('href','https://kamilkerimov.com/work/baku-raceflow/');
+  await expect(page.locator('link[hreflang=ru]')).toHaveAttribute('href','https://kamilkerimov.com/ru/work/baku-raceflow/');
+  await page.getByRole('link',{name:/Следующий проект/}).click();
+  await expect(page).toHaveURL(/\/ru\/work\/abb-digital-documents\/$/);
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href','https://kamilkerimov.com/ru/work/abb-digital-documents/');
+  await pick(page,'en');
+  await activeLanguage(page,'en');
+  await expect(page).toHaveURL(/\/work\/abb-digital-documents\/$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/work\/baku-raceflow\/$/);
+  await activeLanguage(page,'en');
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href','https://kamilkerimov.com/work/baku-raceflow/');
 });
